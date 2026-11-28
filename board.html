@@ -301,26 +301,33 @@ body.night #toast button{color:#2457D6}
 .cds{display:flex;gap:8px;cursor:pointer}
 .cdt{flex:1 1 0;min-width:0;height:92px;background:var(--chip);border-radius:12px;container-type:inline-size}
 .cdt .in{height:100%;padding:9px 11px 8px;display:flex;flex-direction:column}
+.cdt .num{display:grid;grid-template-columns:1fr auto;align-items:start}
 .cdt .cdn{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600;line-height:1;letter-spacing:-1px}
 .cdt.now .cdn{font-size:19px;line-height:1.5}
 .cdt.hot .cdn{color:var(--warn)}
-.cdt .cdl{font-size:11px;color:var(--sub);font-weight:600;margin-top:1px;min-height:13px}
-.cdt .cdtitle{font-size:12.5px;font-weight:600;line-height:1.25;margin-top:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.cdt .cdd{display:none;font-size:13px;color:var(--sub);margin-top:3px;white-space:nowrap}
+.cdt .cdl{grid-column:1/-1;font-size:11px;color:var(--sub);font-weight:600;margin-top:1px;min-height:13px}
+.cdt .txt{min-width:0;margin-top:auto}
+.cdt .cdtitle{font-size:12.5px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:normal;hyphens:manual}
+.cdt .cdd{display:none;font-size:13px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdt .aib{grid-area:1/2;white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.3px;color:var(--sub);background:var(--chip);border-radius:6px;padding:1px 5px;line-height:14px}
 @container (min-width:190px){
-  .cdt .in{flex-direction:row;align-items:center;gap:14px;padding:10px 16px}
-  .cdt .num{flex:none;text-align:center;min-width:52px}
+  .cdt .in{flex-direction:row;align-items:center;gap:8px;padding:6px 10px}
+  .cdt .num{display:flex;flex:none;flex-direction:column;align-items:center;min-width:44px}
+  .cdt .cdl:empty{display:none}
   .cdt .cdn{font-size:40px}
   .cdt.now .cdn{font-size:24px}
-  .cdt .txt{min-width:0}
+  .cdt .txt{flex:1;margin:0}
   .cdt .cdtitle{font-size:15.5px;margin-top:0}
   .cdt .cdd{display:block}
 }
-.cdt{position:relative}
+@container (min-width:190px) and (max-width:239px){
+  .cdt .cdn{font-size:32px}
+  .cdt.now .cdn{font-size:19px}
+  .cdt .cdtitle{font-size:14.5px}
+}
+@container (max-width:120px){ .cdt.now .aib .w{display:none} }
 .cdt.ai{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
 .cdt.ai .cdtitle,.cdt.ai .cdn{opacity:.78}
-.cdt .aib{position:absolute;top:7px;right:8px;font-size:10px;font-weight:700;letter-spacing:.3px;color:var(--sub);background:var(--chip);border-radius:6px;padding:1px 5px;line-height:14px}
-@container (max-width:100px){ .cdt .aib .w{display:none} }
 /* Meals (dash-d14, work order 9b700fe5; Pantry × NW2 §2c): today's four meals / tomorrow's + tonight's freezer→fridge moves */
 .meals .meal{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line);align-items:baseline}
 .meals .meal:first-child{border-top:none}
@@ -355,7 +362,14 @@ body.night .meals .quick{background:#1C3A2A}
 .shrow.urgent .it{color:var(--warn);font-weight:600}
 .aitag{font-size:11px;font-weight:700;color:var(--sub);background:var(--chip);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
 .cdover{font-size:12.5px;font-weight:600;color:var(--warn);margin-left:auto;margin-right:10px;white-space:nowrap}
-@container (max-width:100px){ .cdt .in{padding:8px 8px 7px} .cdt .cdl{display:none} .cdt .cdtitle{font-size:11.5px;line-height:1.2;-webkit-line-clamp:3;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word} }
+@container (max-width:100px){
+  .cdt .in{padding:5px 6px}
+  .cdt .num{display:block}
+  .cdt .cdn{font-size:23px}
+  .cdt .aib{display:table;line-height:12px}
+  .cdt .cdl,.cdt .aib .w{display:none}
+  .cdt .cdtitle{font-size:11.5px;line-height:1.2;-webkit-line-clamp:3;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word} /* Board V4 11/28: long words wrap instead of being cut (reviewer note on 0071) */
+}
 /* ── Voice input (dash-d5): mic button + review sheet ── */
 .tab.mic{width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .tab.mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -557,7 +571,7 @@ function derive(d0) {
 function workloadSub(w) {
   if (!w || !w.total_n) return '';
   if (!w.est_n) return `${w.total_n} · no est`;
-  const hours = w.est_min < 15 ? '<0.5' : `~${Math.round(w.est_min / 30) / 2}`;
+  const hours = w.est_min < 15 ? '<0.5' : `~${(Math.round(w.est_min / 30) / 2).toFixed(1)}`;
   return `${hours} h · ${w.est_n}/${w.total_n} est`;
 }
 
@@ -841,7 +855,9 @@ Object.assign(BLOCKS, {
   countdowns: (v) => {
     const cds = cdSort(v.notices?.countdowns || []); if (!cds.length) return '';
     const tile = (c) => { const d = c.days_left, ai = c.source === 'ai';
-      return `<div class="cdt${ai ? ' ai' : ''}${d === 0 ? ' now' : d <= 3 ? ' hot' : ''}">${ai ? '<span class="aib">AI<span class="w"> pick</span></span>' : ''}<div class="in"><div class="num"><div class="cdn">${d === 0 ? 'Today' : d}</div><div class="cdl">${d === 0 ? '' : d === 1 ? 'day' : 'days'}</div></div><div class="txt"><div class="cdtitle" lang="en">${esc(c.title)}</div><div class="cdd">${shortDay(c.date)}${c.kind ? ` · ${esc(c.kind)}` : ''}</div></div></div></div>`; };
+      const badge = ai ? '<span class="aib">AI<span class="w"> pick</span></span>' : '';
+      const title = esc(c.title).replace(/(\w)-(?=\w)/g, '$1‑');
+      return `<div class="cdt${ai ? ' ai' : ''}${d === 0 ? ' now' : d <= 3 ? ' hot' : ''}"><div class="in"><div class="num"><div class="cdn">${d === 0 ? 'Today' : d}</div><div class="cdl">${d === 0 ? '' : d === 1 ? 'day' : 'days'}</div>${badge}</div><div class="txt"><div class="cdtitle" lang="en">${title}</div><div class="cdd">${shortDay(c.date)}${c.kind ? ` · ${esc(c.kind)}` : ''}</div></div></div></div>`; };
     // Max 3 tiles; Ben's first, AI picks only fill free slots. "+N · keep 3?" counts Ben's only (work order df0f9d0a).
     const shown = cds.slice(0, 3), over = Math.max(0, cds.filter((c) => c.source !== 'ai').length - 3);
     return `<section class="card fixed" style="padding:16px 20px"><h2 style="font-size:17px;margin-bottom:8px;display:flex;align-items:baseline">Countdown${over ? `<span class="cdover">+${over} · keep 3?</span>` : ''}<span class="n"${over ? ' style="margin-left:0"' : ''}>${cds.length}</span></h2><div class="cds">${shown.map(tile).join('')}</div></section>`;
