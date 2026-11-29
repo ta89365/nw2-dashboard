@@ -404,10 +404,28 @@ header.hC{flex-direction:column;align-items:stretch;gap:12px}
 .hC .util-l .date{font-size:16px}.hC .util-l .tz{margin:0;font-size:15px}.hC .util-l .tz b{font-size:15px}.hC .util-l .sep{opacity:.5}
 .hC .util-r{display:flex;align-items:center;gap:16px}
 .hC .chips{gap:8px}.hC .hchip{height:40px;padding:0 14px}
+.hC .util-l{min-width:260px}
+.hC .chips{flex-wrap:wrap;align-items:center}
+.hC .chips>*{flex:none}
+#codexChip{color:var(--sub);position:relative;white-space:nowrap}
+#codexChip::after{content:'';position:absolute;inset:-4px 0;border-radius:inherit}
+#codexChip.lv-bad{color:white;background:#b42323;border-color:#b42323}
+.codex-section{margin:0 0 12px;overflow-wrap:anywhere}
+.codex-section h3{margin:0 0 4px;font-size:17px}
+.codex-phase{font-size:24px;font-weight:700}
+.codex-summary{font-size:14px;margin-bottom:4px}
+.codex-line{padding:3px 0;border-top:1px solid var(--line);font-size:15px}
+.codex-bad{color:var(--bad)}
+/* Keep the clock in the launcher's tap area when the utility chips wrap. */
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC{position:relative}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util-l{width:100%;min-width:0;min-height:122px;flex-wrap:wrap;align-content:flex-start}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .clock{position:absolute;top:52px;left:0}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util-r{max-width:100%}
 .hC .tools{display:flex;gap:6px}.hC .tools .tab{height:40px;width:40px}
 .hC .tools .tab.ic svg,.hC .tools .tab.mic svg{width:18px;height:18px}
 .hC .hmain{display:flex;align-items:center;gap:24px}
 .hC .clock{font-size:72px;letter-spacing:-2px;flex:none}
+body:is([data-layout="compact"],[data-layout="desk"]) .hmain:has(#odbtn) .clock{min-width:236px}
 .hC .stats{flex:1;display:flex;align-items:stretch;justify-content:stretch;padding:0;min-width:0}
 .hC .stat{flex:1 1 0;min-width:0;padding:0 12px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
 .hC .stat:first-child{border-left:none;padding-left:0}
@@ -429,7 +447,7 @@ header.hC{flex-direction:column;align-items:stretch;gap:12px}
   <header class="hC">
     <div class="util">
       <div class="util-l"><span class="date" id="date"></span><span class="sep">·</span><span class="tz" id="tz"></span><span class="hchip daynote" id="dayNote" style="display:none"></span></div>
-      <div class="util-r"><div class="chips"><span class="hchip bchip" id="bchip" style="display:none" aria-label="Battery"></span><button class="hchip" id="rchip" type="button" style="display:none"></button><button class="hchip swchip" id="swchip" type="button" style="display:none"></button><button class="hchip qchip" id="shchip" type="button" style="display:none" aria-label="Shopping list"></button><button class="hchip qchip" id="qchip" type="button">Questions <b id="qn">0</b></button><button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button></div>
+      <div class="util-r"><div class="chips"><span class="hchip bchip" id="bchip" style="display:none" aria-label="Battery"></span><button class="hchip" id="rchip" type="button" style="display:none"></button><button class="hchip swchip" id="swchip" type="button" style="display:none"></button><button class="hchip qchip" id="shchip" type="button" style="display:none" aria-label="Shopping list"></button><button class="hchip qchip" id="qchip" type="button">Questions <b id="qn">0</b></button><button class="hchip qchip" id="codexChip" type="button" aria-controls="healthPanel">Codex</button><button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button></div>
         <div class="tools"><button class="tab ic" id="refresh" type="button" aria-label="Refresh">↻</button><button class="tab mic" id="mic" type="button" aria-label="Add by voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></button><button class="tab ic" id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="tab ic" id="off-btn" type="button" aria-label="Screen off"><svg viewBox="0 0 24 24"><path d="M12 3v9M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></div>
       </div>
     </div>
@@ -516,7 +534,7 @@ const GI = {
   right: '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
   hand: '<svg viewBox="0 0 24 24"><rect x="10.4" y="7.5" width="3.2" height="11.5" rx="1.6" fill="currentColor" stroke="none"/><path d="M7.2 9.2a4.8 4.8 0 0 1 9.6 0"/><path d="M4.8 7.6a7.6 7.6 0 0 1 14.4 0"/><path d="M8.5 21h7"/></svg>',
 };
-const hintBar = (compact = false) => `<div class="hint" aria-hidden="true"><span class="hl">${GI.left}${compact ? 'Tomorrow' : 'Swipe · Tomorrow'}</span><span class="hand">${GI.hand}${compact ? 'Hold' : 'Hold · Details'}</span><span class="hr">${compact ? 'Done' : 'Swipe · Done'}${GI.right}</span></div>`;
+const hintBar = (compact = false, waiting = false) => `<div class="hint" aria-hidden="true"><span class="hl">${GI.left}${compact ? 'Tomorrow' : 'Swipe · Tomorrow'}</span><span class="hand">${GI.hand}${compact ? 'Hold' : 'Hold · Details'}</span>${waiting ? '' : `<span class="hr">${compact ? 'Done' : 'Swipe · Done'}${GI.right}</span>`}</div>`;
 // Check button with a tick that draws itself when tapped (.on)
 const checkBtn = (id, cls = '') => `<button class="check${cls ? ' ' + cls : ''}" type="button" aria-label="Mark done" data-act="done" data-id="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>`;
 // Item keys for the "new since last fetch" highlight
@@ -564,7 +582,7 @@ function derive(d0) {
   }
   const hero = d.reminders[0] || d.today_list[0] || null;
   const rest = d.today_list.filter((t) => t !== hero && t.page_id !== hero?.page_id);
-  const overdue = [...d.today_list, ...d.follow_today].filter((t) => odDays(t) > 0).sort((a, b) => odDays(b) - odDays(a));
+  const overdue = d.today_list.filter((t) => odDays(t) > 0).sort((a, b) => odDays(b) - odDays(a));
   return { ...d, hero, rest, overdue, ...deriveNotices(d) };
 }
 
@@ -580,6 +598,7 @@ function workloadSub(w) {
 // Countdown order (dash-d10): Ben's first, AI picks after, each by date.
 const cdSort = (a) => a.slice().sort((x, y) => (x.source === 'ai') - (y.source === 'ai') || x.date.localeCompare(y.date));
 const BLOCKS = {
+  codex: (v) => codexPanel(v.codex),
   // 最上面的大卡：第一個提醒，沒有就今天第一件
   hero: (v) => {
     const h = v.hero;
@@ -595,12 +614,12 @@ const BLOCKS = {
       const k = `ac:${o.items}`; const first = !allClear.has(k); allClear.add(k);
       o = { ...o, empty: `<div class="allclear${first ? ' draw' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3L17 9"/></svg>${o.empty}</div>` };
     } else allClear.delete(`ac:${o.items}`);
-    return `<section class="card${o.cls ? ' ' + o.cls : ''}"${o.style ? ` style="${o.style}"` : ''}><h2${o.h2Style ? ` style="${o.h2Style}"` : ''}>${typeof o.title === 'function' ? o.title(v) : o.title} <span class="n"${o.countStyle ? ` style="${o.countStyle}"` : ''}>${o.count ? o.count(items, v) : items.length}</span></h2>${items.length ? hintBar(o.compactHint ?? detectLayout() === 'compact') : ''}<div class="list">${list(items, ROWS[o.row], o.empty, o.opts)}</div></section>`;
+    return `<section class="card${o.cls ? ' ' + o.cls : ''}"${o.style ? ` style="${o.style}"` : ''}><h2${o.h2Style ? ` style="${o.h2Style}"` : ''}>${typeof o.title === 'function' ? o.title(v) : o.title} <span class="n"${o.countStyle ? ` style="${o.countStyle}"` : ''}>${o.count ? o.count(items, v) : items.length}</span></h2>${items.length ? hintBar(o.compactHint ?? detectLayout() === 'compact', o.row === 'who') : ''}<div class="list">${list(items, ROWS[o.row], o.empty, o.opts)}</div></section>`;
   },
   // 看板式欄（上班模式）。o: title, items, cls, empty, opts
   column: (v, o) => {
     const items = v[o.items];
-    return `<section class="col ${o.cls || ''}"><h2>${o.title}<span class="num">${items.length}</span></h2>${items.length ? hintBar(true) : ''}<div class="list">${list(items, ROWS.kcard, o.empty, o.opts)}</div></section>`;
+    return `<section class="col ${o.cls || ''}"><h2>${o.title}<span class="num">${items.length}</span></h2>${items.length ? hintBar(true, o.row === 'who') : ''}<div class="list">${list(items, ROWS[o.row || 'kcard'], o.empty, o.opts)}</div></section>`;
   },
   // NW2 想問你（深色卡）
   questions: (v) => {
@@ -635,8 +654,8 @@ const T = { // 常用的積木設定，各版面共用
   todayPlain: { block: 'tasks', title: 'To-Do', items: 'todayPlain', row: 'check', empty: 'All clear' },
   followRows: { block: 'tasks', title: 'Follow-Ups', items: 'follow_today', row: 'who', empty: 'No follow-ups today' },
   colToday:   { block: 'column', title: 'Today', items: 'today_list', cls: 'today', empty: 'All done for today' },
-  colFollow:  { block: 'column', title: 'Follow-Ups', items: 'follow_today', empty: 'No follow-ups today' },
-  colWaiting: { block: 'column', title: 'Waiting On', items: 'waiting', empty: 'Not waiting on anyone', opts: { showDate: true } },
+  colFollow:  { block: 'column', title: 'Follow-Ups', items: 'follow_today', row: 'who', empty: 'No follow-ups today' },
+  colWaiting: { block: 'column', title: 'Waiting On', items: 'waiting', row: 'who', empty: 'Not waiting on anyone', opts: { showDate: true } },
   colUndated: { block: 'column', title: 'No Date', items: 'undated', empty: 'None' },
   leftToday:  { block: 'tasks', title: 'Still Open Today', items: 'today_list', row: 'checkTmr', empty: 'All wrapped up', style: 'flex:1', countStyle: 'color:var(--warn)' },
   tomorrow:   { block: 'tasks', title: (v) => `Tomorrow · ${shortDay(v.tomorrow)}`, count: (items) => plural(items.length, 'item'), items: 'tomorrow_list', row: 'timed', empty: 'Nothing scheduled tomorrow', style: 'padding:26px 30px', h2Style: 'font-size:26px', countStyle: 'font-size:16px' },
@@ -1052,8 +1071,10 @@ async function load() {
 async function act(action, id, opts = {}) {
   try {
     const r = await fetch(API, { method: 'POST', headers: { 'x-nw2-dash': key, 'content-type': 'application/json' }, body: JSON.stringify({ action, page_id: id }), keepalive: !!opts.keepalive });
-    if (!r.ok) toast("Didn't go through. Try again in a bit.");
-    else if (action === 'refresh') toast('Asked Notion to resync');
+    if (!r.ok) {
+      const result = r.status === 409 ? await r.json().catch(() => null) : null;
+      toast(result?.error === 'not_open' ? 'This task is no longer open' : "Didn't go through. Try again in a bit.");
+    } else if (action === 'refresh') toast('Asked Notion to resync');
   } catch { toast("Can't reach NW2"); }
   if (!opts.keepalive) load();
 }
@@ -1096,19 +1117,20 @@ document.addEventListener('pointermove', (e) => {
   const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
   if (!sw.moved) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; sw.moved = true; clearTimeout(sw.lp); if (Math.abs(dy) > Math.abs(dx)) { sw = null; return; } }
   sw.dx = dx; sw.row.style.transition = 'none'; sw.row.style.transform = `translateX(${Math.round(dx * 0.8)}px)`;
-  sw.row.classList.toggle('sw-r', dx > SWIPE); sw.row.classList.toggle('sw-l', dx < -SWIPE);
+  sw.row.classList.toggle('sw-r', dx > SWIPE && !inWaitingList(sw.id)); sw.row.classList.toggle('sw-l', dx < -SWIPE);
 });
 function endSwipe() {
   if (!sw) return; clearTimeout(sw.lp);
   const { row, id, dx } = sw; sw = null;
   row.classList.remove('sw-r', 'sw-l');
-  if (dx > SWIPE) leaveRowEl(row, 'done', id);
+  if (dx > SWIPE && !inWaitingList(id)) leaveRowEl(row, 'done', id);
   else if (dx < -SWIPE) leaveRowEl(row, 'tomorrow', id);
   else { row.style.transition = ''; row.style.transform = ''; }
 }
 document.addEventListener('pointerup', endSwipe); document.addEventListener('pointercancel', endSwipe);
 // ── Task details + QR code to open the Notion page on the phone ──
-const findTask = (id) => { for (const k of ['today_list', 'follow_today', 'waiting', 'undated', 'tomorrow_list', 'later', 'reminders']) { const t = (data?.[k] || []).find((x) => x.page_id === id); if (t) return t; } return null; };
+const inWaitingList = (id) => ['follow_today', 'waiting'].some((k) => data?.[k]?.some((t) => t.page_id === id));
+const findTask = (id) => { for (const k of ['today_list', 'follow_today', 'waiting', 'undated', 'tomorrow_list', 'later', 'reminders', 'upcoming']) { const t = (data?.[k] || []).find((x) => x.page_id === id); if (t) return t; } return null; };
 let qrLib = null, detailId = null;
 function loadQR() {
   if (qrLib) return qrLib;
@@ -1117,14 +1139,15 @@ function loadQR() {
 }
 function openDetail(id) {
   const t = findTask(id); if (!t) return;
+  stopCodexTimer();
   detailId = id; panelKind = 'detail';
   const when = [t.do_date ? `Do ${shortDay(t.do_date)}${t.time ? ` ${t.time}` : ''}` : '', t.due_date ? `Due ${shortDay(t.due_date)}` : ''].filter(Boolean).join(' · ') || 'No date';
   const od = odDays(t);
   const row = (k, v) => `<div class="dk">${k}</div><div class="dv">${v}</div>`;
   $('panelTitle').textContent = 'Task';
   $('healthBody').innerHTML = `<div class="dt-title">${esc(t.title)}</div>
-    <div class="dt">${row('Project', esc(t.project || '—'))}${row('When', `${when}${od ? ` <span class="odpill">Overdue · ${plural(od, 'day')}</span>` : ''}`)}${row('Priority', esc(t.priority || '—'))}${row('Type', esc(t.type || '—'))}${row('Status', t.state === 'Waiting' ? 'Waiting on someone' : 'Open')}${row('Added by', t.mine ? 'You' : 'NW2')}</div>
-    <div class="dt-actions"><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button><button class="btn primary" type="button" data-act="done" data-id="${t.page_id}">Done</button></div>
+    <div class="dt">${row('Project', esc(t.project || '—'))}${row('When', `${when}${od ? ` <span class="odpill">Overdue · ${plural(od, 'day')}</span>` : ''}`)}${row('Priority', esc(t.priority || '—'))}${row('Type', esc(t.type || '—'))}${row('Status', inWaitingList(id) ? 'Waiting on someone' : esc(t.state || 'Open'))}${row('Added by', t.mine ? 'You' : 'NW2')}</div>
+    <div class="dt-actions"><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button>${inWaitingList(id) ? '' : `<button class="btn primary" type="button" data-act="done" data-id="${t.page_id}">Done</button>`}</div>
     ${t.url ? `<div class="dt-qr"><div class="qrbox" id="qr">…</div><div class="m" style="font-size:15px">Scan with your phone to open this task in Notion.</div></div>` : ''}`;
   $('healthPanel').style.display = 'flex';
   if (t.url) loadQR().then((qrcode) => { const q = qrcode(0, 'M'); q.addData(t.url); q.make(); const box = $('qr'); if (box) box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); })
@@ -1293,7 +1316,80 @@ async function sendVoice() {
 $('vText').addEventListener('input', () => { vEdited = true; $('vSend').disabled = !$('vText').value.trim(); });
 $('voice').addEventListener('click', (e) => { if (e.target.id === 'voice') closeVoice(); });
 let panelKind = 'health';
+let codexCache, codexBusy = false, codexTimer = null;
+function codexPhase(n) {
+  if (n.level === 'none') return 'No reports yet';
+  if (n.level === 'bad') return 'No heartbeat';
+  return n.phase.charAt(0).toUpperCase() + n.phase.slice(1);
+}
+function codexTokens(n) {
+  if (n == null) return '—';
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+  return String(n);
+}
+function codexPanel(c) {
+  const footer = '<div class="m">Runner reports every 10 min · details in codex/README.md</div>';
+  if (!c) return `<div class="empty">${c === undefined ? 'Loading…' : 'Status unavailable'}</div>${footer}`;
+  const section = (title, html) => `<section class="codex-section"><h3>${title}</h3>${html}</section>`;
+  const line = (text, bad = false) => `<div class="codex-line${bad ? ' codex-bad' : ''}">${esc(text)}</div>`;
+  const usage = d => `${plural(d.runs, 'run')} · ${d.minutes} min · ${codexTokens(d.tokens)} tokens · ${d.failures} failed`;
+  const n = c.now, t = n.task;
+  const phase = `<div class="codex-phase${n.level === 'bad' ? ' codex-bad' : ''}">${esc(codexPhase(n))}</div>`;
+  const details = n.level === 'none' ? '' :
+    (t ? `<div class="t">${esc(t.short_name)}</div>` : '') +
+    `<div class="m">Started ${esc(t?.started_at ?? '—')} · Elapsed ${esc(n.elapsed_minutes ?? '—')} min · Last heartbeat ${esc(n.stale_min)} min ago</div>
+     <div class="m">C: ${esc(n.c_free_gb ?? '—')} GB free · Runner ${esc(n.runner_sha256 ?? '—')}</div>`;
+  const queue = c.queue.map(q => {
+    const id = /^(\d+)-/.exec(q.id)?.[1] ?? q.id;
+    return line(`${id} · ${q.short_name} · ${q.owner}`);
+  }).join('');
+  const recent = c.recent.map(r => line(
+    `${r.short_name} | ${r.kind} | ${r.finished_at} | ${r.minutes ?? '—'} min | ${codexTokens(r.tokens_total)} tokens | exit ${r.exit_code ?? '—'} · ${r.outcome}`,
+    (r.exit_code != null && r.exit_code !== 0) || /fail/i.test(r.outcome)
+  )).join('');
+  const summary = `<div class="codex-summary"><b>Today</b> · ${esc(usage(c.today))} &nbsp; / &nbsp; <b>7 days</b> · ${esc(usage(c.week))}</div>`;
+  const days = c.daily.map(d => line(`${shortDay(d.day)} · ${usage(d)}${d.rate_pct == null ? '' : ` · ${d.rate_pct}% quota`}`)).join('');
+  return section('Now', phase + details) + section('Queue', queue || line('Queue empty')) +
+    section('Recent', recent || line('No recent runs')) + section('Last 7 days', summary + days) + footer;
+}
+async function refreshCodex() {
+  if (!key || screenOff || codexBusy) return;
+  codexBusy = true;
+  try {
+    const r = await fetch(API + '?section=codex', { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
+    if (!r.ok) throw new Error();
+    codexCache = (await r.json()).codex ?? null;
+  } catch { codexCache = null; }
+  finally { codexBusy = false; }
+  const chip = $('codexChip'), n = codexCache?.now;
+  const label = n ? codexPhase(n) : 'Unavailable';
+  const suffix = n?.level === 'bad' ? ` ${n.stale_min}m` : codexCache?.queue.length ? ` · ${codexCache.queue.length} queued` : '';
+  chip.textContent = `Codex · ${label}${suffix}`;
+  chip.classList.toggle('lv-bad', n?.level === 'bad');
+  if (codexTimer !== null) $('healthBody').innerHTML = BLOCKS.codex({ codex: codexCache });
+}
+function stopCodexTimer() {
+  clearInterval(codexTimer);
+  codexTimer = null;
+}
+function closeHealth() {
+  stopCodexTimer();
+  $('healthPanel').style.display = 'none';
+}
 function openHealth(kind = panelKind) {
+  if (kind === 'codex') {
+    if (codexTimer !== null) return;
+    panelKind = kind;
+    $('panelTitle').textContent = 'Codex';
+    $('healthBody').innerHTML = BLOCKS.codex({ codex: codexCache });
+    $('healthBody').scrollTop = 0;
+    $('healthPanel').style.display = 'flex';
+    codexTimer = setInterval(refreshCodex, POLL_MS);
+    refreshCodex();
+    return;
+  }
+  stopCodexTimer();
   if (!data) return;
   if (kind === 'detail') { if (findTask(detailId) && !pending.has(detailId)) openDetail(detailId); else $('healthPanel').style.display = 'none'; return; }
   panelKind = kind;
@@ -1377,10 +1473,11 @@ async function loadBud3() {
   if ($('healthPanel').style.display === 'flex' && panelKind === 'budget') openHealth('budget');
   setTimeout(() => { bud3 = null; }, 10 * 60e3);
 }
-$('healthPanel').addEventListener('click', (e) => { if (e.target.id === 'healthPanel') $('healthPanel').style.display = 'none'; });
+$('healthPanel').addEventListener('click', (e) => { if (e.target.id === 'healthPanel') closeHealth(); });
 function toast(html, ms = 2500) { const t = $('toast'); t.innerHTML = html; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
 function showLogin(msg) { $('login').style.display = 'flex'; if (msg) toast(msg); $('key').focus(); }
 $('loginForm').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value.trim(); store.set('nw2.key', key); $('login').style.display = 'none'; load(); });
+$('loginForm').addEventListener('submit', refreshCodex);
 document.addEventListener('click', (e) => {
   if (e.target.closest('.cds')) { openHealth('countdowns'); return; }
   const mb = e.target.closest('[data-mrep]');
@@ -1396,6 +1493,7 @@ document.addEventListener('click', (e) => {
   if (b.id === 'swchip') { openHealth('spawn'); return; }
   if (b.id === 'shchip') { openHealth('shopping'); return; }
   if (b.id === 'qchip') { openHealth('questions'); return; }
+  if (b.id === 'codexChip') { openHealth('codex'); return; }
   if (b.id === 'budbtn') { openHealth('budget'); return; }
   if (b.id === 'rchip') { openRitual(curMode() === 'morning' ? 'morning' : 'evening'); return; }
   if (b.id === 'mic') { openVoice(); return; }
@@ -1408,7 +1506,7 @@ document.addEventListener('click', (e) => {
   if (b.id === 'odbtn') { openHealth('overdue'); return; }
   // dash-d7: the health detail page opens inside the same iframe (the shell keeps full screen); ?view= etc. carry over.
   if (b.id === 'healthDetails') { const q = new URLSearchParams(location.search); q.delete('v'); location.href = 'health.html' + (q.toString() ? '?' + q : ''); return; }
-  if (b.id === 'healthClose') { $('healthPanel').style.display = 'none'; return; }
+  if (b.id === 'healthClose') { closeHealth(); return; }
   if (b.id === 'refresh') { act('refresh'); setTimeout(load, 8000); return; }
   if (b.dataset.undo) { undoAct(b.dataset.undo); $('toast').style.display = 'none'; return; }
   if (b.dataset.act && b.dataset.id) {
@@ -1445,7 +1543,7 @@ function setScreenOff(on) {
   const el = $('off'); el.style.display = on ? 'block' : 'none';
   document.body.classList.toggle('resting', on);
   if (on) {
-    closeVoice(); closeRitual(false); $('healthPanel').style.display = 'none'; $('toast').style.display = 'none';
+    closeVoice(); closeRitual(false); closeHealth(); $('toast').style.display = 'none';
     el.querySelector('.offhint').style.animation = 'none'; void el.offsetWidth; el.querySelector('.offhint').style.animation = '';
     unwake();
     setTimeout(() => { try { location.assign('nw2screen:off'); } catch {} }, 600);
@@ -1482,6 +1580,8 @@ if (screenOff) { $('off').style.display = 'block'; document.body.classList.add('
 // While the screen is off nothing is fetched; waking catches up at once (setScreenOff(false)).
 let wxAt = 0;
 wake(); tick(); render(); load(); fsLabel(); setInterval(() => { if (!screenOff) load(); }, POLL_MS);
+refreshCodex();
+setInterval(() => { if (codexTimer === null) refreshCodex(); }, 5 * 60_000);
 const loadWxNow = () => { wxAt = Date.now(); loadWx(); };
 loadWxNow(); setInterval(() => { if (!screenOff) loadWxNow(); }, 30 * 60e3);
 // Once a day (04:00) reload to pick up a new version of this page, but only when there is one
