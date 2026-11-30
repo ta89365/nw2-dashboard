@@ -6,16 +6,17 @@
 <title>HQ 入口</title>
 <!-- hq-go 清單頁 v3（Board 2026-11-10：清單要看板密碼；v2 HQ 2026-11-10）。Edge Function 只給 JSON，這頁放 GitHub Pages，讀 hq-go?format=json。
      每張卡的連結是固定網址 hq-go?role=<角色>，換代後不用改；想固定就把卡片名稱拖到書籤列。
-     v2：按專案分組（HQ／NW2／Pantry）、卡片、版本徽章、生成中標記、手機一欄、可直接複製固定連結。 -->
+     v2：按專案分組（HQ／NW2／Pantry）、卡片、版本徽章、生成中標記、手機一欄、可直接複製固定連結。
+     v4（NW2-Build V34 2026-11-29，Ben：「幫 Audit 做一個固定入口在網頁上」）：加 Audit、Body 兩組。 -->
 <style>
   :root {
     color-scheme: light dark;
     --fg:#1d1d1f; --bg:#f5f5f7; --card:#fff; --muted:#6e6e73; --line:#e3e3e8; --link:#0a5bd3;
-    --hq:#6f42c1; --nw2:#0a5bd3; --pantry:#1f8a4c; --spawn:#b45309; --spawn-bg:#fff4e0;
+    --hq:#6f42c1; --nw2:#0a5bd3; --pantry:#1f8a4c; --audit:#0f766e; --body:#be185d; --spawn:#b45309; --spawn-bg:#fff4e0;
   }
   @media (prefers-color-scheme: dark) {
     :root { --fg:#f5f5f7; --bg:#0f0f10; --card:#1c1c1e; --muted:#a1a1a6; --line:#2c2c2e; --link:#8ab8ff;
-            --hq:#b79cf0; --nw2:#8ab8ff; --pantry:#5fd08a; --spawn:#f3b35a; --spawn-bg:#2a2010; }
+            --hq:#b79cf0; --nw2:#8ab8ff; --pantry:#5fd08a; --audit:#4fd1c5; --body:#f472b6; --spawn:#f3b35a; --spawn-bg:#2a2010; }
   }
   * { box-sizing:border-box; }
   body { margin:0; padding:20px 16px 40px; font:16px/1.45 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; color:var(--fg); background:var(--bg); }
@@ -39,6 +40,7 @@
   .card.spawning .ver { background:var(--spawn); color:#fff; }
   .badge { font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; color:#fff; }
   .badge.hq { background:var(--hq); } .badge.nw2 { background:var(--nw2); } .badge.pantry { background:var(--pantry); }
+  .badge.audit { background:var(--audit); } .badge.body { background:var(--body); }
   .open { display:inline-block; margin-top:4px; padding:8px 12px; border-radius:10px; background:var(--link); color:#fff !important; text-decoration:none; font-weight:700; font-size:14px; text-align:center; }
   .copy { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:8px; padding:4px 8px; font-size:12px; cursor:pointer; }
   .copy:hover { color:var(--fg); }
@@ -64,13 +66,16 @@ const GROUPS = [
   { key: "HQ",     label: "HQ 總控",   cls: "hq",     test: (r) => r.role === "HQ" },
   { key: "NW2",    label: "NW2",       cls: "nw2",    test: (r) => r.role.startsWith("NW2-") },
   { key: "Pantry", label: "Pantry",    cls: "pantry", test: (r) => r.role.startsWith("Pantry-") },
+  { key: "Audit",  label: "Audit 審計", cls: "audit",  test: (r) => r.role.startsWith("Audit-") },
+  { key: "Body",   label: "Body",      cls: "body",   test: (r) => r.role.startsWith("Body-") },
   { key: "Other",  label: "其他",      cls: "hq",     test: () => true },
 ];
-const ORDER = ["HQ","NW2-Build","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Lab","NW2-Board","Pantry-Ask","Pantry-Inbox","Pantry-Kitchen","Pantry-Shop","Pantry-Build"];
+const ORDER = ["HQ","NW2-Build","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Lab","NW2-Board","Pantry-Ask","Pantry-Inbox","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Audit-Build","Body-Build"];
 const DESC = {
   "HQ": "跨專案總控、進度與換代", "NW2-Build": "維護、部署、待辦", "NW2-Ask": "每天 12:10／20:30 問你", "NW2-Inbox": "直接輸入：要做的事、提醒、記事",
   "NW2-Lookup": "查證：訊息、會議、錄音", "NW2-Lab": "研發、原型、交接單", "NW2-Board": "Surface 看板",
   "Pantry-Ask": "每天 20:20 確認今天、備明天", "Pantry-Inbox": "吃了什麼、庫存變動", "Pantry-Kitchen": "怎麼煮、怎麼加熱、果昔", "Pantry-Shop": "週六採買", "Pantry-Build": "Pantry 系統",
+  "Audit-Build": "審計系統：案件×階段、AuditReview", "Body-Build": "體態數據系統",
 };
 // v3（11/10，Ben 選「清單上鎖、跳轉不鎖」）：清單要帶看板密碼。和看板同網域，直接用看板存的 localStorage nw2.key；
 // 沒有或 401 → 顯示輸入框（存回同一個 nw2.key，看板也能用）。卡片連結 hq-go?role= 不用密碼。
@@ -90,13 +95,14 @@ function askKey(msg) {
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (s) => (s || "").replace("T", " ").slice(5, 16).replace("-", "/") || "—";
-const short = (role) => role.replace(/^(NW2|Pantry)-/, "");
+const short = (role) => role.replace(/^(NW2|Pantry|Audit|Body)-/, "");
+const BADGE = { hq: "HQ", nw2: "NW2", pantry: "Pantry", audit: "Audit", body: "Body" };
 
 function card(r, cls) {
   const spawning = r.status !== "Current";
   const ver = r.version ?? (r.chat_name || "").split(" V").pop();
   return `<div class="card ${spawning ? "spawning" : ""}">
-    <div class="name"><span class="badge ${cls}">${esc(cls === "hq" ? "HQ" : cls === "nw2" ? "NW2" : "Pantry")}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
+    <div class="name"><span class="badge ${cls}">${esc(BADGE[cls] || "HQ")}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
     <div class="role">${esc(DESC[r.role] || r.role)}</div>
     <a class="open" href="${esc(r.link)}">${spawning ? "出生中…（點了會到前一版）" : "開啟 " + esc(r.chat_name)}</a>
     <div class="meta"><span>${spawning ? "接班人出生中，開始於 " + esc(fmt(r.spawned_local)) : "這一版從 " + esc(fmt(r.started_local)) + " 起"}</span>
