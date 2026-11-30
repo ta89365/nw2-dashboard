@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- dash-d27 · Board, Tasks and Meals & Pantry -->
+<!-- dash-d28 · Checks -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d27-2026-11-29">
+<meta name="nw2-board" content="dash-d28-2026-11-29">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -406,12 +406,18 @@ header.hC{flex-direction:column;align-items:stretch;gap:12px}
 .hC .util-l .date{font-size:16px}.hC .util-l .tz{margin:0;font-size:15px}.hC .util-l .tz b{font-size:15px}.hC .util-l .sep{opacity:.5}
 .hC .util-r{display:flex;align-items:center;gap:16px}
 .hC .chips{gap:8px}.hC .hchip{height:40px;padding:0 14px}
-.hC .util-l{min-width:260px}
+.hC .util-l{min-width:260px;flex-wrap:wrap}
+@media(min-width:1080px){.hC .util-l{flex-shrink:0}}
 .hC .chips{flex-wrap:wrap;align-items:center}
 .hC .chips>*{flex:none}
+.checks-pair{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%}
 #codexChip{color:var(--sub);position:relative;white-space:nowrap}
 #codexChip::after{content:'';position:absolute;inset:-4px 0;border-radius:inherit}
 #codexChip.lv-bad{color:white;background:#b42323;border-color:#b42323}
+#checksChip{min-height:48px;color:var(--sub);white-space:nowrap}
+#checksChip.lv-ok{border-color:var(--good);color:var(--good)}
+#checksChip.lv-warn{background:var(--amberbg);color:var(--warn)}
+#checksChip.lv-bad{background:#b42323;border-color:#b42323;color:white}
 .codex-section{margin:0 0 12px;overflow-wrap:anywhere}
 .codex-section h3{margin:0 0 4px;font-size:17px}
 .codex-phase{font-size:24px;font-weight:700}
@@ -443,7 +449,7 @@ body:is([data-layout="compact"],[data-layout="desk"]) .hmain:has(#odbtn) .clock{
 .hC .seg .tab{height:38px;border:none;background:transparent;padding:0 16px;border-radius:999px;font-size:15px}
 .hC .seg .tab.on{background:var(--ink);color:var(--bg)}
 /* Page navigation stays below the clock and behind the existing sheets. */
-#navbar{position:fixed;inset:auto 0 0;height:84px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:8px 40px}
+#navbar{position:fixed;inset:auto 0 0;height:84px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:8px 40px}
 #navbar button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;min-height:48px;min-width:0;display:grid;place-content:center;text-align:center;gap:2px}
 #navbar button[aria-current="page"]{background:var(--dark);color:white;border-color:var(--dark)}
 #navbar .nav-name{display:flex;align-items:center;justify-content:center;gap:7px;font-size:16px;font-weight:700}
@@ -467,6 +473,15 @@ body:is([data-layout="compact"],[data-layout="desk"]) .hmain:has(#odbtn) .clock{
 .page-head .btn{height:56px;background:var(--card);font-weight:700}
 .page-head h1{margin:0;font-size:26px}
 #page-count{margin-left:auto;color:var(--sub);font-size:15px;font-variant-numeric:tabular-nums;text-align:right}
+.checks-body{overflow-wrap:anywhere;display:grid;align-content:start;gap:10px;overflow:auto}
+.checks-body .card{padding:12px 16px}
+.checks-body h2{font-size:17px;margin:0}
+.checks-title{font-size:26px;font-weight:700}
+.checks-line{border-top:1px solid var(--line);padding:5px 0}
+.checks-muted,.checks-line.lv-stale,.checks-title.lv-stale{color:var(--sub)}
+.checks-line.lv-bad,.checks-title.lv-bad{color:var(--bad)}
+.checks-line.lv-warn,.checks-title.lv-warn{color:var(--warn)}
+.checks-line.lv-ok,.checks-title.lv-ok{color:var(--good)}
 .page-cols{flex:1;grid-template-rows:minmax(0,1fr)}
 .page-cols .col.today .row{background:var(--card);color:var(--ink);border-radius:12px;padding:11px 13px}
 .pantry-day{min-width:0;overflow:auto}
@@ -480,6 +495,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) main :is(.grid3a,.work-grid
 body:is([data-layout="narrow"],[data-layout="tall"]) main .stack{height:auto}
 body:is([data-layout="narrow"],[data-layout="tall"]) main :is(.stack,.page-cols)>*{flex:none}
 body:is([data-layout="narrow"],[data-layout="tall"]) .detail-page{height:auto}
+body:is([data-layout="narrow"],[data-layout="tall"]) .checks-body{overflow:visible}
 body:is([data-layout="narrow"],[data-layout="tall"]) .page-head{flex-wrap:wrap;gap:6px 12px}
 body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21px}
 @media(max-width:480px){
@@ -496,7 +512,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
   <header class="hC">
     <div class="util">
       <div class="util-l"><span class="date" id="date"></span><span class="sep">·</span><span class="tz" id="tz"></span><span class="hchip daynote" id="dayNote" style="display:none"></span></div>
-      <div class="util-r"><div class="chips"><span class="hchip bchip" id="bchip" style="display:none" aria-label="Battery"></span><button class="hchip" id="rchip" type="button" style="display:none"></button><button class="hchip swchip" id="swchip" type="button" style="display:none"></button><button class="hchip qchip" id="shchip" type="button" style="display:none" aria-label="Shopping list"></button><button class="hchip qchip" id="qchip" type="button">Questions <b id="qn">0</b></button><button class="hchip qchip" id="codexChip" type="button" aria-controls="healthPanel">Codex</button><button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button></div>
+      <div class="util-r"><div class="chips"><span class="hchip bchip" id="bchip" style="display:none" aria-label="Battery"></span><button class="hchip" id="rchip" type="button" style="display:none"></button><button class="hchip swchip" id="swchip" type="button" style="display:none"></button><button class="hchip qchip" id="shchip" type="button" style="display:none" aria-label="Shopping list"></button><button class="hchip qchip" id="qchip" type="button">Questions <b id="qn">0</b></button><span class="checks-pair"><button class="hchip qchip" id="codexChip" type="button" aria-controls="healthPanel">Codex</button><button class="hchip qchip" id="checksChip" type="button" data-page="checks" aria-controls="main">Checks</button></span><button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button></div>
         <div class="tools"><button class="tab ic" id="refresh" type="button" aria-label="Refresh">↻</button><button class="tab mic" id="mic" type="button" aria-label="Add by voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></button><button class="tab ic" id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="tab ic" id="off-btn" type="button" aria-label="Screen off"><svg viewBox="0 0 24 24"><path d="M12 3v9M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></div>
       </div>
     </div>
@@ -514,6 +530,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
     <button type="button" data-page="tasks"><span class="nav-name"><span class="nav-icon" aria-hidden="true">☑</span>Tasks</span><small id="nav-tasks"></small></button>
     <button type="button" data-page="pantry"><span class="nav-name"><span class="nav-icon" aria-hidden="true">☷</span>Meals &amp; Pantry</span><small id="nav-pantry"></small></button>
     <button type="button" data-panel="codex" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">⌘</span>Codex</span><small id="nav-codex"></small></button>
+    <button type="button" data-page="checks" aria-controls="main"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✓</span>Checks</span><small id="nav-checks"></small></button>
     <button type="button" data-panel="health" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✚</span>Health</span><small id="nav-health"></small></button>
   </nav>
 </div>
@@ -1021,8 +1038,11 @@ function detectLayout() {
 
 function detailPage(v, m) {
   const tasks = page === 'tasks';
+  const checks = page === 'checks';
   let columns;
-  if (tasks) {
+  if (checks) {
+    columns = checksPage(v.health);
+  } else if (tasks) {
     const today = m === 'evening' ? T.leftToday : { ...T.colToday, title: 'To-Do Today', row: 'checkTmr' };
     columns = build({ cls: 'grid3 page-cols', items: [{ ...today, opts: { showEstimate: true } }, T.colWaiting, T.colUndated] }, v);
   } else {
@@ -1032,7 +1052,7 @@ function detailPage(v, m) {
     };
     columns = `<div class="grid3 page-cols">${dayCard(0, 'Today')}${dayCard(1, 'Tomorrow')}<section class="card"><h2>Shopping</h2><div class="list">${shoppingPanel({ emptyFooter: true })}</div></section></div>`;
   }
-  return `<div class="detail-page"><div class="page-head"><button class="btn" type="button" data-page="board">← Board</button><h1>${tasks ? 'Tasks' : 'Meals &amp; Pantry'}</h1><span id="page-count"></span></div>${columns}</div>`;
+  return `<div class="detail-page"><div class="page-head"><button class="btn" type="button" data-page="board">← Board</button><h1>${checks ? 'Checks' : tasks ? 'Tasks' : 'Meals &amp; Pantry'}</h1><span id="page-count"></span></div>${columns}</div>`;
 }
 
 function renderNav(v) {
@@ -1063,6 +1083,10 @@ function resetPageIdle() {
 }
 function setPage(next) {
   if (page === next) return;
+  if (page === 'checks') {
+    clearInterval(checksTimer);
+    checksTimer = null;
+  }
   page = next;
   if (next === 'board') mealEdit = null; // Board V4 11/29 (0126 review note 3): leaving the Pantry page closes an open "≠" text box
   clearInterval(pageTicker);
@@ -1072,6 +1096,10 @@ function setPage(next) {
     pageTicker = setInterval(tickPage, 1000);
   }
   if (!screenOff) render();
+  if (next === 'checks') {
+    checksTimer = setInterval(refreshChecks, POLL_MS);
+    refreshChecks();
+  }
 }
 for (const event of ['pointerdown', 'keydown', 'wheel']) {
   document.addEventListener(event, resetPageIdle, { capture: true, passive: true });
@@ -1520,6 +1548,51 @@ function stopCodexTimer() {
   clearInterval(codexTimer);
   codexTimer = null;
 }
+let checksCache, checksBusy = false, checksTimer = null;
+function checksLabel(c) {
+  if (!c) return 'Unavailable';
+  if (c.level === 'stale') return c.run ? `Not run ${Math.floor(c.run.age_min / 60)}h` : 'Not run yet';
+  if (c.level === 'bad') return plural(c.counts.alert, 'alert');
+  if (c.level === 'warn') {
+    return c.counts.hint_ben ? `${c.counts.hint_ben} ${c.counts.hint_ben === 1 ? 'needs' : 'need'} you` : plural(c.counts.errors, 'check error');
+  }
+  return `All ok · ${c.counts.total}`;
+}
+function checksPage(health) {
+  const c = checksCache;
+  const writer = health?.checks?.find(x => x.key === 'write');
+  const writerLevel = writer ? (writer.level === 'bad' || writer.level === 'warn' ? writer.level : 'ok') : 'stale';
+  const footer = `<div class="card checks-line lv-${writerLevel}">Task Hub writer · ${esc(writer?.note ?? 'Status unavailable')}</div>`;
+  if (!c) {
+    return `<div class="checks-body"><div class="checks-muted">${c === undefined ? 'Loading…' : 'Checks unavailable'}</div>${footer}</div>`;
+  }
+  const title = { ok: 'All systems ok', warn: 'Needs you', bad: plural(c.counts.alert, 'alert'), stale: "Health check hasn't run" }[c.level];
+  const section = (name, rows) => `<section class="card"><h2>${name}</h2>${rows || '<div class="checks-muted">None</div>'}</section>`;
+  const line = (content, level) => `<div class="checks-line lv-${level}">${content}</div>`;
+  const itemLine = x => esc([x.status === 'error' ? 'Check error' : '', x.item, x.detail].filter(Boolean).join(' · '));
+  const alerts = c.items.filter(x => x.status === 'alert').map(x => line(itemLine(x), 'bad')).join('');
+  const hints = c.items.filter(x => x.status !== 'alert').map(x => line(itemLine(x), x.status === 'error' || x.ben_action ? 'warn' : 'stale')).join('');
+  const open = c.open_alerts.map(x => line(esc([x.item, x.since, x.source].filter(Boolean).join(' · ')), 'stale')).join('');
+  const skipped = c.counts.skipped ? ` · ${esc(c.counts.skipped)} skipped` : '';
+  const last = c.run ? `Last run ${esc(c.run.ran_at)} · ${esc(c.run.age_min)} min ago · ${esc(plural(c.counts.total, 'check'))}${skipped}` : 'Not run yet';
+  return `<div class="checks-body"><div class="card"><div class="checks-title lv-${esc(c.level)}">${esc(title)}</div><div class="checks-muted">${last}</div></div>
+    ${section('Alerts', alerts)}${section('Hints', hints)}${section('Open alerts (nw2_health_alerts)', open)}${footer}</div>`;
+}
+async function refreshChecks() {
+  if (!key || screenOff || checksBusy) return;
+  checksBusy = true;
+  try {
+    const r = await fetch(API + '?section=checks', { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
+    if (!r.ok) throw new Error();
+    checksCache = (await r.json()).checks ?? null;
+  } catch { checksCache = null; }
+  finally { checksBusy = false; }
+  const chip = $('checksChip'), label = checksLabel(checksCache);
+  chip.textContent = `Checks · ${label}`;
+  $('nav-checks').textContent = label;
+  for (const level of ['ok', 'warn', 'bad']) chip.classList.toggle('lv-' + level, checksCache?.level === level);
+  if (page === 'checks' && !screenOff) render();
+}
 function closeHealth() {
   stopCodexTimer();
   $('healthPanel').style.display = 'none';
@@ -1627,6 +1700,7 @@ function toast(html, ms = 2500) { const t = $('toast'); t.innerHTML = html; t.st
 function showLogin(msg) { $('login').style.display = 'flex'; if (msg) toast(msg); $('key').focus(); }
 $('loginForm').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value.trim(); store.set('nw2.key', key); $('login').style.display = 'none'; load(); });
 $('loginForm').addEventListener('submit', refreshCodex);
+$('loginForm').addEventListener('submit', refreshChecks);
 document.addEventListener('click', (e) => {
   if (e.target.closest('.cds')) { openHealth('countdowns'); return; }
   const mb = e.target.closest('[data-mrep]');
@@ -1735,6 +1809,8 @@ let wxAt = 0;
 wake(); tick(); render(); load(); fsLabel(); setInterval(() => { if (!screenOff) load(); }, POLL_MS);
 refreshCodex();
 setInterval(() => { if (codexTimer === null) refreshCodex(); }, 5 * 60_000);
+refreshChecks();
+setInterval(() => { if (checksTimer === null) refreshChecks(); }, 5 * 60_000);
 const loadWxNow = () => { wxAt = Date.now(); loadWx(); };
 loadWxNow(); setInterval(() => { if (!screenOff) loadWxNow(); }, 30 * 60e3);
 // Once a day (04:00) reload to pick up a new version of this page, but only when there is one
