@@ -1,9 +1,11 @@
 <!doctype html>
+<!-- dash-d27 · Board, Tasks and Meals & Pantry -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="nw2-board" content="dash-d27-2026-11-29">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -15,7 +17,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 button{font-family:inherit;cursor:pointer}
 .num{font-family:'Space Grotesk',sans-serif}
-#app{height:100vh;display:flex;flex-direction:column;padding:28px 40px 24px;gap:28px}
+#app{height:100vh;display:flex;flex-direction:column;padding:28px 40px 96px;gap:28px}
 header{display:flex;align-items:flex-end;gap:24px}
 .clock{font-size:82px;font-weight:600;line-height:1;letter-spacing:-2px}
 .date{font-size:19px;color:var(--sub);font-weight:500}
@@ -440,6 +442,53 @@ body:is([data-layout="compact"],[data-layout="desk"]) .hmain:has(#odbtn) .clock{
 .hC .seg{display:inline-flex;gap:0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
 .hC .seg .tab{height:38px;border:none;background:transparent;padding:0 16px;border-radius:999px;font-size:15px}
 .hC .seg .tab.on{background:var(--ink);color:var(--bg)}
+/* Page navigation stays below the clock and behind the existing sheets. */
+#navbar{position:fixed;inset:auto 0 0;height:84px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:8px 40px}
+#navbar button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;min-height:48px;min-width:0;display:grid;place-content:center;text-align:center;gap:2px}
+#navbar button[aria-current="page"]{background:var(--dark);color:white;border-color:var(--dark)}
+#navbar .nav-name{display:flex;align-items:center;justify-content:center;gap:7px;font-size:16px;font-weight:700}
+#navbar .nav-icon{font-size:19px;line-height:1}
+#navbar small{font-size:13px;color:var(--sub)}
+#navbar [aria-current="page"] small{color:#dce3ec}
+#navbar small.urgent{color:var(--warn)}
+#navbar [aria-current="page"] small.urgent{color:#ffba7b}
+#toast{bottom:96px}
+.work-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.work-grid .cds{display:grid}
+.work-grid .row .t{font-size:17px}
+.next-meal{min-height:50px;min-width:0;text-align:left;border:1px solid var(--line);padding:10px 14px;color:var(--ink);font-size:15px;justify-content:center}
+.meal-summary{display:flex;align-items:baseline;gap:.3em;white-space:nowrap}
+.meal-summary b,.meal-summary small{flex:none}
+.meal-dish,.move-line{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meal-summary small{color:var(--sub)}
+.move-line{color:var(--bad);font-weight:600;font-size:13px}
+.detail-page{height:100%;display:flex;flex-direction:column;gap:14px}
+.page-head{display:flex;align-items:center;gap:16px}
+.page-head .btn{height:56px;background:var(--card);font-weight:700}
+.page-head h1{margin:0;font-size:26px}
+#page-count{margin-left:auto;color:var(--sub);font-size:15px;font-variant-numeric:tabular-nums;text-align:right}
+.page-cols{flex:1;grid-template-rows:minmax(0,1fr)}
+.page-cols .col.today .row{background:var(--card);color:var(--ink);border-radius:12px;padding:11px 13px}
+.pantry-day{min-width:0;overflow:auto}
+.pantry-day h2{font-size:18px;margin:0 0 8px}
+.pantry-day>.move-line{padding:8px 14px}
+body:is([data-layout="narrow"],[data-layout="tall"]) #navbar{padding:6px;gap:4px}
+body:is([data-layout="narrow"],[data-layout="tall"]) #navbar small{display:none}
+body:is([data-layout="narrow"],[data-layout="tall"]) #navbar .nav-name{flex-direction:column;font-size:13px;line-height:1.15;gap:3px}
+body:is([data-layout="narrow"],[data-layout="tall"]) main{overflow:auto}
+body:is([data-layout="narrow"],[data-layout="tall"]) main :is(.grid3a,.work-grid,.page-cols){display:flex;flex-direction:column;height:auto}
+body:is([data-layout="narrow"],[data-layout="tall"]) main .stack{height:auto}
+body:is([data-layout="narrow"],[data-layout="tall"]) main :is(.stack,.page-cols)>*{flex:none}
+body:is([data-layout="narrow"],[data-layout="tall"]) .detail-page{height:auto}
+body:is([data-layout="narrow"],[data-layout="tall"]) .page-head{flex-wrap:wrap;gap:6px 12px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21px}
+@media(max-width:480px){
+  .hC .seg .tab{padding:0 9px}
+  .hC .chips{min-width:0}
+  .hC .hmain{gap:6px}
+  .hC .hmain .stats{flex-basis:100%;justify-content:flex-start}
+  .hint{flex-wrap:wrap;justify-content:flex-start}
+}
 </style>
 </head>
 <body>
@@ -460,6 +509,13 @@ body:is([data-layout="compact"],[data-layout="desk"]) .hmain:has(#odbtn) .clock{
     </div>
   </header>
   <main id="main"></main>
+  <nav id="navbar" aria-label="Pages">
+    <button type="button" data-page="board" aria-current="page"><span class="nav-name"><span class="nav-icon" aria-hidden="true">▦</span>Board</span></button>
+    <button type="button" data-page="tasks"><span class="nav-name"><span class="nav-icon" aria-hidden="true">☑</span>Tasks</span><small id="nav-tasks"></small></button>
+    <button type="button" data-page="pantry"><span class="nav-name"><span class="nav-icon" aria-hidden="true">☷</span>Meals &amp; Pantry</span><small id="nav-pantry"></small></button>
+    <button type="button" data-panel="codex" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">⌘</span>Codex</span><small id="nav-codex"></small></button>
+    <button type="button" data-panel="health" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✚</span>Health</span><small id="nav-health"></small></button>
+  </nav>
 </div>
 <div id="login"><form id="loginForm">
   <div style="font-size:22px;font-weight:700">Daily Board</div>
@@ -484,6 +540,7 @@ const store = { get(k){ try { return localStorage.getItem(k); } catch { return n
 let key = store.get('nw2.key');
 let sysOpen = false; // health panel: the grey self-repair list stays open across refreshes once Ben opens it (dash-d12)
 let mode = store.get('nw2.mode') || 'auto';
+let page = 'board', pageUntil = 0, pageTicker = null;
 let data = null, lastOk = 0, failing = false, seenKeys = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -519,6 +576,7 @@ function meta(t, opts = {}, inline = false) {
   const bits = [];
   if (t.project) bits.push(esc(t.project));
   if (t.time) bits.push(t.time);
+  if (opts.showEstimate && t.estimate_min != null) bits.push(`~${esc(t.estimate_min)} min`);
   let late = false;
   const od = odDays(t);
   if (!od && opts.showDate && (t.do_date || t.due_date)) bits.push(shortDay(t.do_date || t.due_date));
@@ -662,16 +720,13 @@ const T = { // 常用的積木設定，各版面共用
 };
 const LAYOUTS = {
   compact: {
-    // Ben 2026-10-28: weather + schedule | FYI | To-Do + Follow-Ups (Questions moved to the header chip)
-    // dash-d20 (Pantry × NW2 §2d, Ben 11/22): widths follow the day — a light schedule (≤ 3) gives the Meals column more room;
-    // the blank under the schedule holds "Up next" (tonight's moves, tomorrow's first thing). Heads-up (FYI) is its own card.
+    // Schedule width follows the day. Detailed lists are available from the navbar.
     morning: { cls: 'grid3a', style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,3.4fr) minmax(0,5.6fr) minmax(0,4fr)' : 'minmax(0,4.6fr) minmax(0,4.4fr) minmax(0,4fr)'}`,
-      items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['meals', 'fyi', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
-    // Ben 2026-10-28: Schedule column added, No Date kept
-    work: { cls: 'grid5', style: (v) => `grid-template-columns:minmax(0,${v.sched.length <= 3 ? 1.3 : 1}fr) repeat(4,minmax(0,1fr))`,
-      items: [{ cls: 'stack', style: 'gap:12px', items: ['colSched', 'meals'] }, T.colToday, T.colFollow, T.colWaiting, { cls: 'stack', style: 'gap:12px', items: [T.colUndated, 'countdowns'] }] },
+      items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'fyi', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
+    work: { cls: 'grid4 work-grid',
+      items: [{ cls: 'stack', items: ['colSched', 'nextMeal'] }, T.colToday, T.colFollow, { cls: 'stack', items: ['countdowns'] }] },
     // Ben 2026-10-28: evening = wrap up today | plan tomorrow (weather, schedule, tasks) | the rest of the week
-    evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'meals', day: 1 }, 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'countdowns', 'coming'] }] },
+    evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'countdowns', 'coming'] }] },
   },
 };
 // 還沒設計的版面先沿用 compact（之後一種一種定）
@@ -754,6 +809,22 @@ function upNextLines(v) {
 }
 
 Object.assign(BLOCKS, {
+  nextMeal: (v, o) => {
+    const p = v.notices?.pantry;
+    if (!p) return '';
+    const tomorrow = o.day === 1;
+    const meals = (tomorrow ? p.meals_tmrw : p.meals_today) || [];
+    const order = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+    const minutes = nowMin();
+    const slot = [630, 870, 1230, Infinity].findIndex(end => minutes < end);
+    const remaining = meals.filter(m => !m.reported);
+    // Prefer this slot, then a later meal. If only missed meals remain, use the closest earlier one.
+    const meal = tomorrow ? meals.find(m => m.meal === 'Breakfast')
+      : remaining.find(m => order.indexOf(m.meal) >= slot) || remaining.at(-1);
+    const fallback = !tomorrow && meals.length ? 'All meals logged ✓' : 'Not planned yet';
+    const summary = meal ? `<b>${tomorrow ? 'Tomorrow' : 'Next'} · ${esc(meal.meal)}</b> <span class="meal-dish">· ${esc(meal.title_en || meal.description)}</span>${meal.prep_min ? ` <small>· ~${esc(meal.prep_min)} min</small>` : ''}` : fallback;
+    return `<button class="card fixed next-meal" type="button" data-page="pantry"><span class="meal-summary">${summary}</span>${moveLine(p)}</button>`;
+  },
   // Weather: now (or tomorrow's forecast with o.day = 1), high/low, umbrella hint, hourly chance-of-rain chart
   weather: (v, o) => {
     if (!wx?.current) return '';
@@ -923,6 +994,13 @@ Object.assign(BLOCKS, {
 });
 for (const k of ['desk', 'tall', 'narrow', 'tv']) LAYOUTS[k] ??= LAYOUTS.compact;
 
+function moveLine(p) {
+  const moves = p?.thaw_tonight || [];
+  if (!moves.length) return '';
+  const time = moves[0].time;
+  return `<span class="move-line">Move tonight${time ? ' · ' + esc(time) : ''} · ${moves.map(t => esc(t.item)).join(' · ')}</span>`;
+}
+
 function build(node, v) {
   if (typeof node === 'string') return BLOCKS[node](v, {});
   if (node.block) return BLOCKS[node.block](v, node);
@@ -941,7 +1019,68 @@ function detectLayout() {
   return 'compact';
 }
 
-let paintedMode = null; const peeked = new Set();
+function detailPage(v, m) {
+  const tasks = page === 'tasks';
+  let columns;
+  if (tasks) {
+    const today = m === 'evening' ? T.leftToday : { ...T.colToday, title: 'To-Do Today', row: 'checkTmr' };
+    columns = build({ cls: 'grid3 page-cols', items: [{ ...today, opts: { showEstimate: true } }, T.colWaiting, T.colUndated] }, v);
+  } else {
+    const dayCard = (day, label) => {
+      const card = BLOCKS.meals(v, { day }) || '<div class="card empty">Not planned yet</div>';
+      return `<section class="pantry-day"><h2>${label}</h2>${card}${day === 0 ? moveLine(v.notices?.pantry) : ''}</section>`;
+    };
+    columns = `<div class="grid3 page-cols">${dayCard(0, 'Today')}${dayCard(1, 'Tomorrow')}<section class="card"><h2>Shopping</h2><div class="list">${shoppingPanel({ emptyFooter: true })}</div></section></div>`;
+  }
+  return `<div class="detail-page"><div class="page-head"><button class="btn" type="button" data-page="board">← Board</button><h1>${tasks ? 'Tasks' : 'Meals &amp; Pantry'}</h1><span id="page-count"></span></div>${columns}</div>`;
+}
+
+function renderNav(v) {
+  const p = v.notices?.pantry, shopping = p?.shopping || [];
+  $('nav-tasks').textContent = `${v.today_list.length} to-do · ${v.waiting.length} waiting`;
+  $('nav-pantry').textContent = `${plural(p?.meals_today?.length || 0, 'meal')} · ${shopping.length} to buy`;
+  $('nav-pantry').classList.toggle('urgent', shopping.some(x => x.urgent));
+  const h = v.health, needs = (h?.bad || 0) + (h?.warn || 0);
+  $('nav-health').textContent = !h ? 'Unavailable' : needs ? `${needs} need you` : h.system?.n ? `${h.system.n} self-repair` : 'All normal';
+  document.querySelectorAll('#navbar [data-page]').forEach(b => {
+    if (b.dataset.page === page) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+}
+
+const PAGE_IDLE_MS = 120_000;
+function tickPage() {
+  if (page === 'board') return;
+  const left = Math.ceil((pageUntil - Date.now()) / 1000);
+  if (left <= 0) { setPage('board'); return; }
+  const count = $('page-count');
+  if (count) count.textContent = `Back to board in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+function resetPageIdle() {
+  if (page === 'board') return;
+  pageUntil = Date.now() + PAGE_IDLE_MS;
+  tickPage();
+}
+function setPage(next) {
+  if (page === next) return;
+  page = next;
+  if (next === 'board') mealEdit = null; // Board V4 11/29 (0126 review note 3): leaving the Pantry page closes an open "≠" text box
+  clearInterval(pageTicker);
+  pageTicker = null;
+  if (next !== 'board') {
+    resetPageIdle();
+    pageTicker = setInterval(tickPage, 1000);
+  }
+  if (!screenOff) render();
+}
+for (const event of ['pointerdown', 'keydown', 'wheel']) {
+  document.addEventListener(event, resetPageIdle, { capture: true, passive: true });
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && page !== 'board') setPage('board');
+});
+
+let paintedMode = null, paintedPage = null, paintTimer; const peeked = new Set();
 const prevStat = new Map();
 // Stat numbers tick from the old value to the new one (about 0.4 s)
 function tickNumbers() {
@@ -963,17 +1102,24 @@ function render() {
   const main = $('main');
   if (!data) { if (!main.innerHTML) main.innerHTML = '<div class="skel"><div></div><div></div><div></div></div>'; return; }
   const v = derive(data);
+  renderNav(v);
   const paint = () => {
     const keepTyped = main.querySelector('form.mrf input')?.value; // 2d: a meal text box survives the 10-min re-render
-    $('stats').innerHTML = BLOCKS.stats(v); main.innerHTML = build(LAYOUTS[lay][m], v); tickNumbers();
+    $('stats').innerHTML = BLOCKS.stats(v);
+    main.innerHTML = page === 'board' ? build(LAYOUTS[lay][m], v) : detailPage(v, m);
+    if (paintedPage !== page) main.scrollTop = 0;
+    paintedPage = page; paintedMode = m;
+    tickNumbers(); tickPage();
     if (keepTyped) { const i = main.querySelector('form.mrf input'); if (i) i.value = keepTyped; }
     // First time a mode is shown after loading: the first row of each list peeks right (shows the Done colour) and settles back.
     // (Delayed a bit so the weather/AQI re-renders that follow the first paint don't cut it short.)
     if (!peeked.has(m)) { peeked.add(m); setTimeout(() => { if (curMode() === m) main.querySelectorAll('.list').forEach((l) => l.querySelector('[data-key^="t:"]')?.classList.add('peek')); }, 1500); }
   };
-  if (paintedMode !== null && paintedMode !== m) { main.style.opacity = 0; setTimeout(() => { paint(); main.style.opacity = 1; }, 220); }
-  else paint();
-  paintedMode = m;
+  clearTimeout(paintTimer);
+  if (paintedMode !== null && (paintedMode !== m || paintedPage !== page) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    main.style.opacity = 0;
+    paintTimer = setTimeout(() => { paint(); main.style.opacity = 1; }, 220);
+  } else { paint(); main.style.opacity = 1; }
   const rc = $('rchip'); rc.style.display = m === 'work' ? 'none' : ''; rc.textContent = m === 'morning' ? 'Plan my day' : 'Wrap up';
   maybeRitual();
 }
@@ -1366,6 +1512,7 @@ async function refreshCodex() {
   const label = n ? codexPhase(n) : 'Unavailable';
   const suffix = n?.level === 'bad' ? ` ${n.stale_min}m` : codexCache?.queue.length ? ` · ${codexCache.queue.length} queued` : '';
   chip.textContent = `Codex · ${label}${suffix}`;
+  $('nav-codex').textContent = label + suffix;
   chip.classList.toggle('lv-bad', n?.level === 'bad');
   if (codexTimer !== null) $('healthBody').innerHTML = BLOCKS.codex({ codex: codexCache });
 }
@@ -1442,12 +1589,14 @@ document.addEventListener('submit', (e) => {
   const t = f.querySelector('input').value.trim(); if (!t) return; reportMeal(f.dataset.meal, true, t);
 });
 // Shopping list (dash-d14): read-only, grouped by store, urgent first. Routes / lanes come later (Pantry × NW2 step 3).
-function shoppingPanel() {
-  const sh = data.notices?.pantry?.shopping || []; if (!sh.length) return '<div class="empty">Nothing on the list</div>';
+function shoppingPanel({ emptyFooter = false } = {}) {
+  const pantry = data.notices?.pantry, sh = pantry?.shopping || [];
+  const empty = '<div class="empty">Nothing on the list</div>';
+  if (!sh.length && !emptyFooter) return empty;
   const by = new Map(); sh.forEach((x) => { if (!by.has(x.store)) by.set(x.store, []); by.get(x.store).push(x); });
   const stores = [...by.keys()].sort((a, b) => (a === 'Any') - (b === 'Any') || a.localeCompare(b));
-  return stores.map((st) => `<div class="fy-g">${esc(st)} · ${by.get(st).length}</div>` + by.get(st).map((x) => `<div class="shrow${x.urgent ? ' urgent' : ''}"><span class="qty">${x.qty ? esc(x.qty) : '·'}</span><span class="it">${esc(x.item)}${x.urgent ? ' <span class="aitag" style="color:var(--warn)">Urgent</span>' : ''}</span></div>`).join('')).join('')
-    + `<div class="m" style="padding-top:12px">From Pantry's shopping list${data.notices.pantry.updated_at ? ` · updated ${new Date(data.notices.pantry.updated_at).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : ''}. Add or tick items in Pantry-Ask.</div>`;
+  const rows = stores.map((st) => `<div class="fy-g">${esc(st)} · ${by.get(st).length}</div>` + by.get(st).map((x) => `<div class="shrow${x.urgent ? ' urgent' : ''}"><span class="qty">${x.qty ? esc(x.qty) : '·'}</span><span class="it">${esc(x.item)}${x.urgent ? ' <span class="aitag" style="color:var(--warn)">Urgent</span>' : ''}</span></div>`).join('')).join('');
+  return (rows || empty) + `<div class="m" style="padding-top:12px">From Pantry's shopping list${pantry?.updated_at ? ` · updated ${new Date(pantry.updated_at).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : ''}. Add or tick items in Pantry-Ask.</div>`;
 }
 // Budget details (dash-d9). The last 3 days come from ?section=health_detail, fetched only when the panel opens.
 let bud3 = null;
@@ -1486,6 +1635,8 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-mcancel]')) { mealEdit = null; render(); return; }
   const mc = e.target.closest('.meals'); if (mc && !e.target.closest('button,form,input')) { mealsDay = +mc.dataset.day || 0; openHealth('meals'); return; }
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.page) { setPage(b.dataset.page); return; }
+  if (b.dataset.panel) { openHealth(b.dataset.panel); return; }
   if (b.dataset.mode) { mode = b.dataset.mode; store.set('nw2.mode', mode); render(); return; }
   if (b.id === 'fs') { toggleFs(); return; }
   if (b.id === 'off-btn') { setScreenOff(true); return; }
@@ -1543,6 +1694,8 @@ function setScreenOff(on) {
   const el = $('off'); el.style.display = on ? 'block' : 'none';
   document.body.classList.toggle('resting', on);
   if (on) {
+    setPage('board');
+    clearTimeout(paintTimer);
     closeVoice(); closeRitual(false); closeHealth(); $('toast').style.display = 'none';
     el.querySelector('.offhint').style.animation = 'none'; void el.offsetWidth; el.querySelector('.offhint').style.animation = '';
     unwake();
