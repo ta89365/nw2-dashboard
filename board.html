@@ -1,12 +1,13 @@
 <!doctype html>
 <!-- dash-d29 · Groups -->
 <!-- dash-d30 · Right-side page drawer -->
+<!-- dash-d32 · Empty columns collapse; work 4th column stacks countdowns + FYI + Coming Up -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d31-2026-12-01">
+<meta name="nw2-board" content="dash-d32-2026-12-01">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -798,7 +799,8 @@ const LAYOUTS = {
     morning: { cls: 'grid3a', style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,3.4fr) minmax(0,5.6fr) minmax(0,4fr)' : 'minmax(0,4.6fr) minmax(0,4.4fr) minmax(0,4fr)'}`,
       items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'fyi', 'groups', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
     work: { cls: 'grid4 work-grid',
-      items: [{ cls: 'stack', items: ['colSched', 'nextMeal'] }, T.colToday, T.colFollow, { cls: 'stack', items: ['countdowns'] }] },
+      // 4th column (dash-d32, Ben 12/1): countdowns alone left a blank quarter when none was active — stack what else is worth a glance at work.
+      items: [{ cls: 'stack', items: ['colSched', 'nextMeal'] }, T.colToday, T.colFollow, { cls: 'stack', items: ['countdowns', { block: 'fyi', max: 6, hideEmpty: true }, { block: 'coming', hideEmpty: true }] }] },
     // Ben 2026-10-28: evening = wrap up today | plan tomorrow (weather, schedule, tasks) | the rest of the week
     evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'groups', 'countdowns', 'coming'] }] },
   },
@@ -997,8 +999,9 @@ Object.assign(BLOCKS, {
   // Evening: the rest of the week (tasks per day as bars), later dated tasks, later heads-ups — one item per row
   // Evening: the rest of the week as the tasks themselves, grouped by day (dash-d17, Ben 11/22: the per-day count bars were clutter);
   // then later dated tasks and later heads-ups — one item per row. Ben picked B (11/22): a one-line per-day count strip stays on top.
-  coming: (v) => {
+  coming: (v, o = {}) => {
     const upc = v.upcoming || []; const byDay = new Map();
+    if (o.hideEmpty && !upc.length && !(v.later || []).length) return '';
     upc.forEach((t) => { const d = t.do_date || t.due_date; if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(t); });
     const row = (t) => `<div class="prow"${t.page_id ? ` data-key="t:${t.page_id}"` : ''}><span class="badge" style="min-width:0;padding:3px 7px">${t.time || (t.state === 'Waiting' ? 'Follow up' : 'To-Do')}</span><div style="min-width:0"><div class="t c1">${cleanTitle(t.title)}</div>${t.project ? `<div class="m c1">${esc(t.project.split(' - ')[0])}</div>` : ''}</div></div>`;
     const days = [...byDay.entries()].map(([d, ts]) => `<div class="fy-g">${shortDay(d)} · ${ts.length}</div>${ts.map(row).join('')}`).join('');
@@ -1057,6 +1060,7 @@ Object.assign(BLOCKS, {
   // FYI: heads-ups that don't need a task, in three groups (Today / New / Coming Up)
   fyi: (v, o) => {
     const max = o.max ?? 99; let shown = 0; const parts = [];
+    if (o.hideEmpty && !v.fyi.length) return '';
     for (const g of ['today', 'new', 'upcoming']) {
       const items = v.fyi.filter((f) => f.group === g).slice(0, Math.max(0, max - shown));
       if (!items.length) continue; shown += items.length;
@@ -1075,11 +1079,25 @@ function moveLine(p) {
   return `<span class="move-line">Move tonight${time ? ' · ' + esc(time) : ''} · ${moves.map(t => esc(t.item)).join(' · ')}</span>`;
 }
 
+// dash-d32 (Ben 12/1, work order 7b767ed6: "看板的利用率有問題"): a stack whose blocks all render nothing renders nothing,
+// and a grid drops its empty columns and re-splits the width — no blank quarter of the screen when e.g. no countdown is active.
 function build(node, v) {
   if (typeof node === 'string') return BLOCKS[node](v, {});
   if (node.block) return BLOCKS[node.block](v, node);
-  const st = typeof node.style === 'function' ? node.style(v) : node.style;
-  return `<div${node.cls ? ` class="${node.cls}"` : ''}${st ? ` style="${st}"` : ''}>${node.items.map((n) => build(n, v)).join('')}</div>`;
+  let st = typeof node.style === 'function' ? node.style(v) : node.style;
+  const cls = node.cls || '';
+  const parts = node.items.map((n) => build(n, v));
+  if (/\bstack\b/.test(cls) && parts.every((p) => !p)) return '';
+  if (/\bgrid/.test(cls)) {
+    const kept = parts.filter(Boolean);
+    if (!kept.length) return '';
+    if (kept.length < parts.length) {
+      const rest = (st || '').replace(/grid-template-columns:[^;]*;?/, '').replace(/^;+|;+$/g, '');
+      st = `${rest ? rest + ';' : ''}grid-template-columns:repeat(${kept.length},minmax(0,1fr))`;
+    }
+    return `<div class="${cls}"${st ? ` style="${st}"` : ''}>${kept.join('')}</div>`;
+  }
+  return `<div${cls ? ` class="${cls}"` : ''}${st ? ` style="${st}"` : ''}>${parts.join('')}</div>`;
 }
 
 // 判斷這個畫面用哪種版面
