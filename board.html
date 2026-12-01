@@ -1,11 +1,12 @@
 <!doctype html>
-<!-- dash-d28 · Checks -->
+<!-- dash-d29 · Groups -->
+<!-- dash-d30 · Right-side page drawer -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d28-2026-11-29">
+<meta name="nw2-board" content="dash-d31-2026-12-01">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -17,7 +18,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 button{font-family:inherit;cursor:pointer}
 .num{font-family:'Space Grotesk',sans-serif}
-#app{height:100vh;display:flex;flex-direction:column;padding:28px 40px 96px;gap:28px}
+#app{height:100vh;display:flex;flex-direction:column;padding:28px 48px 12px 40px;gap:28px}
 header{display:flex;align-items:flex-end;gap:24px}
 .clock{font-size:82px;font-weight:600;line-height:1;letter-spacing:-2px}
 .date{font-size:19px;color:var(--sub);font-weight:500}
@@ -229,6 +230,26 @@ button.stat .l{text-decoration:underline dotted;text-underline-offset:3px}
 body.night .badge.today{background:#3A2A1C}
 body.night .badge.new{background:#1C3A2A}
 .fy .t{font-size:16px}
+.stack>.groups-card{min-height:48px;flex-shrink:0}
+/* Keep the existing FYI/Coming Up list reachable when the column runs out of room. */
+body:not([data-layout="narrow"],[data-layout="tall"]) .stack:has(>.groups-card){gap:12px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+body:not([data-layout="narrow"],[data-layout="tall"]) .stack:has(>.groups-card)>.card:not(.fixed,.groups-card){min-height:175px}
+.groups-card{width:100%;padding:8px 14px;gap:2px;border:1px solid var(--line);color:var(--ink);font-size:16px;text-align:left}
+.groups-card:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.groups-head,.groups-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%}
+.groups-head{font-size:18px;font-weight:700;line-height:1.3;margin-bottom:2px}
+.groups-slot,.groups-more,.groups-time{color:var(--sub);font-size:13px}
+.groups-row{font-size:16px;font-weight:500;line-height:1.35}
+.groups-row.mentioned{color:var(--warn)}
+.groups-card .groups-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.groups-count,.groups-time{flex:none;white-space:nowrap}
+.groups-detail{padding:12px 0;border-top:1px solid var(--line);font-size:16px;overflow-wrap:anywhere}
+.groups-summary{margin:6px 0 0;line-height:1.4;white-space:pre-line}
+.groups-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline;margin-top:6px}
+.groups-kind{border-radius:6px;padding:2px 6px;font-size:13px;font-weight:700;background:color-mix(in srgb,currentColor 12%,transparent)}
+.groups-decision{color:var(--good)}
+.groups-date{color:var(--accent)}
+.groups-reply{color:var(--warn)}
 .c1{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .c2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* ── Motion (Ben 2026-10-28: subtle and functional; CSS transforms/opacity only — the Surface Pro 5 is a 2017 machine) ── */
@@ -448,17 +469,39 @@ body:is([data-layout="compact"],[data-layout="desk"]) .hmain:has(#odbtn) .clock{
 .hC .seg{display:inline-flex;gap:0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
 .hC .seg .tab{height:38px;border:none;background:transparent;padding:0 16px;border-radius:999px;font-size:15px}
 .hC .seg .tab.on{background:var(--ink);color:var(--bg)}
-/* Page navigation stays below the clock and behind the existing sheets. */
-#navbar{position:fixed;inset:auto 0 0;height:84px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:8px 40px}
-#navbar button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;min-height:48px;min-width:0;display:grid;place-content:center;text-align:center;gap:2px}
+/* Keep the 24px gesture strip and the handle inside the app's right gutter. */
+#nav-edge{position:fixed;inset:0 0 0 auto;width:24px;z-index:1;touch-action:pan-y}
+#nav-handle{position:fixed;right:0;top:50%;transform:translateY(-50%);width:48px;height:140px;z-index:2;
+  display:flex;justify-content:flex-end;align-items:stretch;padding:0;border:0;background:transparent;color:var(--ink);touch-action:pan-y}
+#nav-grip{position:relative;display:grid;place-items:center;width:26px;border:1px solid var(--line);border-right:0;
+  border-radius:14px 0 0 14px;background:var(--card);font:600 28px/1 system-ui}
+#nav-dot{position:absolute;top:24px;right:8px;width:8px;height:8px;border-radius:50%}
+#nav-dot:not([data-level]),#nav-dot[data-level=""]{display:none}
+#nav-dot[data-level="bad"]{background:var(--bad)}
+#nav-dot[data-level="warn"]{background:var(--amber)}
+#nav-dot[data-level="shopping"]{background:var(--warn)}
+#nav-shade{position:fixed;inset:0;z-index:3;background:rgba(10,14,20,.45);opacity:0;pointer-events:none;touch-action:pan-y;transition:opacity .2s ease}
+#nav-drawer{position:fixed;inset:0 0 0 auto;width:340px;max-width:100vw;z-index:4;display:flex;flex-direction:column;
+  background:var(--card);border-left:1px solid var(--line);transform:translateX(100%);visibility:hidden;
+  transition:transform .2s ease,visibility 0s linear .2s}
+body.drawer-open #nav-shade{opacity:1;pointer-events:auto}
+body.drawer-open #nav-drawer{transform:translateX(0);visibility:visible;transition-delay:0s}
+body.drawer-open #nav-handle,
+body:is(.resting,:has(> :is(#login,#healthPanel,#ritual,#voice)[style*="display: flex"], > #off[style*="display: block"])) :is(#nav-edge,#nav-handle){visibility:hidden}
+#navbar{display:grid;align-content:safe center;gap:10px;padding:16px;flex:1;min-height:0;overflow:auto;touch-action:pan-y}
+#navbar button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;min-height:64px;
+  min-width:0;display:grid;align-content:center;justify-items:start;text-align:left;gap:2px;padding:8px 16px}
 #navbar button[aria-current="page"]{background:var(--dark);color:white;border-color:var(--dark)}
-#navbar .nav-name{display:flex;align-items:center;justify-content:center;gap:7px;font-size:16px;font-weight:700}
-#navbar .nav-icon{font-size:19px;line-height:1}
-#navbar small{font-size:13px;color:var(--sub)}
+#navbar .nav-name{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+#navbar .nav-icon{width:22px;text-align:center;font-size:19px;line-height:1}
+#navbar small{padding-left:32px;font-size:13px;color:var(--sub)}
 #navbar [aria-current="page"] small{color:#dce3ec}
 #navbar small.urgent{color:var(--warn)}
 #navbar [aria-current="page"] small.urgent{color:#ffba7b}
-#toast{bottom:96px}
+body:is([data-layout="narrow"],[data-layout="tall"]) #nav-drawer{width:min(86vw,340px)}
+/* On small viewports the drawer can overlap the clock horizontally. */
+@media(max-width:640px){#navbar{margin-top:150px}}
+@media(prefers-reduced-motion:reduce){#nav-drawer,#nav-shade{transition:none}}
 .work-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .work-grid .cds{display:grid}
 .work-grid .row .t{font-size:17px}
@@ -487,9 +530,6 @@ body:is([data-layout="compact"],[data-layout="desk"]) .hmain:has(#odbtn) .clock{
 .pantry-day{min-width:0;overflow:auto}
 .pantry-day h2{font-size:18px;margin:0 0 8px}
 .pantry-day>.move-line{padding:8px 14px}
-body:is([data-layout="narrow"],[data-layout="tall"]) #navbar{padding:6px;gap:4px}
-body:is([data-layout="narrow"],[data-layout="tall"]) #navbar small{display:none}
-body:is([data-layout="narrow"],[data-layout="tall"]) #navbar .nav-name{flex-direction:column;font-size:13px;line-height:1.15;gap:3px}
 body:is([data-layout="narrow"],[data-layout="tall"]) main{overflow:auto}
 body:is([data-layout="narrow"],[data-layout="tall"]) main :is(.grid3a,.work-grid,.page-cols){display:flex;flex-direction:column;height:auto}
 body:is([data-layout="narrow"],[data-layout="tall"]) main .stack{height:auto}
@@ -525,12 +565,19 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
     </div>
   </header>
   <main id="main"></main>
+</div>
+<div id="nav-edge" aria-hidden="true"></div>
+<button id="nav-handle" type="button" aria-label="Pages" aria-controls="nav-drawer" aria-expanded="false">
+  <span id="nav-grip" aria-hidden="true">‹<span id="nav-dot"></span></span>
+</button>
+<div id="nav-shade" aria-hidden="true"></div>
+<div id="nav-drawer" role="dialog" aria-modal="true" aria-label="Page navigation" inert>
   <nav id="navbar" aria-label="Pages">
     <button type="button" data-page="board" aria-current="page"><span class="nav-name"><span class="nav-icon" aria-hidden="true">▦</span>Board</span></button>
     <button type="button" data-page="tasks"><span class="nav-name"><span class="nav-icon" aria-hidden="true">☑</span>Tasks</span><small id="nav-tasks"></small></button>
     <button type="button" data-page="pantry"><span class="nav-name"><span class="nav-icon" aria-hidden="true">☷</span>Meals &amp; Pantry</span><small id="nav-pantry"></small></button>
-    <button type="button" data-panel="codex" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">⌘</span>Codex</span><small id="nav-codex"></small></button>
     <button type="button" data-page="checks" aria-controls="main"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✓</span>Checks</span><small id="nav-checks"></small></button>
+    <button type="button" data-panel="codex" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">⌘</span>Codex</span><small id="nav-codex"></small></button>
     <button type="button" data-panel="health" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✚</span>Health</span><small id="nav-health"></small></button>
   </nav>
 </div>
@@ -672,8 +719,18 @@ function workloadSub(w) {
 // 每塊：(v, o) => HTML。v = derive 過的資料；o = 版面設定裡這塊的選項（items 指定用哪份清單）。
 // Countdown order (dash-d10): Ben's first, AI picks after, each by date.
 const cdSort = (a) => a.slice().sort((x, y) => (x.source === 'ai') - (y.source === 'ai') || x.date.localeCompare(y.date));
+function groupRow(g) {
+  // failed = a gave_up row from the digest retry (0179): grey, "摘要失敗" instead of a count (Board V4 12/1, work order b7c65f21)
+  return `<span class="groups-row${g.mentions_ben ? ' mentioned' : ''}"${g.failed ? ' style="color:var(--sub)"' : ''}><span class="groups-name">${g.mentions_ben ? '📣 ' : ''}[${esc(g.source)}] ${esc(g.chat)}</span><span class="groups-count">${g.failed ? '摘要失敗' : `${esc(g.msg_count)} msgs`}</span></span>`;
+}
 const BLOCKS = {
   codex: (v) => codexPanel(v.codex),
+  groups: (v) => {
+    const digest = v.group_digest;
+    if (!digest?.groups.length) return '';
+    const more = digest.groups.length - 6;
+    return `<button class="card auto groups-card" type="button" data-panel="groups" aria-controls="healthPanel" aria-labelledby="groupsTitle"><span class="groups-head"><span id="groupsTitle">Groups</span><span class="groups-slot">${esc(digest.window_label)}</span></span>${digest.groups.slice(0, 6).map(groupRow).join('')}${more > 0 ? `<span class="groups-more">+${more} more</span>` : ''}</button>`;
+  },
   // 最上面的大卡：第一個提醒，沒有就今天第一件
   hero: (v) => {
     const h = v.hero;
@@ -739,11 +796,11 @@ const LAYOUTS = {
   compact: {
     // Schedule width follows the day. Detailed lists are available from the navbar.
     morning: { cls: 'grid3a', style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,3.4fr) minmax(0,5.6fr) minmax(0,4fr)' : 'minmax(0,4.6fr) minmax(0,4.4fr) minmax(0,4fr)'}`,
-      items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'fyi', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
+      items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'fyi', 'groups', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
     work: { cls: 'grid4 work-grid',
       items: [{ cls: 'stack', items: ['colSched', 'nextMeal'] }, T.colToday, T.colFollow, { cls: 'stack', items: ['countdowns'] }] },
     // Ben 2026-10-28: evening = wrap up today | plan tomorrow (weather, schedule, tasks) | the rest of the week
-    evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'countdowns', 'coming'] }] },
+    evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'groups', 'countdowns', 'coming'] }] },
   },
 };
 // 還沒設計的版面先沿用 compact（之後一種一種定）
@@ -1060,13 +1117,86 @@ function renderNav(v) {
   $('nav-tasks').textContent = `${v.today_list.length} to-do · ${v.waiting.length} waiting`;
   $('nav-pantry').textContent = `${plural(p?.meals_today?.length || 0, 'meal')} · ${shopping.length} to buy`;
   $('nav-pantry').classList.toggle('urgent', shopping.some(x => x.urgent));
+  renderNavDot();
   const h = v.health, needs = (h?.bad || 0) + (h?.warn || 0);
   $('nav-health').textContent = !h ? 'Unavailable' : needs ? `${needs} need you` : h.system?.n ? `${h.system.n} self-repair` : 'All normal';
-  document.querySelectorAll('#navbar [data-page]').forEach(b => {
-    if (b.dataset.page === page) b.setAttribute('aria-current', 'page');
-    else b.removeAttribute('aria-current');
-  });
 }
+
+const DRAWER_IDLE_MS = 10_000, DRAWER_EDGE = 24, DRAWER_SWIPE = 56;
+let drawerOpen = false, drawerTimer = null, drawerSwipe = null, drawerSwiped = false;
+function renderNavDot() {
+  const level = checksCache?.level;
+  $('nav-dot').dataset.level = level === 'bad' || level === 'warn' ? level
+    : $('nav-pantry').classList.contains('urgent') ? 'shopping' : '';
+}
+function drawerAvailable() {
+  return !document.body.classList.contains('resting') && $('off').style.display !== 'block'
+    && !['login', 'healthPanel', 'ritual', 'voice'].some(id => $(id).style.display === 'flex');
+}
+function resetDrawerIdle() {
+  if (!drawerOpen) return;
+  clearTimeout(drawerTimer);
+  drawerTimer = setTimeout(closeDrawer, DRAWER_IDLE_MS);
+}
+function openDrawer() {
+  if (drawerOpen || !drawerAvailable()) return;
+  drawerOpen = true;
+  document.body.classList.add('drawer-open');
+  $('nav-handle').setAttribute('aria-expanded', 'true');
+  $('app').inert = $('toast').inert = true;
+  $('nav-drawer').inert = false;
+  $('navbar').querySelector('[aria-current="page"]').focus();
+  resetDrawerIdle();
+}
+function closeDrawer(restoreFocus = true) {
+  drawerSwipe = null;
+  if (!drawerOpen) return;
+  drawerOpen = false;
+  clearTimeout(drawerTimer);
+  drawerTimer = null;
+  document.body.classList.remove('drawer-open');
+  $('nav-handle').setAttribute('aria-expanded', 'false');
+  $('app').inert = $('toast').inert = false;
+  $('nav-drawer').inert = true;
+  if (restoreFocus) $('nav-handle').focus();
+}
+function showBoardOverlay(id) {
+  closeDrawer(false);
+  $(id).style.display = 'flex';
+}
+$('nav-handle').addEventListener('click', openDrawer);
+$('nav-shade').addEventListener('click', () => closeDrawer());
+$('navbar').addEventListener('scroll', resetDrawerIdle, { passive: true });
+document.addEventListener('pointerdown', (e) => {
+  if (e.isPrimary === false || e.button !== 0) return;
+  drawerSwiped = false;
+  if (!drawerOpen && (e.clientX < innerWidth - DRAWER_EDGE || !drawerAvailable())) return;
+  drawerSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY, closing: drawerOpen };
+}, { capture: true });
+document.addEventListener('pointermove', (e) => {
+  if (e.buttons) resetDrawerIdle();
+}, { passive: true });
+document.addEventListener('pointercancel', (e) => {
+  if (drawerSwipe?.id === e.pointerId) drawerSwipe = null;
+});
+document.addEventListener('pointerup', (e) => {
+  resetDrawerIdle();
+  if (!drawerSwipe || drawerSwipe.id !== e.pointerId) return;
+  const { x, y, closing } = drawerSwipe;
+  drawerSwipe = null;
+  const distance = (e.clientX - x) * (closing ? 1 : -1);
+  if (distance < DRAWER_SWIPE || distance <= Math.abs(e.clientY - y)) return;
+  drawerSwiped = true;
+  if (closing) closeDrawer();
+  else openDrawer();
+});
+// A completed swipe must not also activate the handle, shade or a nav item as a click.
+document.addEventListener('click', (e) => {
+  if (!drawerSwiped || !e.detail) return;
+  drawerSwiped = false;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+}, { capture: true });
 
 const PAGE_IDLE_MS = 120_000;
 function tickPage() {
@@ -1103,9 +1233,14 @@ function setPage(next) {
 }
 for (const event of ['pointerdown', 'keydown', 'wheel']) {
   document.addEventListener(event, resetPageIdle, { capture: true, passive: true });
+  document.addEventListener(event, resetDrawerIdle, { capture: true, passive: true });
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && page !== 'board') setPage('board');
+  if (e.key !== 'Escape' || e.repeat) return;
+  // Board V4 12/1 merge (0167 + 0180): Groups panel first, then the drawer, then back to the board.
+  if (panelKind === 'groups' && $('healthPanel').style.display === 'flex') closeHealth();
+  else if (drawerOpen) closeDrawer();
+  else if (page !== 'board') setPage('board');
 });
 
 let paintedMode = null, paintedPage = null, paintTimer; const peeked = new Set();
@@ -1127,8 +1262,13 @@ function render() {
   document.body.classList.toggle('night', m === 'evening');
   document.body.dataset.layout = lay;
   document.querySelectorAll('.tab[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+  document.querySelectorAll('#navbar [data-page]').forEach(b => {
+    if (b.dataset.page === page) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   const main = $('main');
   if (!data) { if (!main.innerHTML) main.innerHTML = '<div class="skel"><div></div><div></div><div></div></div>'; return; }
+  if (panelKind === 'groups' && (m === 'work' || !data.group_digest) && $('healthPanel').style.display === 'flex') closeHealth();
   const v = derive(data);
   renderNav(v);
   const paint = () => {
@@ -1282,6 +1422,7 @@ const SWIPE = 90;
 let sw = null;
 document.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (drawerSwipe && drawerSwipe.id === e.pointerId) return;
   const row = e.target.closest('[data-key^="t:"]'); if (!row || e.target.closest('button')) return;
   const id = row.dataset.key.slice(2);
   sw = { row, id, x0: e.clientX, y0: e.clientY, dx: 0, moved: false, lp: setTimeout(() => { if (sw && !sw.moved) { sw = null; openDetail(id); } }, 550) };
@@ -1323,7 +1464,7 @@ function openDetail(id) {
     <div class="dt">${row('Project', esc(t.project || '—'))}${row('When', `${when}${od ? ` <span class="odpill">Overdue · ${plural(od, 'day')}</span>` : ''}`)}${row('Priority', esc(t.priority || '—'))}${row('Type', esc(t.type || '—'))}${row('Status', inWaitingList(id) ? 'Waiting on someone' : esc(t.state || 'Open'))}${row('Added by', t.mine ? 'You' : 'NW2')}</div>
     <div class="dt-actions"><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button>${inWaitingList(id) ? '' : `<button class="btn primary" type="button" data-act="done" data-id="${t.page_id}">Done</button>`}</div>
     ${t.url ? `<div class="dt-qr"><div class="qrbox" id="qr">…</div><div class="m" style="font-size:15px">Scan with your phone to open this task in Notion.</div></div>` : ''}`;
-  $('healthPanel').style.display = 'flex';
+  showBoardOverlay('healthPanel');
   if (t.url) loadQR().then((qrcode) => { const q = qrcode(0, 'M'); q.addData(t.url); q.make(); const box = $('qr'); if (box) box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); })
     .catch(() => { const box = $('qr'); if (box) box.textContent = 'QR unavailable right now'; });
 }
@@ -1365,7 +1506,7 @@ function renderRitual() {
 function armRitual() { if (!ritual) return; clearInterval(ritual.ticker); ritual.until = Date.now() + RITUAL_MS;
   const tickR = () => { if (!ritual) return; const left = ritual.until - Date.now(); if (left <= 0) return closeRitual(false); $('rCount').textContent = `Closes by itself in ${Math.floor(left / 60e3)}:${String(Math.floor((left % 60e3) / 1000)).padStart(2, '0')}`; };
   tickR(); ritual.ticker = setInterval(tickR, 1000); }
-function openRitual(kind) { if (!data) return; if (ritual) closeRitual(false); ritual = { kind, until: 0, ticker: null }; store.set(`nw2.ritual.${kind}`, data.today); renderRitual(); $('ritual').style.display = 'flex'; armRitual(); }
+function openRitual(kind) { if (!data) return; if (ritual) closeRitual(false); ritual = { kind, until: 0, ticker: null }; store.set(`nw2.ritual.${kind}`, data.today); renderRitual(); showBoardOverlay('ritual'); armRitual(); }
 function closeRitual(done) {
   if (!ritual) return; const k = ritual.kind; clearInterval(ritual.ticker); ritual = null; $('ritual').style.display = 'none';
   if (done) { const v = derive(data); toast(k === 'morning' ? `Planned · ${plural(v.today_list.length, 'task')} · ${plural(v.sched.filter((x) => x.kind === 'meet').length, 'meeting')}` : `Wrapped up · ${v.counts.done_today ?? 0} done today`, 3500); }
@@ -1404,7 +1545,7 @@ function setVoice(state, msg) {
 function openVoice() {
   if (!data) return;
   $('vText').value = ''; vFinal = '';
-  $('voice').style.display = 'flex';
+  showBoardOverlay('voice');
   if (!SR && !(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)) { setVoice('review', 'Voice needs Chrome. You can type instead.'); $('vText').focus(); return; }
   startRec();
 }
@@ -1591,11 +1732,14 @@ async function refreshChecks() {
   chip.textContent = `Checks · ${label}`;
   $('nav-checks').textContent = label;
   for (const level of ['ok', 'warn', 'bad']) chip.classList.toggle('lv-' + level, checksCache?.level === level);
+  renderNavDot();
   if (page === 'checks' && !screenOff) render();
 }
 function closeHealth() {
   stopCodexTimer();
+  const restoreGroupsFocus = panelKind === 'groups' && $('healthPanel').style.display === 'flex';
   $('healthPanel').style.display = 'none';
+  if (restoreGroupsFocus) $('main').querySelector('.groups-card')?.focus();
 }
 function openHealth(kind = panelKind) {
   if (kind === 'codex') {
@@ -1604,13 +1748,23 @@ function openHealth(kind = panelKind) {
     $('panelTitle').textContent = 'Codex';
     $('healthBody').innerHTML = BLOCKS.codex({ codex: codexCache });
     $('healthBody').scrollTop = 0;
-    $('healthPanel').style.display = 'flex';
+    showBoardOverlay('healthPanel');
     codexTimer = setInterval(refreshCodex, POLL_MS);
     refreshCodex();
     return;
   }
   stopCodexTimer();
   if (!data) return;
+  if (kind === 'groups') {
+    if (!data.group_digest || curMode() === 'work') return;
+    panelKind = kind;
+    $('panelTitle').textContent = `Groups · ${data.group_digest.window_label}`;
+    $('healthBody').innerHTML = groupsPanel(data.group_digest);
+    $('healthBody').scrollTop = 0;
+    $('healthPanel').style.display = 'flex';
+    $('healthClose').focus();
+    return;
+  }
   if (kind === 'detail') { if (findTask(detailId) && !pending.has(detailId)) openDetail(detailId); else $('healthPanel').style.display = 'none'; return; }
   panelKind = kind;
   const v = derive(data);
@@ -1627,7 +1781,13 @@ function openHealth(kind = panelKind) {
     : kind === 'questions'
     ? (v.questions.items.length ? v.questions.items.map((x) => `<div class="halert"><div class="m">${esc(x.topic)}</div><div class="t" style="font-size:16px;font-weight:400">${esc(x.question)}</div></div>`).join('') + `<div class="m" style="padding-top:10px">${v.questions.total > v.questions.items.length ? `+${v.questions.total - v.questions.items.length} more · ` : ''}Answer in NW2-Ask (posted daily at 12:10 and 20:30)</div>` : '<div class="empty">No open questions</div>')
     : BLOCKS.health(v) + '<div class="detailsRow"><button class="btn primary" id="healthDetails" type="button">Details</button><span class="m">Spending, 7:45 acceptance, run history, alerts</span></div>';
-  $('healthPanel').style.display = 'flex';
+  showBoardOverlay('healthPanel');
+}
+function groupsPanel(digest) {
+  const kinds = { decision: 'Decision', date: 'Date', reply: 'Reply' };
+  return digest.groups.map(g => `<section class="groups-detail">${groupRow(g)}<p class="groups-summary">${esc(g.summary)}</p>${g.items.map(item =>
+    `<div class="groups-item"><span class="groups-kind groups-${esc(item.kind)}">${esc(kinds[item.kind])}</span><span>${esc(item.text)}</span><span class="groups-time">${esc(item.at)}</span></div>`).join('')}</section>`).join('')
+    + '<div class="groups-more">From the morning / evening brief · groups with new messages only</div>';
 }
 // Meals detail (dash-d16, Ben 11/22: 看板上英文簡寫，點進去看中文細節——退冰、順序、先煮飯之類): one block per meal with the Chinese
 // detail (detail_zh from Pantry; the plain description until Pantry adds it), then tonight's moves and the backup stock. Read-only.
@@ -1697,7 +1857,7 @@ async function loadBud3() {
 }
 $('healthPanel').addEventListener('click', (e) => { if (e.target.id === 'healthPanel') closeHealth(); });
 function toast(html, ms = 2500) { const t = $('toast'); t.innerHTML = html; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
-function showLogin(msg) { $('login').style.display = 'flex'; if (msg) toast(msg); $('key').focus(); }
+function showLogin(msg) { showBoardOverlay('login'); if (msg) toast(msg); $('key').focus(); }
 $('loginForm').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value.trim(); store.set('nw2.key', key); $('login').style.display = 'none'; load(); });
 $('loginForm').addEventListener('submit', refreshCodex);
 $('loginForm').addEventListener('submit', refreshChecks);
@@ -1709,6 +1869,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-mcancel]')) { mealEdit = null; render(); return; }
   const mc = e.target.closest('.meals'); if (mc && !e.target.closest('button,form,input')) { mealsDay = +mc.dataset.day || 0; openHealth('meals'); return; }
   const b = e.target.closest('button'); if (!b) return;
+  if (b.closest('#navbar')) closeDrawer(!b.dataset.panel);
   if (b.dataset.page) { setPage(b.dataset.page); return; }
   if (b.dataset.panel) { openHealth(b.dataset.panel); return; }
   if (b.dataset.mode) { mode = b.dataset.mode; store.set('nw2.mode', mode); render(); return; }
@@ -1768,6 +1929,7 @@ function setScreenOff(on) {
   const el = $('off'); el.style.display = on ? 'block' : 'none';
   document.body.classList.toggle('resting', on);
   if (on) {
+    closeDrawer(false);
     setPage('board');
     clearTimeout(paintTimer);
     closeVoice(); closeRitual(false); closeHealth(); $('toast').style.display = 'none';
