@@ -2,12 +2,13 @@
 <!-- dash-d29 · Groups -->
 <!-- dash-d30 · Right-side page drawer -->
 <!-- dash-d32 · Empty columns collapse; work 4th column stacks countdowns + FYI + Coming Up -->
+<!-- dash-d33 · Cases (0193) + AI Usage (0200) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d32-2026-12-01">
+<meta name="nw2-board" content="dash-d33-2026-12-01">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -141,19 +142,14 @@ body.night .who{background:#24364F;color:#C3D4FF}
 .stat.bad .v{color:var(--bad)}
 .stat.good .v{color:var(--good)}
 .stat.zero .v{color:var(--sub)}
-/* phone / portrait: no room for the KPI strip — keep only a one-line budget note; the utility bar wraps */
+/* phone / portrait: keep the usage chip in the KPI strip while the utility bar wraps */
 body[data-layout="narrow"] .stats>*,body[data-layout="tall"] .stats>*{display:none}
-body[data-layout="narrow"] .stats>.bud,body[data-layout="tall"] .stats>.bud{display:block;border:none;padding:0}
-body[data-layout="narrow"] .stats>.bud .v,body[data-layout="tall"] .stats>.bud .v{display:none}
-body[data-layout="narrow"] .stats>.bud .l,body[data-layout="tall"] .stats>.bud .l,body[data-layout="narrow"] .stats>.bud .s,body[data-layout="tall"] .stats>.bud .s{display:inline;font-size:14px;margin:0;white-space:nowrap}
-body[data-layout="narrow"] .stats>.bud .l::after,body[data-layout="tall"] .stats>.bud .l::after{content:' · '}
+body:is([data-layout="narrow"],[data-layout="tall"]) .stats>.usage-chip{display:inline-flex}
 body[data-layout="narrow"] .hC .util,body[data-layout="narrow"] .hC .util-r,body[data-layout="narrow"] .hC .hmain{flex-wrap:wrap;row-gap:8px}
 body[data-layout="narrow"] .hC .util-r{justify-content:flex-start}
 body[data-layout="narrow"] .chips{flex-wrap:wrap;row-gap:8px}
 body[data-layout="narrow"] .hC .clock{font-size:56px}
 body[data-layout="tall"] .hC .util,body[data-layout="tall"] .hC .util-r{flex-wrap:wrap;row-gap:8px}
-/* AI budget (dash-d9, Ben 2026-11-08): a KPI tile like the others, apart from the system light (see header v3 below). */
-.stat.bud .l{text-decoration:none}
 .cdt.now .cdn,.cdt.now .cdl{color:var(--bad)}
 .bdrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:16px}
 .bdrow b{font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
@@ -463,9 +459,78 @@ body:is([data-layout="compact"],[data-layout="desk"]) .hmain:has(#odbtn) .clock{
 .hC .stat .v small{font-size:.58em;font-weight:600;vertical-align:baseline;margin-right:1px;color:var(--sub)}
 .hC .stat .l{font-size:13px;margin-top:7px}
 .hC .stat .s{font-size:12px;margin-top:2px;min-height:16px}
-.hC .stat.bud.warn .fc{color:var(--warn);font-weight:600}
-.hC .stat.bud.bad .v,.hC .stat.bud.bad .v small,.hC .stat.bud.bad .fc{color:var(--bad)}
-.hC .stat.bud .l{text-decoration:none}
+.usage-tone{--usage-color:var(--sub)}
+.usage-tone[data-status="ok"]{--usage-color:var(--good)}
+.usage-tone[data-status="watch"]{--usage-color:var(--warn)}
+.usage-tone[data-status="over"]{--usage-color:var(--bad)}
+.hC .usage-chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--usage-color)}
+.usage-chip::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.hC .stats>.usage-chip{align-self:center;margin-left:8px;padding-inline:10px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .stats>.usage-chip{margin-left:0}
+#app:has(.usage-content){gap:16px}
+body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .hC{display:grid;grid-template-columns:236px minmax(0,1fr);gap:3px 24px;align-items:center}
+body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .hmain{display:contents}
+body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) :is(.util-l,.stats){display:none}
+body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .util{grid-area:1/2;justify-content:flex-end}
+body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .clock{grid-area:1/1/span 2}
+body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .tabs{grid-area:2/2;justify-self:end}
+body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-content){gap:8px}
+body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-content) .page-head{margin-top:10px}
+.usage-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:4px}
+.usage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.usage-card,.usage-notes{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:19px;padding:13px 20px}
+.usage-card h2,.usage-notes h2{margin:0;font-size:18px}
+.usage-card-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
+.usage-badge{border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--usage-color) 12%,transparent);color:var(--usage-color);font-size:12px;font-weight:700;white-space:nowrap}
+.usage-figure{font-size:54px;font-weight:600;line-height:1.05;margin:7px 0 11px}
+.usage-card[data-status="unknown"] .usage-figure,.usage-card[data-status="unknown"] .usage-read{color:var(--sub)}
+.usage-track{height:12px;border-radius:6px;background:var(--line);position:relative;margin:0 4px 19px}
+.usage-fill{display:block;height:100%;border-radius:inherit;background:var(--usage-color)}
+.usage-cap,.usage-projection{position:absolute;top:-4px;height:20px;transform:translateX(-50%)}
+.usage-cap{border-left:1px solid var(--ink)}
+.usage-cap-label{position:absolute;top:15px;transform:translateX(-50%);font-size:11px;color:var(--sub)}
+.usage-projection{border-left:3px dashed var(--accent)}
+.usage-forecast{font-size:15px;font-weight:700;line-height:1.4}
+.usage-forecast.has-projection::before{content:'';display:inline-block;height:11px;border-left:3px dashed var(--accent);margin-right:6px}
+.usage-exhaust{font-size:14px;color:var(--usage-color);font-weight:700}
+.usage-meta{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--sub);font-size:13px;margin-top:7px;line-height:1.45}
+.usage-history,.usage-breakdown{border-top:1px solid var(--line);margin-top:9px;padding-top:7px}
+.usage-card h3{margin:0 0 6px;font-size:14px}
+.usage-history svg{display:block;width:100%;height:36px;overflow:visible}
+.usage-guide{stroke:var(--line);stroke-width:1}
+.usage-series{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+.usage-series.previous{stroke:var(--sub);stroke-dasharray:4 3}
+.usage-point{fill:var(--accent)}
+.usage-point.previous{fill:var(--sub)}
+.usage-card[data-status="unknown"] .usage-series.current{stroke:var(--sub)}
+.usage-card[data-status="unknown"] .usage-point.current{fill:var(--sub)}
+.usage-legend{display:flex;gap:6px 15px;flex-wrap:wrap;color:var(--sub);font-size:12px;margin-top:4px}
+.usage-legend span::before{content:'';display:inline-block;width:12px;margin-right:4px;border-top:2px solid var(--accent);vertical-align:middle}
+.usage-legend span:last-child::before{border-top:2px dashed var(--sub)}
+.usage-card[data-status="unknown"] .usage-legend span:first-child::before{border-color:var(--sub)}
+.usage-small{color:var(--sub);font-size:13px;margin:0;line-height:1.45}
+.usage-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 14px}
+.usage-bar-row{display:grid;grid-template-columns:39px minmax(0,1fr) 45px;align-items:center;gap:6px;font-size:12px}
+.usage-bar-row>b{text-align:right;font-variant-numeric:tabular-nums}
+.usage-bar-track{height:6px;border-radius:4px;background:var(--line)}
+.usage-bar-track i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.usage-bar-track.missing{border:1px dashed var(--sub);background:none}
+.usage-tokens{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:11px}
+.usage-tokens div{min-width:0}
+.usage-tokens b,.usage-tokens small{display:block;white-space:nowrap}
+.usage-tokens small{color:var(--sub);font-size:11px}
+.usage-token-track{display:flex;height:28px;align-items:flex-end;justify-content:center;margin:2px 0;border-bottom:1px solid var(--line)}
+.usage-token-track i{width:55%;background:var(--accent);border-radius:3px 3px 0 0}
+.usage-token-track.missing i{height:35%;background:none;border:1px dashed var(--sub)}
+.usage-api-spend{display:flex;gap:2px 10px;flex-wrap:wrap;color:var(--sub);font-size:13px;margin-bottom:5px}
+.usage-api-spend b{color:var(--ink)}
+.usage-last-days{margin-top:6px}
+.usage-last-days span{white-space:nowrap}
+.usage-notes{margin-top:8px;padding-block:10px}
+.usage-notes ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;padding:0;margin:8px 0 0;list-style:none}
+.usage-notes li{border-left:2px solid var(--line);padding-left:9px;overflow-wrap:anywhere;font-size:13px}
+.usage-notes li b{display:block;color:var(--sub);font-size:12px}
+body:is([data-layout="narrow"],[data-layout="tall"]) :is(.usage-grid,.usage-notes ul){grid-template-columns:1fr}
 /* segmented mode control: one pill, four segments */
 .hC .seg{display:inline-flex;gap:0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
 .hC .seg .tab{height:38px;border:none;background:transparent;padding:0 16px;border-radius:999px;font-size:15px}
@@ -526,6 +591,55 @@ body:is([data-layout="narrow"],[data-layout="tall"]) #nav-drawer{width:min(86vw,
 .checks-line.lv-bad,.checks-title.lv-bad{color:var(--bad)}
 .checks-line.lv-warn,.checks-title.lv-warn{color:var(--warn)}
 .checks-line.lv-ok,.checks-title.lv-ok{color:var(--good)}
+.cases-page{gap:8px}
+.case-tabs{display:flex;gap:8px;touch-action:pan-y}
+.case-tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:5px 20px;font:inherit;font-size:16px;font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
+.case-tabs [aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.case-overview{display:grid;grid-template-columns:1.65fr 1fr 1.05fr 1.35fr;gap:12px;padding:10px 16px;background:var(--card);border-radius:14px;min-width:0;overflow-wrap:anywhere}
+.case-overview h2{font-size:23px;line-height:1.15;margin:0 0 4px}
+.case-overview h3{font-size:14px;margin:0 0 2px}
+.case-overview>div{min-width:0}
+.case-facts{display:flex;gap:6px 14px;flex-wrap:wrap;margin:0 0 4px;font-size:14px}
+.case-facts div{min-width:0}
+.case-facts dt{font-size:12px;color:var(--sub)}
+.case-facts dd{margin:0;font-weight:700}
+.case-muted,.case-stale{color:var(--sub)}
+.case-stale{font-weight:700}
+.case-time{font-size:12px;line-height:1.35}
+.case-head-list{max-height:86px;overflow:auto;scrollbar-width:thin}
+.case-head-list .case-row summary{min-height:27px;line-height:1.15;padding:3px 14px 3px 0}
+.case-head-list .case-preview{margin-top:2px}
+.case-cutoffs{margin-top:1px}
+.case-cutoffs summary{cursor:pointer;min-height:25px;padding:4px 0}
+.case-cutoffs[open]>div{max-height:55px;overflow:auto}
+.case-decision.lv-warn{color:var(--warn)}
+.case-decision.lv-bad{color:var(--bad)}
+.case-columns{display:grid;flex:1;min-height:0;grid-template-columns:1.2fr 1.15fr 1fr 1fr;gap:10px}
+.case-columns .card{padding:12px 14px;border-radius:14px}
+.case-columns h2{font-size:19px;margin:0 0 4px}
+.case-columns .list{overscroll-behavior:contain}
+.case-group{font-size:12px;color:var(--sub);margin:8px 0 3px;font-weight:700}
+.case-group:first-child{margin-top:2px}
+.case-group.lv-bad{color:var(--bad)}
+.case-row{min-width:0;border-top:1px solid var(--line);font-size:14px}
+.case-row summary{cursor:pointer;position:relative;display:block;min-height:48px;padding:6px 13px 6px 0;line-height:1.23}
+.case-row summary::-webkit-details-marker{display:none}
+.case-row summary::after{content:'›';position:absolute;right:1px;top:5px;color:var(--sub);font-size:16px}
+.case-row[open] summary::after{transform:rotate(90deg)}
+.case-line{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.case-row[open] .case-line{white-space:normal;overflow-wrap:anywhere}
+.case-preview{font-size:12px;color:var(--sub);margin-top:3px}
+.case-row-body{padding:0 10px 7px 0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.case-row-body p{margin:3px 0}
+.case-evidence{font-size:12px;color:var(--sub);margin:4px 0 0;padding-left:16px}
+.case-state{font-size:13px}
+.cases-page :is(button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .case-tabs{gap:4px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .case-tabs button{padding:5px 2px;font-size:13px}
+body[data-layout="narrow"] .case-tabs [data-case="suchness"]{flex:1.25}
+body:is([data-layout="narrow"],[data-layout="tall"]) .case-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns{grid-template-columns:minmax(0,1fr)}
+body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-height:350px}
 .page-cols{flex:1;grid-template-rows:minmax(0,1fr)}
 .page-cols .col.today .row{background:var(--card);color:var(--ink);border-radius:12px;padding:11px 13px}
 .pantry-day{min-width:0;overflow:auto}
@@ -578,7 +692,9 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
     <button type="button" data-page="tasks"><span class="nav-name"><span class="nav-icon" aria-hidden="true">☑</span>Tasks</span><small id="nav-tasks"></small></button>
     <button type="button" data-page="pantry"><span class="nav-name"><span class="nav-icon" aria-hidden="true">☷</span>Meals &amp; Pantry</span><small id="nav-pantry"></small></button>
     <button type="button" data-page="checks" aria-controls="main"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✓</span>Checks</span><small id="nav-checks"></small></button>
+    <button type="button" data-page="cases" aria-controls="main"><span class="nav-name"><span class="nav-icon" aria-hidden="true">▤</span>Cases</span><small id="nav-cases"></small></button>
     <button type="button" data-panel="codex" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">⌘</span>Codex</span><small id="nav-codex"></small></button>
+    <button type="button" data-page="usage" aria-controls="main"><span class="nav-name"><span class="nav-icon" aria-hidden="true">◔</span>AI Usage</span><small id="nav-usage"></small></button>
     <button type="button" data-panel="health" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✚</span>Health</span><small id="nav-health"></small></button>
   </nav>
 </div>
@@ -724,6 +840,29 @@ function groupRow(g) {
   // failed = a gave_up row from the digest retry (0179): grey, "摘要失敗" instead of a count (Board V4 12/1, work order b7c65f21)
   return `<span class="groups-row${g.mentions_ben ? ' mentioned' : ''}"${g.failed ? ' style="color:var(--sub)"' : ''}><span class="groups-name">${g.mentions_ben ? '📣 ' : ''}[${esc(g.source)}] ${esc(g.chat)}</span><span class="groups-count">${g.failed ? '摘要失敗' : `${esc(g.msg_count)} msgs`}</span></span>`;
 }
+
+const USAGE_CARDS = [
+  ['claude_max_week', 'Claude', 'Claude subscription weekly'],
+  ['codex_week', 'Codex', 'Codex weekly'],
+  ['api_month', 'API', 'API monthly'],
+];
+const USAGE_LABELS = { ok: 'OK', watch: 'Watch', over: 'Over', unknown: 'Unknown' };
+const usageStatus = (meter) => !meter?.stale && Number.isFinite(meter?.used_pct) && Object.hasOwn(USAGE_LABELS, meter.status)
+  ? meter.status : 'unknown';
+const usagePercent = (n) => Number.isFinite(n) ? `${Number(n.toFixed(1))}%` : '—';
+function usageChipState(summary) {
+  const meter = summary?.worst, name = USAGE_CARDS.find(([id]) => id === meter?.meter)?.[1];
+  const status = usageStatus(meter);
+  if (!name) return { status: 'unknown', text: 'Unavailable' };
+  const projection = Number.isFinite(meter.projected_at_reset) && status !== 'unknown'
+    ? ` · on pace ${usagePercent(meter.projected_at_reset)}` : status === 'unknown' ? ' · unknown' : '';
+  return { status, text: `${name} ${usagePercent(meter.used_pct)}${projection}` };
+}
+function usageChip(summary) {
+  const { status, text } = usageChipState(summary);
+  return `<button class="hchip usage-chip usage-tone" type="button" data-page="usage" data-status="${status}" aria-controls="main"><b>AI Usage</b><span>${text}</span></button>`;
+}
+
 const BLOCKS = {
   codex: (v) => codexPanel(v.codex),
   groups: (v) => {
@@ -941,17 +1080,10 @@ Object.assign(BLOCKS, {
       + tile(v.counts.today, 'To-Do Today', '', esc(workloadSub(v.counts.workload)))
       + tile(meets.length, meets.length === 1 ? 'Meeting' : 'Meetings', '', nextMeet ? (nextMeet.state === 'live' ? `Till ${nextMeet.end}` : `Next ${nextMeet.start}`) : (meets.length ? 'All done' : ''))
       + (done === undefined ? '' : tile(done, 'Done Today', done ? 'good' : ''))
-      + BLOCKS.budget(v);
+      + BLOCKS.budget();
   },
-  // AI budget (dash-d9, Ben 2026-11-08): spent → forecast / cap, apart from the system light. Tap → details.
-  budget: (v) => {
-    const b = data?.budget; if (!b) return '';
-    const money = (n) => '$' + (n >= 100 ? Math.round(n) : n.toFixed(1));
-    // KPI tile (11/8 redesign v3): same three lines as the other stats. The "$" is set small so the digits sit at the same
-    // cap height as the counts next to it. Value stays ink, the forecast line carries the colour; red only at the cap.
-    const m2 = (n) => `<small>$</small>${n >= 100 ? Math.round(n) : n.toFixed(1)}`;
-    return `<button class="stat bud ${b.level}" id="budbtn" type="button" aria-label="AI spend this month"><div class="v">${m2(b.spent)}</div><div class="l">AI Spend</div><div class="s fc">~${money(b.projected)} of ${money(b.cap)}</div></button>`;
-  },
+  // Keep the former budget tile's entry point in the KPI strip.
+  budget: () => usageChip(data?.usage),
   // Today's schedule: meetings + timed Task Hub reminders by time; red "Now" line; finished meetings fade
   timeline: (v) => {
     const rows = []; let lined = false; const c = chi();
@@ -1111,11 +1243,191 @@ function detectLayout() {
   return 'compact';
 }
 
+const CASE_TABS = ['ange', 'hcc', 'iko', 'suchness'];
+const CASE_LABELS = new Map([['ange', 'Ange'], ['hcc', 'HCC'], ['iko', 'IKO'], ['suchness', 'Suchness']]);
+const CASE_REFRESH_MS = 5 * 60_000;
+const CASE_STALE_MS = 30 * 60 * 60_000;
+const caseClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Chicago', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+let casesCache, casesFetchedAt = -Infinity, casesBusy = false, casesFailed = false, casesTimer = null;
+let casesSession, selectedCase, caseSwipe, caseSwipeAt = -Infinity;
+
+function caseDate(value, dateOnly = false) {
+  if (!value || !Number.isFinite(Date.parse(value))) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value.slice(5).replace('-', '/');
+  const parts = Object.fromEntries(caseClock.formatToParts(new Date(value)).map(x => [x.type, x.value]));
+  return `${parts.month}/${parts.day}${dateOnly ? '' : ` ${parts.hour}:${parts.minute}`}`;
+}
+function caseEvidence(sources = []) {
+  if (!sources.length) return '<p class="case-muted">來源依據未提供</p>';
+  return '<ul class="case-evidence">' + sources.map(x =>
+    `<li>${[x.type, x.file, caseDate(x.date), x.ref].filter(Boolean).map(esc).join(' · ')}</li>`).join('') + '</ul>';
+}
+// 檔案變動 (state.file_changes, Audit-Verify 0197; Board V4 12/1, work order bc2aa6a0 必修 1): five cases per docs/lab/case-state-upload.md.
+const FC_ROLE = { workpapers: '底稿', pbc_inbox: '收件區', staff_area: '工作區' };
+const FC_KIND = { added: '新增', modified: '修改', moved: '疑似搬移', deleted: '刪除', recent: '近期底稿' };
+function fileChangesColumn(selected) {
+  const fc = selected.file_changes;
+  if (!fc) return (selected.files || []).map(x => caseRow(x.title, [x.status, caseDate(x.date)].filter(Boolean).join(' · '), [], x.sources)).join('');
+  const capturedDay = caseDate(fc.captured, true);
+  const stale = fc.status === 'stale' || (capturedDay && data?.today && capturedDay !== caseDate(data.today, true));
+  const head = stale ? `檔案變動尚未更新${capturedDay ? ` · 擷取 ${capturedDay}` : ''}`
+    : fc.status === 'baseline' ? '已建立首份目錄基準，下次快照後可比較'
+    : fc.status === 'scope_changed' ? '監看範圍已變更，本次無法比較' : '';
+  const total = (fc.counts || []).reduce((n, c) => n + c.added + c.modified + c.moved + c.deleted, 0);
+  const compare = fc.status === 'ok' || stale ? (fc.counts || []).length
+    ? `<div class="case-muted">比較 ${caseDate(fc.compared_to, true) || '—'} → ${capturedDay || '—'}</div>` +
+      (total ? fc.counts.map(c => `<div>${esc(FC_ROLE[c.role] || c.role)} · +${c.added} ✎${c.modified} ⇄${c.moved} −${c.deleted}</div>`).join('')
+        : '<div class="case-muted">本次比較未偵測到檔案變動</div>')
+    : '' : '';
+  const items = (fc.items || []).filter(x => fc.status === 'ok' || stale || x.kind === 'recent');
+  const rows = items.map(x => caseRow(x.file, [FC_KIND[x.kind] || x.kind, caseDate(x.modified, true)].filter(Boolean).join(' · '),
+    [caseNote('區', FC_ROLE[x.role] || x.role), caseNote('資料夾', x.folder), x.kind === 'moved' ? caseNote('搬到', [FC_ROLE[x.to_role] || x.to_role, x.to_folder].filter(Boolean).join(' / ')) : '',
+      caseNote('修改', caseDate(x.modified)), x.size != null ? caseNote('大小', `${Math.round(x.size / 1024)} KB`) : ''],
+    [{ type: FC_ROLE[x.role] || '檔案', file: x.file, date: x.modified, ref: '' }])).join('');
+  const more = fc.truncated ? `<div class="case-muted">另省略 ${fc.truncated} 筆</div>` : '';
+  const recent14 = fc.workpapers_recent14 != null ? `<div class="case-muted">近 14 天底稿修改 ${fc.workpapers_recent14} 檔</div>` : '';
+  return (head ? `<div class="case-muted case-state">${esc(head)}</div>` : '') + compare + recent14 + rows + more;
+}
+function caseRow(title, preview, notes, sources, cls = '') {
+  return `<details class="case-row ${cls}"><summary><strong class="case-line">${esc(title)}</strong>${preview ? `<span class="case-line case-preview">${esc(preview)}</span>` : ''}</summary>
+    <div class="case-row-body">${notes.filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}${caseEvidence(sources)}</div></details>`;
+}
+const caseNote = (label, value) => value ? `${label} · ${value}` : '';
+
+function casesPage() {
+  if (key && key !== casesSession) return '<div class="card case-muted" role="status">載入案件資料…</div>';
+  if (!casesCache?.length) {
+    const message = casesFailed ? '案件資料暫時無法讀取' : casesCache ? '尚無案件資料' : '載入案件資料…';
+    return `<div class="card case-muted" role="status">${message}</div>`;
+  }
+  const selected = casesCache.find(x => x.case_key === selectedCase) || casesCache[0];
+  const tabs = `<div class="case-tabs" role="group" aria-label="案件選擇">${casesCache.map(x =>
+    `<button type="button" data-case="${esc(x.case_key)}" aria-pressed="${selected === x}">${esc(CASE_LABELS.get(x.case_key) || x.name)}</button>`).join('')}</div>`;
+  const uploaded = caseDate(selected.uploaded_at);
+  const asOf = caseDate(selected.as_of);
+  const uploadStale = selected.stale || Date.now() - Date.parse(selected.uploaded_at) > CASE_STALE_MS;
+  // Board V4 12/1 (Verify bc2aa6a0 建議 2): an upload that still carries an old as_of is just as stale for Ben.
+  const asOfStale = !!asOf && Date.now() - Date.parse(selected.as_of) > CASE_STALE_MS;
+  const stale = uploadStale || asOfStale;
+  const staleAt = uploadStale ? selected.uploaded_at : selected.as_of;
+  const cutoffRows = selected.source_cutoffs || [];
+  const cutoff = x => `${esc(x.name)} · ${esc(caseDate(x.at))}`;
+  const cutoffs = !cutoffRows.length ? '<div class="case-muted">來源最後擷取 · 未提供</div>' :
+    cutoffRows.length === 1 ? `<div>來源最後擷取 · ${cutoff(cutoffRows[0])}</div>` :
+      `<details class="case-cutoffs"><summary>來源最後擷取 · ${cutoff(cutoffRows[0])}</summary><div>${cutoffRows.slice(1).map(x => `<div>${cutoff(x)}</div>`).join('')}</div></details>`;
+  const fact = (label, value) => `<div><dt>${label}</dt><dd>${esc(value || '未提供')}</dd></div>`;
+  const age = x => x.days != null ? `${x.days} 天`
+    : x.since ? `${Math.max(0, Math.floor((Date.now() - Date.parse(x.since)) / 86_400_000))} 天` : '天數未提供';
+  const ball = (selected.ball || []).map(x =>
+    caseRow(`${x.holder || '持球人未提供'} · ${age(x)}`, x.title, [caseNote('起算', caseDate(x.since)), x.next], x.sources)).join('');
+  const asks = (selected.asks_for_ben || []).map(x => caseRow(x.decision, x.title,
+    [x.detail], x.sources, `case-decision ${x.urgent ? 'lv-bad' : 'lv-warn'}`)).join('');
+  const open = selected.open_requests == null ? '' : `${selected.open_requests}${selected.open_requests_uncertain ? '（已確認）' : ''}`;
+  const overview = `<div class="case-overview">
+    <div><h2>${esc(selected.name)}</h2><dl class="case-facts">${fact('階段', selected.stage)}${selected.period ? fact('期間', selected.period) : ''}
+      ${fact('開放請求', open)}${fact('下一個期限', caseDate(selected.next_due))}</dl></div>
+    <div><h3>球在誰</h3><div class="case-head-list">${ball || '<div class="case-muted">未提供</div>'}</div></div>
+    <div class="case-time"><h3>資料更新</h3>${stale && (uploaded || asOf) ? `<div class="case-stale">資料停在 ${esc(caseDate(staleAt, true))}</div>` : ''}
+      <div>上傳 · ${esc(uploaded || '未提供')}</div>${asOf ? `<div>資料截至 · ${esc(asOf)}</div>` : ''}${cutoffs}</div>
+    <div><h3>要 Ben 決定的事</h3><div class="case-head-list">${asks || `<div class="case-muted">${selected.asks_available ? '目前無待決事項' : '未提供'}</div>`}</div></div>
+  </div>`;
+  const groups = [
+    ['missing', '還缺什麼'], ['partial', '部分收到 · 待補'], ['pending', '待確認／追蹤'],
+    ['received', '已收到／已結案'], ['unknown', '狀態未確認'],
+  ];
+  const group = (label, rows, cls = '') => rows ? `<h3 class="case-group ${cls}">${label}</h3>${rows}` : '';
+  const pbc = groups.map(([kind, label]) => {
+    const items = (selected.pbc || []).filter(x => x.group === kind).map(x => caseRow(x.title,
+      x.missing ? caseNote('待補', x.missing) : caseNote('收到', x.delivery) || x.status,
+      [caseNote('提出', x.requester || '未提供'), caseNote('向', x.requested_from), caseNote('請求日期', x.requested_at),
+        caseNote('客戶給了', x.delivery || '未提供'), caseNote('還缺', x.missing),
+        caseNote('狀態', x.status), caseNote('期限', caseDate(x.due)), x.reason], x.sources)).join('');
+    return group(label, items, kind === 'missing' ? 'lv-bad' : '');
+  }).join('');
+  const areas = (selected.areas || []).map(x => caseRow(x.title, x.status, [x.period, x.detail], x.sources)).join('');
+  const recent = (selected.recent || []).map(x => caseRow(x.file, caseDate(x.date), [], [x])).join('');
+  const findings = (selected.wp_findings || []).map(x =>
+    caseRow(x.title, x.status || x.question, [x.detail, x.status && x.question], x.sources)).join('');
+  const workpapers = group('各區進度', areas) + group('最近修改', recent) + group('底稿發現', findings);
+  const files = fileChangesColumn(selected);
+  const issues = (selected.issues || []).map(x => caseRow(x.title, x.status || x.next, [x.holder, x.status && x.next], x.sources)).join('');
+  const column = (label, items, empty = '尚未提供') => `<section class="card"><h2>${label}</h2><div class="list">${items || `<div class="case-muted">${empty}</div>`}</div></section>`;
+  const status = [casesFailed ? '重新讀取失敗，仍顯示上次資料' : '', selected.truncated ? '部分明細因資料量上限省略' : ''].filter(Boolean).join(' · ');
+  return tabs + overview + (status ? `<div class="case-muted case-state" role="status">${status}</div>` : '') +
+    `<div class="case-columns">${column('PBC', pbc)}${column('底稿', workpapers)}${column('檔案變動', files, '尚未提供（等 Audit-Build）')}${column('議題', issues)}</div>`;
+}
+
+function chooseCase(next, focus = false) {
+  if (!casesCache?.some(x => x.case_key === next) || selectedCase === next) return;
+  selectedCase = next;
+  render();
+  if (focus) $('main').querySelector('.case-tabs [aria-pressed="true"]')?.focus();
+}
+async function refreshCases() {
+  if (!key || screenOff || casesBusy || page !== 'cases') return;
+  if (key !== casesSession) {
+    casesSession = key;
+    casesCache = undefined;
+    casesFetchedAt = -Infinity;
+    casesFailed = false;
+  }
+  const now = Date.now();
+  if (now - casesFetchedAt < CASE_REFRESH_MS) return;
+  casesBusy = true;
+  const requestKey = key;
+  try {
+    const r = await fetch(API + '?section=cases', {
+      headers: { 'x-nw2-dash': requestKey }, cache: 'no-store', signal: AbortSignal.timeout(30_000),
+    });
+    if (key !== requestKey) return;
+    if (r.status === 401) casesCache = undefined;
+    if (!r.ok) throw new Error();
+    const { cases } = await r.json();
+    if (key !== requestKey) return;
+    if (!Array.isArray(cases)) throw new Error();
+    const rank = x => CASE_TABS.includes(x.case_key) ? CASE_TABS.indexOf(x.case_key) : CASE_TABS.length;
+    casesCache = cases.sort((a, b) => rank(a) - rank(b));
+    casesFetchedAt = now;
+    casesFailed = false;
+  } catch {
+    if (key === requestKey) casesFailed = true;
+  } finally {
+    casesBusy = false;
+    if (page === 'cases' && !screenOff) render();
+  }
+}
+
+// Only a touch on the case tabs can switch cases by swiping. The drawer owns the rightmost 24 px.
+$('main').addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' && e.isPrimary && e.clientX < innerWidth - 24 && e.target.closest('.case-tabs')) {
+    caseSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  }
+});
+$('main').addEventListener('pointercancel', () => { caseSwipe = null; });
+$('main').addEventListener('pointerup', e => {
+  if (e.pointerId !== caseSwipe?.id) return;
+  const dx = e.clientX - caseSwipe.x, dy = e.clientY - caseSwipe.y;
+  caseSwipe = null;
+  if (page !== 'cases' || !casesCache?.length || Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy)) return;
+  caseSwipeAt = Date.now();
+  const current = casesCache.findIndex(x => x.case_key === selectedCase);
+  const next = casesCache[Math.max(0, current) + (dx < 0 ? 1 : -1)];
+  if (next) chooseCase(next.case_key);
+});
+
 function detailPage(v, m) {
   const tasks = page === 'tasks';
   const checks = page === 'checks';
+  const cases = page === 'cases';
+  const usage = page === 'usage';
   let columns;
-  if (checks) {
+  if (usage) {
+    columns = usagePage(usageCache, data.budget, bud3);
+  } else if (cases) {
+    columns = casesPage();
+  } else if (checks) {
     columns = checksPage(v.health);
   } else if (tasks) {
     const today = m === 'evening' ? T.leftToday : { ...T.colToday, title: 'To-Do Today', row: 'checkTmr' };
@@ -1127,7 +1439,7 @@ function detailPage(v, m) {
     };
     columns = `<div class="grid3 page-cols">${dayCard(0, 'Today')}${dayCard(1, 'Tomorrow')}<section class="card"><h2>Shopping</h2><div class="list">${shoppingPanel({ emptyFooter: true })}</div></section></div>`;
   }
-  return `<div class="detail-page"><div class="page-head"><button class="btn" type="button" data-page="board">← Board</button><h1>${checks ? 'Checks' : tasks ? 'Tasks' : 'Meals &amp; Pantry'}</h1><span id="page-count"></span></div>${columns}</div>`;
+  return `<div class="detail-page${cases ? ' cases-page' : ''}"><div class="page-head"><button class="btn" type="button" data-page="board">← Board</button><h1>${usage ? 'AI Usage' : cases ? 'Cases' : checks ? 'Checks' : tasks ? 'Tasks' : 'Meals &amp; Pantry'}</h1><span id="page-count"></span></div>${columns}</div>`;
 }
 
 function renderNav(v) {
@@ -1135,6 +1447,14 @@ function renderNav(v) {
   $('nav-tasks').textContent = `${v.today_list.length} to-do · ${v.waiting.length} waiting`;
   $('nav-pantry').textContent = `${plural(p?.meals_today?.length || 0, 'meal')} · ${shopping.length} to buy`;
   $('nav-pantry').classList.toggle('urgent', shopping.some(x => x.urgent));
+  // Board V4 12/1 (0200 merge): one AI Usage chip in the KPI row (it replaced AI Spend) + a drawer entry; the header chip was dropped so the chip row stays on one line.
+  const usageState = usageChipState(v.usage);
+  $('nav-usage').textContent = usageState.text;
+  $('nav-usage').classList.toggle('urgent', usageState.status === 'over');
+  const cases = v.case_summary;
+  const decisions = cases?.filter(item => item.needs_ben).length || 0;
+  $('nav-cases').textContent = cases ? `${plural(cases.length, 'case')} · ${decisions} ${decisions === 1 ? 'needs' : 'need'} you` : 'Unavailable';
+  $('nav-cases').classList.toggle('urgent', decisions > 0);
   renderNavDot();
   const h = v.health, needs = (h?.bad || 0) + (h?.warn || 0);
   $('nav-health').textContent = !h ? 'Unavailable' : needs ? `${needs} need you` : h.system?.n ? `${h.system.n} self-repair` : 'All normal';
@@ -1223,6 +1543,9 @@ function tickPage() {
   if (left <= 0) { setPage('board'); return; }
   const count = $('page-count');
   if (count) count.textContent = `Back to board in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  if (page === 'usage') document.querySelectorAll('.usage-reset[data-reset]').forEach(el => {
+    el.textContent = usageResetCountdown(Number(el.dataset.reset));
+  });
 }
 function resetPageIdle() {
   if (page === 'board') return;
@@ -1235,6 +1558,10 @@ function setPage(next) {
     clearInterval(checksTimer);
     checksTimer = null;
   }
+  if (page === 'cases') {
+    clearInterval(casesTimer);
+    casesTimer = null;
+  }
   page = next;
   if (next === 'board') mealEdit = null; // Board V4 11/29 (0126 review note 3): leaving the Pantry page closes an open "≠" text box
   clearInterval(pageTicker);
@@ -1244,9 +1571,14 @@ function setPage(next) {
     pageTicker = setInterval(tickPage, 1000);
   }
   if (!screenOff) render();
+  if (next === 'usage') refreshUsagePage();
   if (next === 'checks') {
     checksTimer = setInterval(refreshChecks, POLL_MS);
     refreshChecks();
+  }
+  if (next === 'cases') {
+    casesTimer = setInterval(refreshCases, POLL_MS);
+    refreshCases();
   }
 }
 for (const event of ['pointerdown', 'keydown', 'wheel']) {
@@ -1261,7 +1593,7 @@ document.addEventListener('keydown', e => {
   else if (page !== 'board') setPage('board');
 });
 
-let paintedMode = null, paintedPage = null, paintTimer; const peeked = new Set();
+let paintedMode = null, paintedPage = null, paintTimer, lastCasesMarkup; const peeked = new Set();
 const prevStat = new Map();
 // Stat numbers tick from the old value to the new one (about 0.4 s)
 function tickNumbers() {
@@ -1291,9 +1623,13 @@ function render() {
   renderNav(v);
   const paint = () => {
     const keepTyped = main.querySelector('form.mrf input')?.value; // 2d: a meal text box survives the 10-min re-render
+    const usageScroll = main.querySelector('.usage-content')?.scrollTop;
     $('stats').innerHTML = BLOCKS.stats(v);
-    main.innerHTML = page === 'board' ? build(LAYOUTS[lay][m], v) : detailPage(v, m);
+    const markup = page === 'board' ? build(LAYOUTS[lay][m], v) : detailPage(v, m);
+    if (page !== 'cases' || paintedPage !== 'cases' || lastCasesMarkup !== markup) main.innerHTML = markup;
+    lastCasesMarkup = page === 'cases' ? markup : null;
     if (paintedPage !== page) main.scrollTop = 0;
+    else if (page === 'usage' && usageScroll) main.querySelector('.usage-content').scrollTop = usageScroll;
     paintedPage = page; paintedMode = m;
     tickNumbers(); tickPage();
     if (keepTyped) { const i = main.querySelector('form.mrf input'); if (i) i.value = keepTyped; }
@@ -1395,6 +1731,7 @@ async function load() {
     if (seenKeys) { freshKeys = new Set([...keys].filter((k) => !seenKeys.has(k))); clearTimeout(load.ft); load.ft = setTimeout(() => { freshKeys = new Set(); }, 15_000); }
     seenKeys = keys;
     data = fresh; lastOk = Date.now(); failing = false; render();
+    if (page === 'usage') refreshUsagePage();
     if ($('healthPanel').style.display === 'flex') openHealth();
     if (ritual) renderRitual();
   } catch (e) { failing = true; }
@@ -1787,9 +2124,8 @@ function openHealth(kind = panelKind) {
   panelKind = kind;
   const v = derive(data);
   const cds = cdSort(v.notices?.countdowns || []);
-  $('panelTitle').textContent = kind === 'questions' ? 'Questions from NW2' : kind === 'overdue' ? `Overdue · ${v.overdue.length}` : kind === 'budget' ? 'AI Spend This Month' : kind === 'countdowns' ? `Countdown · ${cds.length}` : kind === 'spawn' ? 'Frequent Handoffs' : kind === 'shopping' ? `Shopping · ${(data.notices?.pantry?.shopping || []).length}` : kind === 'meals' ? (mealsDay ? `Meals · ${shortDay(v.tomorrow)}` : 'Meals today') : 'System Health';
+  $('panelTitle').textContent = kind === 'questions' ? 'Questions from NW2' : kind === 'overdue' ? `Overdue · ${v.overdue.length}` : kind === 'countdowns' ? `Countdown · ${cds.length}` : kind === 'spawn' ? 'Frequent Handoffs' : kind === 'shopping' ? `Shopping · ${(data.notices?.pantry?.shopping || []).length}` : kind === 'meals' ? (mealsDay ? `Meals · ${shortDay(v.tomorrow)}` : 'Meals today') : 'System Health';
   $('healthBody').innerHTML = kind === 'spawn' ? ((data.spawn_warn || []).map((r) => `<div class="halert"><div class="t" style="font-size:16px;color:var(--warn)">${esc(r.role)} handed off ${r.n} times in 7 days</div><div class="m" style="margin-top:4px">Its way of working may need a look — talk to it.${r.last_at ? ` Last handoff ${esc(new Date(String(r.last_at).replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))}.` : ''}</div></div>`).join('') || '<div class="empty">No frequent handoffs</div>') + '<div class="m" style="padding-top:10px">Shown when a chat starts more than 3 new versions in 7 days. Separate from the system light.</div>'
-    : kind === 'budget' ? budgetPanel()
     : kind === 'shopping' ? shoppingPanel()
     : kind === 'meals' ? mealsPanel()
     : kind === 'countdowns' ? (cds.map((c) => `<div class="bdrow"><span><b style="display:inline-block;min-width:64px;color:${c.days_left === 0 ? 'var(--bad)' : c.days_left <= 3 ? 'var(--warn)' : 'inherit'}">${c.days_left === 0 ? 'Today' : c.days_left === 1 ? '1 day' : `${c.days_left} days`}</b>${esc(c.title)}${c.source === 'ai' ? ' <span class="aitag">AI pick</span>' : ''}${c.source === 'ai' && c.pick_reason ? `<div class="m" style="margin:3px 0 0 64px">${esc(c.pick_reason)}</div>` : ''}</span><span class="m">${shortDay(c.date)}${c.kind ? ` · ${esc(c.kind)}` : ''}</span></div>`).join('') + '<div class="m" style="padding-top:12px">New dates go in via NW2-Inbox or NW2-Build. AI picks fill free slots; NW2-Ask will ask whether to keep them.</div>')
@@ -1849,29 +2185,157 @@ function shoppingPanel({ emptyFooter = false } = {}) {
   const rows = stores.map((st) => `<div class="fy-g">${esc(st)} · ${by.get(st).length}</div>` + by.get(st).map((x) => `<div class="shrow${x.urgent ? ' urgent' : ''}"><span class="qty">${x.qty ? esc(x.qty) : '·'}</span><span class="it">${esc(x.item)}${x.urgent ? ' <span class="aitag" style="color:var(--warn)">Urgent</span>' : ''}</span></div>`).join('')).join('');
   return (rows || empty) + `<div class="m" style="padding-top:12px">From Pantry's shopping list${pantry?.updated_at ? ` · updated ${new Date(pantry.updated_at).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : ''}. Add or tick items in Pantry-Ask.</div>`;
 }
-// Budget details (dash-d9). The last 3 days come from ?section=health_detail, fetched only when the panel opens.
-let bud3 = null;
-function budgetPanel() {
-  const b = data.budget; if (!b) return '<div class="empty">No budget data right now</div>';
-  const $$ = (n) => '$' + Number(n).toFixed(2);
-  const row = (l, r) => `<div class="bdrow"><span>${l}</span><b>${r}</b></div>`;
-  const days = bud3 ? bud3.map((d) => row(shortDay(d.day), $$(d.usd))).join('') : '<div class="m" style="padding:8px 0">Loading the last 3 days…</div>';
-  if (!bud3) loadBud3();
-  return row('Spent so far', $$(b.spent)) + row('Forecast for the month', '~' + $$(b.projected)) + row('Monthly cap', $$(b.cap))
-    + row('Average per day (last 3 days)', $$(b.daily_rate)) + row('Days left', b.days_left)
-    + `<div class="fy-g" style="margin-top:12px">Last 3 days</div>${days}`
-    + `<div class="m" style="padding-top:12px">${b.level === 'bad' ? 'The cap is reached — NW2 is paused until next month or until the cap is raised.' : 'At the cap NW2 pauses. To spend less, talk it over in NW2-Build.'}</div>`;
+const usageDollars = (n) => Number.isFinite(n) ? `$${n.toFixed(2)}` : '—';
+const USAGE_DAY_MS = 86_400_000;
+let usageCache, usageBusy = false, bud3, bud3Busy = false, bud3ReadAt = 0;
+
+function usageTime(ms) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(ms).map(p => [p.type, p.value]));
+  return `${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`;
+}
+function usageResetCountdown(resetAt, now = Date.now()) {
+  const minutes = Math.max(0, Math.ceil((resetAt - now) / 60_000));
+  const days = Math.floor(minutes / 1440), hours = Math.floor(minutes / 60) % 24;
+  return minutes ? `Resets in ${days ? days + 'd ' : ''}${hours ? hours + 'h ' : ''}${minutes % 60}m` : 'Reset due';
+}
+function usageBar(used, projected) {
+  const scale = Math.max(125, 25 * Math.ceil(Math.max(used ?? 0, projected ?? 0) / 25));
+  const pos = (n) => `${(100 * Math.max(0, n) / scale).toFixed(2)}%`;
+  const forecastLabel = Number.isFinite(projected) ? `, projected ${usagePercent(projected)} at reset` : '';
+  return `<div class="usage-track" role="img" aria-label="Used ${usagePercent(used)}${forecastLabel}, limit 100%">
+    ${Number.isFinite(used) ? `<i class="usage-fill" style="width:${pos(used)}"></i>` : ''}
+    <i class="usage-cap" style="left:${pos(100)}"></i><span class="usage-cap-label" style="left:${pos(100)}">100%</span>
+    ${Number.isFinite(projected) ? `<i class="usage-projection" style="left:${pos(projected)}"></i>` : ''}</div>`;
+}
+function usageHistory(meter, monthly) {
+  const from = Date.parse(meter?.period_start), to = Date.parse(meter?.resets_at);
+  const final = meter?.prev_period_final;
+  const readings = [...(meter?.history || [])];
+  if (final && !readings.some(p => p.captured_at === final.captured_at)) readings.push(final);
+  const points = readings.map(p => ({ ...p, at: Date.parse(p.captured_at) }))
+    .filter(p => Number.isFinite(p.at) && Number.isFinite(p.used_pct) && p.at < to)
+    .sort((a, b) => a.at - b.at);
+  const heading = '<h3>Current vs previous period</h3>';
+  if (!points.length || !(to > from)) return heading + '<p class="usage-small">No history yet</p>';
+  // For API compare the same fraction of each Houston calendar month, even when their day counts differ.
+  const month = (at) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(at);
+  const priorStart = from - 7 * USAGE_DAY_MS;
+  const dayIndex = (day) => Date.parse(day + 'T00:00:00Z') / USAGE_DAY_MS;
+  const fraction = (p, previous) => {
+    if (!monthly) return (p.at - (previous ? priorStart : from)) / (to - from);
+    const day = new Date(p.day + 'T00:00:00Z');
+    const daysInMonth = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).getUTCDate();
+    return (dayIndex(p.day) - dayIndex(month(previous ? from - 1 : from).slice(0, 7) + '-01') + .5) / daysInMonth;
+  };
+  const max = Math.max(100, ...points.map(p => p.used_pct));
+  const line = (kind) => {
+    const previous = kind === 'previous';
+    const xy = points.filter(p => (p.at < from) === previous).map(p => ({
+      p, x: (4 + 312 * Math.max(0, Math.min(1, fraction(p, previous)))).toFixed(2),
+      y: (48 - 44 * Math.max(0, p.used_pct) / max).toFixed(2),
+    }));
+    const path = xy.length > 1 ? `<polyline class="usage-series ${kind}" points="${xy.map(({ x, y }) => `${x},${y}`).join(' ')}"/>` : '';
+    return path + xy.map(({ p, x, y }) => `<circle class="usage-point ${kind}" cx="${x}" cy="${y}" r="2.5"><title>${esc(p.day)} · ${usagePercent(p.used_pct)}</title></circle>`).join('');
+  };
+  const previous = Number.isFinite(final?.used_pct) ? ` · ended at ${usagePercent(final.used_pct)}` : '';
+  return heading + `<svg role="img" aria-label="Usage history, current and previous period" viewBox="0 0 320 52" preserveAspectRatio="none">
+    <path class="usage-guide" d="M4 4H316 M4 26H316 M4 48H316"/>${line('previous')}${line('current')}</svg>
+    <div class="usage-legend"><span>Current</span><span>Previous${previous}</span></div>`;
+}
+function usageSources(rows) {
+  const max = Math.max(1, ...rows.map(([, value]) => Number.isFinite(value) ? value : 0));
+  return `<div class="usage-bars">${rows.map(([label, value]) => `<div class="usage-bar-row">
+    <span>${label}</span><span aria-hidden="true" class="usage-bar-track${Number.isFinite(value) ? '' : ' missing'}">${Number.isFinite(value) ? `<i style="width:${Math.max(0, value / max) * 100}%"></i>` : ''}</span><b>${usageDollars(value)}</b></div>`).join('')}</div>`;
+}
+function usageTokens(daily) {
+  if (!daily.length) return '<p class="usage-small">No daily token data yet</p>';
+  const max = Math.max(1, ...daily.map(d => d.tokens ?? 0));
+  return `<div class="usage-tokens">${daily.map(d => {
+    const known = Number.isFinite(d.tokens), day = shortDay(d.day);
+    return `<div title="${esc(day)} · ${esc(plural(d.runs, 'run'))}">
+      <b>${codexTokens(d.tokens)}</b><span aria-hidden="true" class="usage-token-track${known ? '' : ' missing'}"><i${known ? ` style="height:${Math.max(0, d.tokens / max) * 100}%"` : ''}></i></span>
+      <small>${esc(day.split(' ')[1])}</small></div>`;
+  }).join('')}</div>`;
+}
+function usageAPI(meter, budget, days) {
+  const actual = meter?.actual_usd ?? budget?.spent, cap = meter?.cap_usd ?? budget?.cap;
+  const projection = usageStatus(meter) !== 'unknown' && Number.isFinite(meter.projected_at_reset) && Number.isFinite(cap)
+    ? meter.projected_at_reset / 100 * cap : null;
+  const reached = Number.isFinite(actual) && Number.isFinite(cap) && cap > 0 && actual >= cap;
+  const oldDays = days === undefined ? 'Loading…' : days?.length
+    ? days.map(d => `<span>${esc(shortDay(d.day).split(' ')[1])} <b>${usageDollars(d.usd)}</b></span>`).join(' · ') : 'Unavailable';
+  const sources = meter?.by_source;
+  return `<div class="usage-breakdown"><h3>Monthly spend</h3>
+    <div class="usage-api-spend"><span>Spent <b>${usageDollars(actual)}</b></span><span>Cap <b>${usageDollars(cap)}</b></span>
+    <span>${projection === null && Number.isFinite(budget?.projected) ? '3-day estimate' : 'Forecast'} <b>${usageDollars(projection ?? budget?.projected)}</b></span></div>
+    <h3>By source</h3>${sources ? usageSources(['Judge', 'Writer', 'Audit', 'Screen'].map(name => [name, sources[name.toLowerCase()]])) : '<p class="usage-small">No source breakdown yet</p>'}
+    <p class="usage-small usage-last-days">Last 3 days · ${oldDays}</p>
+    <p class="usage-small">${Number.isFinite(budget?.daily_rate) ? `3-day avg <b>${usageDollars(budget.daily_rate)}/day</b> · ` : ''}${reached ? 'Cap reached. NW2 pauses until reset or a cap increase.' : 'NW2 pauses at the cap.'}</p></div>`;
+}
+function usageCard([id, , title], meter, budget, days) {
+  const status = usageStatus(meter), resetAt = Date.parse(meter?.resets_at);
+  const projected = status === 'unknown' ? null : meter.projected_at_reset;
+  const captured = Date.parse(meter?.captured_at), exhaust = Date.parse(meter?.exhaust_at);
+  const forecast = Number.isFinite(projected) ? `At this pace, ${usagePercent(projected)} at reset` : 'Forecast unavailable';
+  const exhaustLabel = status !== 'unknown' && Number.isFinite(exhaust) && exhaust < resetAt
+    ? `<div class="usage-exhaust">Expected to run out ${usageTime(exhaust)}</div>` : '';
+  const reset = Number.isFinite(resetAt)
+    ? `<span class="usage-reset" data-reset="${resetAt}">${usageResetCountdown(resetAt)}</span>`
+    : id === 'api_month' && Number.isFinite(budget?.days_left) ? `<span>${plural(budget.days_left, 'day')} left</span>` : '<span>Reset unknown</span>';
+  const daily = (meter?.daily || []).slice(0, 7).reverse();
+  const extra = id === 'api_month' ? usageAPI(meter, budget, days) : id === 'codex_week'
+    ? `<div class="usage-breakdown"><h3>Daily tokens · last 7 days</h3>${usageTokens(daily)}</div>` : '';
+  return `<section class="usage-card usage-tone" data-meter="${id}" data-status="${status}">
+    <div class="usage-card-head"><h2>${title}</h2><span class="usage-badge">${meter?.stale && Number.isFinite(captured) ? 'Stale' : USAGE_LABELS[status]}</span></div>
+    <div class="usage-figure num">${usagePercent(meter?.used_pct)}</div>${usageBar(meter?.used_pct, projected)}
+    <div class="usage-forecast${Number.isFinite(projected) ? ' has-projection' : ''}">${forecast}</div>${exhaustLabel}
+    <div class="usage-meta">${reset}<span class="usage-read">Last read ${Number.isFinite(captured) ? usageTime(captured) : '—'}</span>
+    ${id === 'claude_max_week' ? '<span>Daily snapshot · Houston time</span>' : ''}</div>
+    <div class="usage-history">${usageHistory(meter, id === 'api_month')}</div>${extra}</section>`;
+}
+function usagePage(usage, budget, days) {
+  const notes = USAGE_CARDS.flatMap(([id, name]) => (usage?.[id]?.notes || []).map(note => ({ ...note, name })))
+    .sort((a, b) => b.day.localeCompare(a.day));
+  return `<div class="usage-content">
+    ${usage == null ? `<p class="usage-small" role="status">${usage === undefined ? 'Loading usage…' : 'Usage forecast unavailable'}</p>` : ''}
+    <div class="usage-grid">${USAGE_CARDS.map(card => usageCard(card, usage?.[card[0]], budget, days)).join('')}</div>
+    <section class="usage-notes"><h2>Main usage · last 7 days</h2>
+    ${notes.length ? `<ul>${notes.map(n => `<li><b>${esc(shortDay(n.day))} · ${n.name}</b>${esc(n.note)}</li>`).join('')}</ul>`
+      : '<p class="usage-small">No usage notes yet</p>'}</section></div>`;
+}
+async function refreshUsagePage() {
+  if (!key || screenOff || usageBusy) return;
+  usageBusy = true;
+  loadBud3();
+  try {
+    const r = await fetch(API + '?section=usage', { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
+    if (!r.ok) throw new Error();
+    usageCache = (await r.json()).usage ?? null;
+  } catch { usageCache = null; }
+  finally { usageBusy = false; }
+  if (page === 'usage' && !screenOff) render();
 }
 async function loadBud3() {
+  if (bud3Busy || Date.now() - bud3ReadAt < 10 * 60_000) return;
+  bud3Busy = true;
   try {
-    const r = await fetch(API + '?section=health_detail', { headers: { 'x-nw2-dash': key }, cache: 'no-store' });
-    const j = await r.json(); const by = {};
-    (j.spend_daily || []).forEach((x) => { by[x.day] = (by[x.day] || 0) + x.usd; });
-    const t = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date()), days = [-2, -1, 0].map((k) => new Date(Date.parse(t + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10));
-    bud3 = days.map((d) => ({ day: d, usd: by[d] || 0 }));
-  } catch { bud3 = []; }
-  if ($('healthPanel').style.display === 'flex' && panelKind === 'budget') openHealth('budget');
-  setTimeout(() => { bud3 = null; }, 10 * 60e3);
+    const r = await fetch(API + '?section=health_detail', { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
+    if (!r.ok) throw new Error();
+    const spend = (await r.json()).spend_daily;
+    if (!Array.isArray(spend)) throw new Error();
+    const by = new Map();
+    spend.forEach(x => by.set(x.day, (by.get(x.day) || 0) + x.usd));
+    const { y, mon, day } = chi();
+    bud3 = [-2, -1, 0].map(offset => {
+      const date = new Date(Date.UTC(y, mon - 1, day + offset)).toISOString().slice(0, 10);
+      return { day: date, usd: by.get(date) || 0 };
+    });
+  } catch { bud3 = null; }
+  finally { bud3Busy = false; bud3ReadAt = Date.now(); }
+  if (page === 'usage' && !screenOff) render();
 }
 $('healthPanel').addEventListener('click', (e) => { if (e.target.id === 'healthPanel') closeHealth(); });
 function toast(html, ms = 2500) { const t = $('toast'); t.innerHTML = html; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
@@ -1889,6 +2353,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.closest('#navbar')) closeDrawer(!b.dataset.panel);
   if (b.dataset.page) { setPage(b.dataset.page); return; }
+  if (b.dataset.case) { if (Date.now() - caseSwipeAt > 350) chooseCase(b.dataset.case, true); return; }
   if (b.dataset.panel) { openHealth(b.dataset.panel); return; }
   if (b.dataset.mode) { mode = b.dataset.mode; store.set('nw2.mode', mode); render(); return; }
   if (b.id === 'fs') { toggleFs(); return; }
@@ -1898,7 +2363,6 @@ document.addEventListener('click', (e) => {
   if (b.id === 'shchip') { openHealth('shopping'); return; }
   if (b.id === 'qchip') { openHealth('questions'); return; }
   if (b.id === 'codexChip') { openHealth('codex'); return; }
-  if (b.id === 'budbtn') { openHealth('budget'); return; }
   if (b.id === 'rchip') { openRitual(curMode() === 'morning' ? 'morning' : 'evening'); return; }
   if (b.id === 'mic') { openVoice(); return; }
   if (b.id === 'vClose') { closeVoice(); return; }
