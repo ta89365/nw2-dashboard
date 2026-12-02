@@ -4,23 +4,36 @@
 <!-- dash-d32 · Empty columns collapse; work 4th column stacks countdowns + FYI + Coming Up -->
 <!-- dash-d33 · Cases (0193) + AI Usage (0200) -->
 <!-- dash-d34 · Meal log usage source (0218): thaw reminders per item, reported_by, urgent flag -->
+<!-- dash-d35-2026-12-02 · Card layout for Work, Codex and Checks (0250) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d34-2026-12-01">
+<meta name="nw2-board" content="dash-d35-2026-12-02">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{--good:#1E8E4E;--bad:#C62828;--amber:#F5B301;--amberbg:#FFF5D6;--bg:#EEF1F4;--card:#FFFFFF;--ink:#14181F;--sub:#4A5260;--line:#E3E7ED;--accent:#2457D6;--warn:#B4500B;--chip:#DCE3EC;--dark:#14181F;--darkink:#FFFFFF;--darksub:#AEB6C2}
-body.night{--good:#5BC98A;--bad:#FF7A7A;--amber:#FFC93C;--amberbg:#3A3010;--bg:#0F1318;--card:#1A2028;--ink:#E8ECF1;--sub:#9AA5B3;--line:#2A323D;--accent:#8FB0FF;--warn:#F0A35E;--chip:#24364F;--dark:#24364F;--darkink:#E8ECF1;--darksub:#9AA5B3}
+:root{
+  color-scheme:light;
+  --bg:#EEF1F4;--card:#FFF;--ink:#14181F;--sub:#4A5260;--line:#DCE3EC;--chip:#E9EFFf;
+  --accent:#2457D6;--good:#176C43;--good-bg:#E0F3E8;--warn:#934409;--amber:#F5B301;--amberbg:#FFF0D5;--bad:#A82424;--bad-bg:#FAE7E6;
+  --dark:#172943;--darkink:#FFF;--darksub:#C4D2E8;--plot:#2457D6;--plot-secondary:#768BAC;
+  --radius:19px;--gap:16px;--pad:20px;
+  --font:'Noto Sans TC','Segoe UI',system-ui,sans-serif;--numeric:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+}
+body.night{
+  color-scheme:dark;
+  --bg:#14181F;--card:#202936;--ink:#F0F4FB;--sub:#B7C3D4;--line:#39495E;--chip:#283D63;
+  --accent:#A9C1FF;--good:#91E3B3;--good-bg:#214B3A;--warn:#FFD094;--amber:#FFC93C;--amberbg:#56391E;--bad:#FFC0BB;--bad-bg:#512A30;
+  --dark:#243B61;--darksub:#D1DFFF;--plot:#8BAEFF;--plot-secondary:#8D9EB7;
+}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none}
 button{font-family:inherit;cursor:pointer}
-.num{font-family:'Space Grotesk',sans-serif}
+.num{font-family:var(--numeric);font-variant-numeric:tabular-nums}
 #app{height:100vh;display:flex;flex-direction:column;padding:28px 48px 12px 40px;gap:28px}
 header{display:flex;align-items:flex-end;gap:24px}
 .clock{font-size:82px;font-weight:600;line-height:1;letter-spacing:-2px}
@@ -36,7 +49,7 @@ header{display:flex;align-items:flex-end;gap:24px}
 .tab{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 main{flex:1;min-height:0}
-.card{background:var(--card);border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0;overflow:hidden}
 .card.dark{background:var(--dark);color:var(--darkink)}
 .card h2{margin:0 0 8px;font-size:21px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}
 .card h2 .n{font-family:'Space Grotesk',sans-serif;color:var(--sub);font-weight:600}
@@ -74,11 +87,12 @@ body.night .who{background:#24364F;color:#C3D4FF}
 .col .tl .t{font-size:15px}
 .col .nowline{padding:0 2px}
 .stack>.col{flex:1 1 0;min-height:0}
-.col{background:var(--chip);border-radius:18px;padding:16px 14px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.col{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
 .col.today{background:var(--dark);color:var(--darkink)}
 .col h2{margin:0;padding:0 4px;font-size:19px;display:flex;justify-content:space-between}
 .col .list{display:flex;flex-direction:column;gap:9px}
 .k{background:var(--card);border-radius:12px;padding:11px 13px;border:1px solid var(--line);color:var(--ink);display:flex;gap:10px;align-items:flex-start}
+.col:not(.today) .k{background:var(--bg)}
 .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12.5px;font-weight:500;background:var(--chip);color:var(--ink);margin-right:6px}
 .split{display:grid;grid-template-columns:5fr 7fr;gap:32px;height:100%}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
@@ -143,19 +157,16 @@ body.night .who{background:#24364F;color:#C3D4FF}
 .stat.bad .v{color:var(--bad)}
 .stat.good .v{color:var(--good)}
 .stat.zero .v{color:var(--sub)}
-/* phone / portrait: keep the usage chip in the KPI strip while the utility bar wraps */
-body[data-layout="narrow"] .stats>*,body[data-layout="tall"] .stats>*{display:none}
-body:is([data-layout="narrow"],[data-layout="tall"]) .stats>.usage-chip{display:inline-flex}
-body[data-layout="narrow"] .hC .util,body[data-layout="narrow"] .hC .util-r,body[data-layout="narrow"] .hC .hmain{flex-wrap:wrap;row-gap:8px}
-body[data-layout="narrow"] .hC .util-r{justify-content:flex-start}
-body[data-layout="narrow"] .chips{flex-wrap:wrap;row-gap:8px}
-body[data-layout="narrow"] .hC .clock{font-size:56px}
-body[data-layout="tall"] .hC .util,body[data-layout="tall"] .hC .util-r{flex-wrap:wrap;row-gap:8px}
 .cdt.now .cdn,.cdt.now .cdl{color:var(--bad)}
 .bdrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:16px}
 .bdrow b{font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
 /* overdue (Ben 2026-10-28: make it obvious which tasks are overdue) */
-.odpill{display:inline-block;background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);font-weight:700;font-size:12px;border-radius:6px;padding:1px 7px;margin-right:6px;white-space:nowrap}
+.odpill{display:inline-block;background:var(--bad-bg);color:var(--bad);font-weight:700;font-size:12.5px;border-radius:999px;padding:1px 7px;margin-right:6px;white-space:nowrap}
+.state-badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 8px;background:var(--line);color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap}
+.state-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.state-badge:is(.ok,.pushed){background:var(--good-bg);color:var(--good)}
+.state-badge:is(.watch,.blocked){background:var(--amberbg);color:var(--warn)}
+.state-badge:is(.over,.failed){background:var(--bad-bg);color:var(--bad)}
 button.stat{background:none;border-top:none;border-right:none;border-bottom:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 button.stat:first-child{border-left:none}
 button.stat .l{text-decoration:underline dotted;text-underline-offset:3px}
@@ -209,7 +220,8 @@ button.stat .l{text-decoration:underline dotted;text-underline-offset:3px}
 .tl-time .e{display:block;font-size:13px;color:var(--sub);font-weight:500}
 .tl-bar{flex:none;width:4px;border-radius:2px;background:var(--accent)}
 .tl.task .tl-bar{background:var(--warn)}
-.tl.s-past{opacity:.42}
+.tl.s-past{color:var(--sub)}
+.tl.s-past .tl-bar{background:var(--sub)}
 .tl.s-live .tl-time{color:var(--accent)}
 .tl .t{font-size:16.5px}
 .livetag{display:inline-block;font-size:12px;font-weight:700;color:var(--card);background:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
@@ -310,6 +322,7 @@ body.night #toast button{color:#2457D6}
 .hint .hand{color:var(--ink)}
 .card.dark .hint,.col.today .hint{background:rgba(255,255,255,.09);color:var(--darksub)}
 .card.dark .hint .hand,.col.today .hint .hand{color:var(--darkink)}
+.card.dark .hint .hr,.col.today .hint .hr{color:#91E3B3}
 .col .hint{padding:6px 8px;font-size:12px;margin:0;border-radius:9px}
 .hint .hand svg{animation:tapnudge 40s ease-in-out infinite}
 @keyframes tapnudge{0%,100%{transform:none}1.5%{transform:translateX(5px)}4%{transform:translateX(-5px)}6%{transform:none}}
@@ -416,73 +429,57 @@ body.night .meals .quick{background:#1C3A2A}
 body.resting #app{visibility:hidden}
 body.resting #app *{animation-play-state:paused!important}
 
-/* ── Header v3 (Ben 2026-11-08): one quiet utility bar on top, one main row where everything sits on the same centre line.
-   Utility bar: date · Taipei | battery, ritual, Questions, system light, tools. Main row: clock | five equal KPI tiles | mode control.
-   Type scale: clock 72, KPI value 32, labels 13, utility 15. Spacing on an 8-px grid. */
-header.hC{flex-direction:column;align-items:stretch;gap:12px}
-.hC .util{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px}
-.hC .util-l{display:flex;align-items:baseline;gap:10px;font-size:16px;color:var(--sub);font-weight:500;white-space:nowrap}
+/* Two chip rows share the space to the left of the fixed tool strip.
+   The date and clock occupy the non-interactive launch area. */
+header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--clock-space:272px}
+.hC .util{display:grid;grid-template-columns:var(--clock-space) minmax(0,1fr)}
+.hC .util-l{display:flex;align-items:baseline;align-content:flex-start;flex-wrap:wrap;gap:4px 8px;color:var(--sub);font-weight:500;white-space:nowrap}
 .hC .util-l .date{font-size:16px}.hC .util-l .tz{margin:0;font-size:15px}.hC .util-l .tz b{font-size:15px}.hC .util-l .sep{opacity:.5}
-.hC .util-r{display:flex;align-items:center;gap:16px}
-.hC .chips{gap:8px}.hC .hchip{height:40px;padding:0 14px}
-.hC .util-l{min-width:260px;flex-wrap:wrap}
-@media(min-width:1080px){.hC .util-l{flex-shrink:0}}
-.hC .chips{flex-wrap:wrap;align-items:center}
-.hC .chips>*{flex:none}
-.checks-pair{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%}
-#codexChip{color:var(--sub);position:relative;white-space:nowrap}
-#codexChip::after{content:'';position:absolute;inset:-4px 0;border-radius:inherit}
-#codexChip.lv-bad{color:white;background:#b42323;border-color:#b42323}
+.hC .util-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+.hC .chips{display:grid;grid-template-rows:48px 44px;gap:0;min-width:0}
+.hC .chip-row{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.hC .chip-row>*{flex:none}
+.hC .hchip{height:44px;padding:0 10px;white-space:nowrap}
+.hC .hchip[hidden]{display:none}
+.hC .hchip:focus-visible{outline-offset:-3px}
+.hC .daynote{height:auto;margin-left:0;padding-block:3px;white-space:normal}
+.hC .tools{display:flex;gap:6px;grid-column:2;grid-row:1}
+.hC .tools .tab{height:44px;width:44px}
+.hC .tools .tab.ic svg,.hC .tools .tab.mic svg{width:18px;height:18px}
+#codexChip{color:var(--sub)}
+#codexChip.lv-bad{color:var(--bad);background:var(--bad-bg);border-color:var(--bad)}
 #checksChip{min-height:48px;color:var(--sub);white-space:nowrap}
 #checksChip.lv-ok{border-color:var(--good);color:var(--good)}
 #checksChip.lv-warn{background:var(--amberbg);color:var(--warn)}
-#checksChip.lv-bad{background:#b42323;border-color:#b42323;color:white}
-.codex-section{margin:0 0 12px;overflow-wrap:anywhere}
-.codex-section h3{margin:0 0 4px;font-size:17px}
-.codex-phase{font-size:24px;font-weight:700}
-.codex-summary{font-size:14px;margin-bottom:4px}
-.codex-line{padding:3px 0;border-top:1px solid var(--line);font-size:15px}
-.codex-bad{color:var(--bad)}
-/* Keep the clock in the launcher's tap area when the utility chips wrap. */
-body:is([data-layout="narrow"],[data-layout="tall"]) .hC{position:relative}
-body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util-l{width:100%;min-width:0;min-height:122px;flex-wrap:wrap;align-content:flex-start}
-body:is([data-layout="narrow"],[data-layout="tall"]) .hC .clock{position:absolute;top:52px;left:0}
-body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util-r{max-width:100%}
-.hC .tools{display:flex;gap:6px}.hC .tools .tab{height:40px;width:40px}
-.hC .tools .tab.ic svg,.hC .tools .tab.mic svg{width:18px;height:18px}
-.hC .hmain{display:flex;align-items:center;gap:24px}
-.hC .clock{font-size:72px;letter-spacing:-2px;flex:none}
-body:is([data-layout="compact"],[data-layout="desk"]) .hmain:has(#odbtn) .clock{min-width:236px}
-.hC .stats{flex:1;display:flex;align-items:stretch;justify-content:stretch;padding:0;min-width:0}
-.hC .stat{flex:1 1 0;min-width:0;padding:0 12px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
-.hC .stat:first-child{border-left:none;padding-left:0}
-.hC .stat .v{font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
-.hC .stat .v small{font-size:.58em;font-weight:600;vertical-align:baseline;margin-right:1px;color:var(--sub)}
-.hC .stat .l{font-size:13px;margin-top:7px}
-.hC .stat .s{font-size:12px;margin-top:2px;min-height:16px}
+#checksChip.lv-bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.hC .hmain{display:flex;align-items:center;gap:10px;height:38px;padding-left:var(--clock-space)}
+.hC .clock{position:absolute;left:0;top:38px;font-size:72px;letter-spacing:-2px}
+.hC .stats{flex:1;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px;height:100%}
+.hC .stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;column-gap:7px;align-items:center;
+  padding:2px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-width:0}
+.hC .stat .v{grid-row:1 / span 2;font:700 30px/1 var(--numeric);font-variant-numeric:tabular-nums}
+.hC .stat .l{font-size:12.5px;margin:0;overflow:hidden;text-overflow:ellipsis}
+.hC .stat .s{font-size:12.5px;margin:0;min-height:0}
+.hC .stat .s:empty{display:none}
+.hC button.stat{min-width:44px;min-height:44px;align-self:center}
 .usage-tone{--usage-color:var(--sub)}
 .usage-tone[data-status="ok"]{--usage-color:var(--good)}
 .usage-tone[data-status="watch"]{--usage-color:var(--warn)}
 .usage-tone[data-status="over"]{--usage-color:var(--bad)}
 .hC .usage-chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--usage-color)}
 .usage-chip::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
-.hC .stats>.usage-chip{align-self:center;margin-left:8px;padding-inline:10px}
-body:is([data-layout="narrow"],[data-layout="tall"]) .hC .stats>.usage-chip{margin-left:0}
+.case-chip.needs-decision{color:var(--bad);font-weight:700}
 #app:has(.usage-content){gap:16px}
-body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .hC{display:grid;grid-template-columns:236px minmax(0,1fr);gap:3px 24px;align-items:center}
-body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .hmain{display:contents}
-body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) :is(.util-l,.stats){display:none}
-body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .util{grid-area:1/2;justify-content:flex-end}
-body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .clock{grid-area:1/1/span 2}
-body:not([data-layout="narrow"],[data-layout="tall"]) #app:has(.usage-content) .tabs{grid-area:2/2;justify-self:end}
 body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-content){gap:8px}
-body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-content) .page-head{margin-top:10px}
 .usage-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:4px}
 .usage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
 .usage-card,.usage-notes{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:19px;padding:13px 20px}
 .usage-card h2,.usage-notes h2{margin:0;font-size:18px}
 .usage-card-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
 .usage-badge{border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--usage-color) 12%,transparent);color:var(--usage-color);font-size:12px;font-weight:700;white-space:nowrap}
+.usage-tone[data-status="ok"] .usage-badge{background:var(--good-bg)}
+.usage-tone[data-status="watch"] .usage-badge{background:var(--amberbg)}
+.usage-tone[data-status="over"] .usage-badge{background:var(--bad-bg)}
 .usage-figure{font-size:54px;font-weight:600;line-height:1.05;margin:7px 0 11px}
 .usage-card[data-status="unknown"] .usage-figure,.usage-card[data-status="unknown"] .usage-read{color:var(--sub)}
 .usage-track{height:12px;border-radius:6px;background:var(--line);position:relative;margin:0 4px 19px}
@@ -534,7 +531,7 @@ body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-co
 body:is([data-layout="narrow"],[data-layout="tall"]) :is(.usage-grid,.usage-notes ul){grid-template-columns:1fr}
 /* segmented mode control: one pill, four segments */
 .hC .seg{display:inline-flex;gap:0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
-.hC .seg .tab{height:38px;border:none;background:transparent;padding:0 16px;border-radius:999px;font-size:15px}
+.hC .seg .tab{height:44px;min-width:44px;border:none;background:transparent;padding:0 12px;border-radius:999px;font-size:14px}
 .hC .seg .tab.on{background:var(--ink);color:var(--bg)}
 /* Keep the 24px gesture strip and the handle inside the app's right gutter. */
 #nav-edge{position:fixed;inset:0 0 0 auto;width:24px;z-index:1;touch-action:pan-y}
@@ -572,26 +569,118 @@ body:is([data-layout="narrow"],[data-layout="tall"]) #nav-drawer{width:min(86vw,
 .work-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .work-grid .cds{display:grid}
 .work-grid .row .t{font-size:17px}
+body[data-layout="compact"] #app{gap:var(--gap)}
+.work-grid.dense{grid-template-columns:minmax(0,1.15fr) minmax(0,1.65fr) minmax(0,1.15fr) minmax(0,1fr);gap:var(--gap)}
+.work-grid.dense .stack{gap:10px;min-width:0;overflow:auto;scrollbar-width:thin}
+.work-grid.dense .col,.work-grid.dense .card:not(.next-meal){padding:10px 12px}
+.work-grid.dense .col{gap:6px}
+.work-grid.dense .col .list{gap:5px}
+.work-grid.dense :is(.row,.k){background:var(--card);border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:4px;gap:6px;align-items:center}
+.work-grid.dense .col:not(.today) .row{background:var(--bg)}
+.work-grid.dense .row .who{display:none}
+.work-grid.dense .row>.btn{min-width:52px;padding-inline:6px}
+.work-grid.dense .k .t + div{margin-top:2px}
+.k-meta{margin-top:6px}
+.k .t{font-size:15.5px}
+.work-grid.dense :is(.k,.row,.tl,.fy,.prow,.un) .t{font-size:15px;line-height:1.25}
+.work-grid.dense :is(.m,.badge,.hint,.cdl,.cdd,.wkstrip,.fy-g){font-size:12.5px}
+.work-grid.dense .tag{padding:1px 5px}
+.work-grid.dense .hint{padding:4px 6px;gap:4px}
+.work-grid.dense .hint svg{width:13px}
+.work-grid.dense .tl{padding:4px 6px;gap:6px;border-radius:10px}
+.work-grid.dense .auto>.list{min-height:0}
+.work-grid.dense .stack>.col.auto{flex:0 0 auto}
+.work-grid.dense .stack>.col.auto .list{max-height:300px}
+.work-grid.dense .fy{padding-block:5px}
+.work-grid.dense .fy-g{padding-top:4px}
+.work-grid.dense .stack>.work-fyi{flex:0 0 auto}
+.work-grid.dense .work-fyi .list{max-height:280px}
+.countdown-card{padding:16px 20px}
+.work-grid.dense .cdt{height:76px}
+.work-grid.dense .cdt .in{padding:6px}
+.work-grid.dense .cdt .cdtitle{font-size:12.5px}
+.work-grid.dense .cdt .cdn{font-size:24px}
+.work-grid.dense .cdt.now .cdn{font-size:19px}
+.case-glance{gap:0}
+.case-glance h2{margin-bottom:4px;font-size:18px}
+.case-glance button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:4px 0;border:0;border-top:1px solid var(--line);
+  color:var(--ink);background:transparent;font-size:15px;text-align:left}
+.case-glance button span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.case-glance .decision{white-space:nowrap;color:var(--bad);font-size:12.5px;font-weight:700}
+.check.sm{width:44px;height:44px}
+[data-act="tomorrow"]{min-width:44px;min-height:44px}
 .next-meal{min-height:50px;min-width:0;text-align:left;border:1px solid var(--line);padding:10px 14px;color:var(--ink);font-size:15px;justify-content:center}
 .meal-summary{display:flex;align-items:baseline;gap:.3em;white-space:nowrap}
 .meal-summary b,.meal-summary small{flex:none}
 .meal-dish,.move-line{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meal-summary small{color:var(--sub)}
 .move-line{color:var(--bad);font-weight:600;font-size:13px}
-.detail-page{height:100%;display:flex;flex-direction:column;gap:14px}
-.page-head{display:flex;align-items:center;gap:16px}
-.page-head .btn{height:56px;background:var(--card);font-weight:700}
-.page-head h1{margin:0;font-size:26px}
+.detail-page{height:100%;display:flex;flex-direction:column;gap:var(--gap)}
+.page-head{display:flex;align-items:center;gap:var(--gap);min-height:48px}
+.page-head .btn{height:48px;min-width:48px;border-radius:12px;background:var(--card);font-weight:700}
+.page-head h1{margin:0;font-size:32px;letter-spacing:-.025em}
 #page-count{margin-left:auto;color:var(--sub);font-size:15px;font-variant-numeric:tabular-nums;text-align:right}
-.checks-body{overflow-wrap:anywhere;display:grid;align-content:start;gap:10px;overflow:auto}
-.checks-body .card{padding:12px 16px}
+.page-message{justify-content:center;min-height:72px;color:var(--sub)}
+.page-message.error{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.checks-body,.codex-content{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.checks-body{overflow-wrap:anywhere;display:grid;align-content:start;align-items:start;grid-auto-rows:max-content;gap:8px 12px;
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"summary summary" "alerts hints" "open hints" "writer writer"}
+.checks-body .card{padding:8px 12px;gap:2px}
 .checks-body h2{font-size:17px;margin:0}
-.checks-title{font-size:26px;font-weight:700}
-.checks-line{border-top:1px solid var(--line);padding:5px 0}
+.checks-summary{grid-area:summary}
+.checks-summary:not(.page-message){flex-direction:row;align-items:center;gap:var(--gap);min-height:72px}
+.checks-alerts{grid-area:alerts}
+.checks-hints{grid-area:hints}
+.checks-open{grid-area:open}
+.checks-writer{grid-area:writer}
+.checks-title{font:700 56px/1 var(--numeric);letter-spacing:-.04em}
+.checks-title:not(.lv-bad){font-size:20px;letter-spacing:normal}
+.checks-title small{font:700 17px/1.2 var(--font);letter-spacing:normal}
+.checks-line{border-top:1px solid var(--line);padding:4px 0;font-size:15px;line-height:1.25}
 .checks-muted,.checks-line.lv-stale,.checks-title.lv-stale{color:var(--sub)}
 .checks-line.lv-bad,.checks-title.lv-bad{color:var(--bad)}
 .checks-line.lv-warn,.checks-title.lv-warn{color:var(--warn)}
 .checks-line.lv-ok,.checks-title.lv-ok{color:var(--good)}
+.codex-content{display:grid;align-content:start;gap:var(--gap);overflow-wrap:anywhere}
+.codex-top,.codex-bottom{display:grid;gap:var(--gap);min-width:0}
+.codex-top{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}
+.codex-bottom{grid-template-columns:minmax(0,.72fr) minmax(0,1.35fr) minmax(0,1.23fr)}
+.codex-content .card{padding:12px var(--pad)}
+.codex-content h2{margin:0 0 3px;gap:6px;font-size:19px}
+.codex-current{gap:7px}
+.codex-current .state-badge{background:#314D77;color:#FFF}
+.codex-current .state-badge.failed{background:var(--bad-bg);color:var(--bad)}
+.run-hero{display:flex;align-items:center;gap:16px;min-height:76px}
+.run-time{font:700 68px/1 var(--numeric);letter-spacing:-.05em;white-space:nowrap}
+.run-time small{font-size:.4em;letter-spacing:normal}
+.run-task{font-size:18px;font-weight:700}
+.run-id,.codex-current .m{color:var(--darksub)}
+.codex-runner dl,.codex-quota dl{display:grid;gap:3px;margin:0}
+.codex-runner dl>div,.codex-quota dl>div{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
+.codex-runner dd,.codex-quota dd{margin:0;font-weight:700}
+.codex-quota dd,.codex-forecast{color:var(--usage-color)}
+.codex-content .m{font-size:13px}
+.codex-queue .num{font-size:46px;line-height:1;color:var(--accent)}
+.codex-queue ul,.codex-daily{padding:0;margin:0;list-style:none}
+.codex-line,.codex-recent th,.codex-recent td{border-top:1px solid var(--line);padding:4px 0;font-size:14px;line-height:1.3}
+.codex-line{display:grid;grid-template-columns:auto 1fr;gap:7px}
+.codex-line small,.codex-recent small{display:block;color:var(--sub);font-size:12.5px}
+.codex-recent table{width:100%;border-collapse:collapse;text-align:left}
+.codex-recent :is(th,td):not(:first-child){padding-left:6px}
+.codex-recent td b{display:block}
+.codex-recent thead th{color:var(--sub);font-size:12.5px}
+.codex-recent .state-badge{font-size:12.5px}
+.codex-daily{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.codex-daily li{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center;font-size:12.5px}
+.codex-daily time{font-size:14px;font-weight:700;white-space:nowrap}
+.codex-daily .day-tokens{min-height:2.4em;line-height:1.2}
+.codex-plot{display:flex;align-items:end;justify-content:center;gap:3px;width:100%;height:63px;border-bottom:1px solid var(--line)}
+.codex-bar{width:10px;height:var(--value);background:var(--plot);border-radius:3px 3px 0 0}
+.codex-bar.runs{background:var(--plot-secondary)}
+.codex-bar.missing{height:10px;background:transparent;border:1px dashed var(--sub)}
+.codex-plot-note{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0;color:var(--sub);font-size:12.5px}
+.codex-plot-note span::before{display:inline-block;content:'';width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--plot)}
+.codex-plot-note span+span::before{background:var(--plot-secondary)}
 .cases-page{gap:8px}
 .case-tabs{display:flex;gap:8px;touch-action:pan-y}
 .case-tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:5px 20px;font:inherit;font-size:16px;font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
@@ -651,15 +740,29 @@ body:is([data-layout="narrow"],[data-layout="tall"]) main :is(.grid3a,.work-grid
 body:is([data-layout="narrow"],[data-layout="tall"]) main .stack{height:auto}
 body:is([data-layout="narrow"],[data-layout="tall"]) main :is(.stack,.page-cols)>*{flex:none}
 body:is([data-layout="narrow"],[data-layout="tall"]) .detail-page{height:auto}
-body:is([data-layout="narrow"],[data-layout="tall"]) .checks-body{overflow:visible}
+body:is([data-layout="narrow"],[data-layout="tall"]) :is(.checks-body,.codex-content){overflow:visible}
+body:is([data-layout="narrow"],[data-layout="tall"]) .checks-body{grid-template-columns:minmax(0,1fr);grid-template-areas:"summary" "alerts" "hints" "open" "writer"}
+body:is([data-layout="narrow"],[data-layout="tall"]) :is(.codex-top,.codex-bottom){grid-template-columns:minmax(0,1fr)}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util{grid-template-columns:minmax(0,1fr)}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util-l{min-height:122px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .hmain{padding-left:0;height:auto;justify-content:flex-end}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .clock{font-size:56px;top:38px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .stats{display:none}
+@media(max-width:1050px){
+  .hC .stat .s{display:none}
+  .hC .stat .v{font-size:24px}
+  .hC .stat{padding-inline:4px;column-gap:4px}
+}
 body:is([data-layout="narrow"],[data-layout="tall"]) .page-head{flex-wrap:wrap;gap:6px 12px}
 body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21px}
-@media(max-width:480px){
-  .hC .seg .tab{padding:0 9px}
-  .hC .chips{min-width:0}
-  .hC .hmain{gap:6px}
-  .hC .hmain .stats{flex-basis:100%;justify-content:flex-start}
+@media(max-width:600px){
+  .hC .util-r{grid-template-columns:minmax(0,1fr)}
+  .hC .tools{grid-area:1/1;justify-self:end}
+  .hC .chips{grid-area:2/1}
+  .hC :is(#codexChip,#checksChip){order:-1;font-size:12.5px;padding-inline:7px}
+  .hC .hmain{margin-top:5px}
   .hint{flex-wrap:wrap;justify-content:flex-start}
+  .run-hero{flex-wrap:wrap;gap:8px}
 }
 </style>
 </head>
@@ -668,7 +771,23 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
   <header class="hC">
     <div class="util">
       <div class="util-l"><span class="date" id="date"></span><span class="sep">·</span><span class="tz" id="tz"></span><span class="hchip daynote" id="dayNote" style="display:none"></span></div>
-      <div class="util-r"><div class="chips"><span class="hchip bchip" id="bchip" style="display:none" aria-label="Battery"></span><button class="hchip" id="rchip" type="button" style="display:none"></button><button class="hchip swchip" id="swchip" type="button" style="display:none"></button><button class="hchip qchip" id="shchip" type="button" style="display:none" aria-label="Shopping list"></button><button class="hchip qchip" id="qchip" type="button">Questions <b id="qn">0</b></button><span class="checks-pair"><button class="hchip qchip" id="codexChip" type="button" aria-controls="healthPanel">Codex</button><button class="hchip qchip" id="checksChip" type="button" data-page="checks" aria-controls="main">Checks</button></span><button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button></div>
+      <div class="util-r">
+        <div class="chips">
+          <div class="chip-row chips-primary">
+            <span class="hchip bchip" id="bchip" style="display:none" aria-label="Battery"></span>
+            <button class="hchip qchip" id="shchip" type="button" style="display:none" aria-label="Shopping list"></button>
+            <button class="hchip qchip" id="qchip" type="button">Questions</button>
+            <button class="hchip qchip" id="codexChip" type="button" data-page="codex" aria-controls="main">Codex</button>
+            <button class="hchip qchip" id="checksChip" type="button" data-page="checks" aria-controls="main">Checks</button>
+            <button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button>
+          </div>
+          <div class="chip-row chips-secondary">
+            <span id="headerUsage"></span>
+            <button class="hchip case-chip" id="casesChip" type="button" data-page="cases" aria-controls="main" hidden></button>
+            <button class="hchip" id="rchip" type="button" style="display:none"></button>
+            <button class="hchip swchip" id="swchip" type="button" style="display:none"></button>
+          </div>
+        </div>
         <div class="tools"><button class="tab ic" id="refresh" type="button" aria-label="Refresh">↻</button><button class="tab mic" id="mic" type="button" aria-label="Add by voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></button><button class="tab ic" id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="tab ic" id="off-btn" type="button" aria-label="Screen off"><svg viewBox="0 0 24 24"><path d="M12 3v9M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></div>
       </div>
     </div>
@@ -694,7 +813,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
     <button type="button" data-page="pantry"><span class="nav-name"><span class="nav-icon" aria-hidden="true">☷</span>Meals &amp; Pantry</span><small id="nav-pantry"></small></button>
     <button type="button" data-page="checks" aria-controls="main"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✓</span>Checks</span><small id="nav-checks"></small></button>
     <button type="button" data-page="cases" aria-controls="main"><span class="nav-name"><span class="nav-icon" aria-hidden="true">▤</span>Cases</span><small id="nav-cases"></small></button>
-    <button type="button" data-panel="codex" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">⌘</span>Codex</span><small id="nav-codex"></small></button>
+    <button type="button" data-page="codex" aria-controls="main"><span class="nav-name"><span class="nav-icon" aria-hidden="true">⌘</span>Codex</span><small id="nav-codex"></small></button>
     <button type="button" data-page="usage" aria-controls="main"><span class="nav-name"><span class="nav-icon" aria-hidden="true">◔</span>AI Usage</span><small id="nav-usage"></small></button>
     <button type="button" data-panel="health" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✚</span>Health</span><small id="nav-health"></small></button>
   </nav>
@@ -754,18 +873,21 @@ const shortDay = (ymd) => { const d = new Date(ymd + 'T12:00:00Z'); return `${WD
 // ── 共用小零件 ──
 // Overdue = the Do Date or the Due Date is before today and the task isn't done (Ben 2026-10-28). Days = the larger of the two.
 const odDays = (t) => Math.max(t.late_days || 0, t.due_in !== null && t.due_in < 0 ? -t.due_in : 0);
+const shortCopy = (full, short, dense) => dense && full !== short
+  ? `<span title="${esc(full)}">${esc(short)}</span>` : esc(full);
+const projectShort = (project) => project.split(' - ')[0];
 function meta(t, opts = {}, inline = false) {
   const bits = [];
-  if (t.project) bits.push(esc(t.project));
+  if (t.project) bits.push(shortCopy(t.project, projectShort(t.project), opts.dense));
   if (t.time) bits.push(t.time);
   if (opts.showEstimate && t.estimate_min != null) bits.push(`~${esc(t.estimate_min)} min`);
   let late = false;
   const od = odDays(t);
   if (!od && opts.showDate && (t.do_date || t.due_date)) bits.push(shortDay(t.do_date || t.due_date));
   if (!od && t.due_in === 0) { bits.push('due today'); late = true; }
-  else if (!od && t.due_in !== null && t.due_in > 0 && t.due_in <= 3) bits.push(`due in ${plural(t.due_in, 'day')}`);
+  else if (!od && t.due_in !== null && t.due_in > 0 && t.due_in <= 3) bits.push(shortCopy(`due in ${plural(t.due_in, 'day')}`, `due +${t.due_in}d`, opts.dense));
   const tag = inline ? 'span' : 'div';
-  const pill = od ? `<span class="odpill">Overdue · ${plural(od, 'day')}</span>` : '';
+  const pill = od ? `<span class="odpill">${shortCopy(`Overdue · ${plural(od, 'day')}`, `Late ${od}d`, opts.dense)}</span>` : '';
   return `<${tag} class="m${late ? ' late' : ''}">${pill}${bits.join(' · ')}</${tag}>`;
 }
 // Gesture legend shown above every swipeable list: ← Tomorrow · hold = details · Done →
@@ -774,7 +896,7 @@ const GI = {
   right: '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
   hand: '<svg viewBox="0 0 24 24"><rect x="10.4" y="7.5" width="3.2" height="11.5" rx="1.6" fill="currentColor" stroke="none"/><path d="M7.2 9.2a4.8 4.8 0 0 1 9.6 0"/><path d="M4.8 7.6a7.6 7.6 0 0 1 14.4 0"/><path d="M8.5 21h7"/></svg>',
 };
-const hintBar = (compact = false, waiting = false) => `<div class="hint" aria-hidden="true"><span class="hl">${GI.left}${compact ? 'Tomorrow' : 'Swipe · Tomorrow'}</span><span class="hand">${GI.hand}${compact ? 'Hold' : 'Hold · Details'}</span>${waiting ? '' : `<span class="hr">${compact ? 'Done' : 'Swipe · Done'}${GI.right}</span>`}</div>`;
+const hintBar = (compact = false, waiting = false, dense = false) => `<div class="hint" aria-hidden="true"><span class="hl">${GI.left}${compact ? shortCopy('Tomorrow', 'Tmrw', dense) : 'Swipe · Tomorrow'}</span><span class="hand">${GI.hand}${compact ? 'Hold' : 'Hold · Details'}</span>${waiting ? '' : `<span class="hr">${compact ? 'Done' : 'Swipe · Done'}${GI.right}</span>`}</div>`;
 // Check button with a tick that draws itself when tapped (.on)
 const checkBtn = (id, cls = '') => `<button class="check${cls ? ' ' + cls : ''}" type="button" aria-label="Mark done" data-act="done" data-id="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>`;
 // Item keys for the "new since last fetch" highlight
@@ -791,7 +913,7 @@ const ROWS = {
   // 左邊打勾
   check: (t, opts) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}">${checkBtn(t.page_id)}<div style="min-width:0"><div class="t">${esc(t.title)}</div>${meta(t, opts)}</div></div>`,
   // 左邊人名縮寫、右邊「明天」（要追的人）
-  who: (t, opts) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}"><div class="who" aria-hidden="true">${initial(t.title)}</div><div style="min-width:0;flex:1"><div class="t">${cleanTitle(t.title)}</div>${meta(t, opts)}</div><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button></div>`,
+  who: (t, opts) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}"><div class="who" aria-hidden="true">${initial(t.title)}</div><div style="min-width:0;flex:1"><div class="t">${opts?.dense ? esc(t.title) : cleanTitle(t.title)}</div>${meta(t, opts)}</div><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}"${opts?.dense ? ' title="Tomorrow" aria-label="Tomorrow"' : ''}>${opts?.dense ? 'Tmrw' : 'Tomorrow'}</button></div>`,
   // 右邊「改明天」＋「完成」
   both: (t) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}"><div style="flex:1;min-width:0"><div class="t">${esc(t.title)}</div>${meta(t)}</div><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button><button class="btn primary" type="button" data-act="done" data-id="${t.page_id}">Done</button></div>`,
   // 左邊打勾（Done）、右邊「Tomorrow」— for narrow columns (evening wrap-up)
@@ -800,9 +922,9 @@ const ROWS = {
   timed: (t) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}"><div style="flex:none;width:64px;color:var(--sub);font-size:15px;padding-top:2px" class="num">${t.time || 'All day'}</div><div style="min-width:0"><div class="t" style="font-size:18px">${esc(t.title)}</div>${meta(t)}</div></div>`,
   // 看板式小卡（上班模式的欄）
   kcard: (t, opts) => {
-    const tags = t.project ? `<span class="tag">${esc(t.project.split(' - ')[0])}</span>` : '';
+    const tags = t.project ? `<span class="tag">${opts?.dense ? shortCopy(t.project, projectShort(t.project), true) : esc(projectShort(t.project))}</span>` : '';
     const m = meta({ ...t, project: null }, opts, true);
-    return `<div class="k${fr(tKey(t))}" data-key="${tKey(t)}">${checkBtn(t.page_id, 'sm')}<div style="min-width:0"><div class="t" style="font-size:15.5px">${esc(t.title)}</div><div style="margin-top:6px">${tags}${m}</div></div></div>`;
+    return `<div class="k${fr(tKey(t))}" data-key="${tKey(t)}">${checkBtn(t.page_id, 'sm')}<div style="min-width:0"><div class="t">${esc(t.title)}</div><div class="k-meta">${tags}${m}</div></div></div>`;
   },
 };
 
@@ -865,7 +987,14 @@ function usageChip(summary) {
 }
 
 const BLOCKS = {
-  codex: (v) => codexPanel(v.codex),
+  caseGlance: (v) => {
+    if (!v.case_summary?.length) return '';
+    const rows = v.case_summary.map(c => {
+      const name = CASE_LABELS.get(c.case_key) || c.name || c.case_key;
+      return `<button type="button" data-page="cases" aria-controls="main" title="${esc(name)}"><span>${esc(name)}</span>${c.needs_ben ? '<span class="decision">· 1 to decide</span>' : ''}</button>`;
+    }).join('');
+    return `<section class="card fixed case-glance"><h2>Case decisions</h2>${rows}</section>`;
+  },
   groups: (v) => {
     const digest = v.group_digest;
     if (!digest?.groups.length) return '';
@@ -892,7 +1021,8 @@ const BLOCKS = {
   // 看板式欄（上班模式）。o: title, items, cls, empty, opts
   column: (v, o) => {
     const items = v[o.items];
-    return `<section class="col ${o.cls || ''}"><h2>${o.title}<span class="num">${items.length}</span></h2>${items.length ? hintBar(true, o.row === 'who') : ''}<div class="list">${list(items, ROWS[o.row || 'kcard'], o.empty, o.opts)}</div></section>`;
+    if (o.dense && !items.length) return '';
+    return `<section class="col ${o.cls || ''}"><h2>${o.title}<span class="num">${items.length}</span></h2>${items.length ? hintBar(true, o.row === 'who', o.dense) : ''}<div class="list">${list(items, ROWS[o.row || 'kcard'], o.empty, o.dense ? { ...o.opts, dense: true } : o.opts)}</div></section>`;
   },
   // NW2 想問你（深色卡）
   questions: (v) => {
@@ -1013,12 +1143,12 @@ const fyBadge = (f) => f.group === 'today' ? '<span class="badge today">Today</s
 const schedTime = (s) => s.all_day ? 'All day' : s.start;
 // Up next (dash-d20, Ben 11/22: fill the blank under a light schedule): tonight's freezer→fridge moves, tomorrow's first
 // meeting / timed task, tomorrow's breakfast — one line each, shown as the Schedule card's footer.
-function upNextLines(v) {
+function upNextLines(v, dense = false) {
   const p = v.notices?.pantry; const lines = [];
   const thaw = p?.thaw_tonight || [];
   if (thaw.length) lines.push(`<div class="un"><span class="badge today">Tonight</span><div class="t c1">Move ${thaw.map(thawLabel).join(' · ')}</div></div>`);
   const first = v.tmrSched[0];
-  if (first) lines.push(`<div class="un"><span class="badge">Tomorrow</span><div class="t c1">${first.all_day ? 'All day' : esc(first.start)} ${esc(first.title)}${v.tmrSched.length > 1 ? ` <span class="m">+${v.tmrSched.length - 1}</span>` : ''}</div></div>`);
+  if (first) lines.push(`<div class="un"><span class="badge">${shortCopy('Tomorrow', 'Tmrw', dense)}</span><div class="t c1">${first.all_day ? 'All day' : esc(first.start)} ${esc(first.title)}${v.tmrSched.length > 1 ? ` <span class="m">+${v.tmrSched.length - 1}</span>` : ''}</div></div>`);
   const bf = (p?.meals_tmrw || []).find((m) => m.meal === 'Breakfast');
   if (bf) lines.push(`<div class="un"><span class="badge">Breakfast</span><div class="t c1"${bf.title_en ? ' lang="en"' : ''}>${esc(bf.title_en || bf.description)}</div></div>`);
   return lines;
@@ -1080,11 +1210,8 @@ Object.assign(BLOCKS, {
     return tile(overdue, 'Overdue', overdue ? 'bad' : '', '', overdue ? 'odbtn' : '')
       + tile(v.counts.today, 'To-Do Today', '', esc(workloadSub(v.counts.workload)))
       + tile(meets.length, meets.length === 1 ? 'Meeting' : 'Meetings', '', nextMeet ? (nextMeet.state === 'live' ? `Till ${nextMeet.end}` : `Next ${nextMeet.start}`) : (meets.length ? 'All done' : ''))
-      + (done === undefined ? '' : tile(done, 'Done Today', done ? 'good' : ''))
-      + BLOCKS.budget();
+      + (done === undefined ? '' : tile(done, 'Done Today', done ? 'good' : ''));
   },
-  // Keep the former budget tile's entry point in the KPI strip.
-  budget: () => usageChip(data?.usage),
   // Today's schedule: meetings + timed Task Hub reminders by time; red "Now" line; finished meetings fade
   timeline: (v) => {
     const rows = []; let lined = false; const c = chi();
@@ -1103,20 +1230,22 @@ Object.assign(BLOCKS, {
     return `<section class="card auto"><h2>Schedule <span class="n">${v.sched.length}</span></h2><div class="list">${v.sched.length ? rows.join('') : '<div class="empty">No meetings or timed reminders today</div>'}</div>${tmr}</section>`;
   },
   // Work mode: today's schedule as a column (meetings + timed tasks, red Now line; finished ones fade)
-  colSched: (v) => {
+  colSched: (v, { dense = false } = {}) => {
+    const un = upNextLines(v, dense);
+    if (dense && !v.sched.length && !un.length) return '';
     const rows = []; let lined = false; const c = chi();
     const nowLine = `<div class="nowline">Now ${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}</div>`;
     for (const s of v.sched) {
       if (!lined && s.state !== 'past' && !s.all_day) { rows.push(nowLine); lined = true; }
-      const live = s.state === 'live' && !s.all_day ? '<span class="livetag">In progress</span>' : '';
-      const late = s.state === 'late' ? '<div class="m late">Time passed</div>' : '';
+      const live = s.state === 'live' && !s.all_day ? `<span class="livetag">${shortCopy('In progress', 'Live', dense)}</span>` : '';
+      const late = s.state === 'late' ? `<div class="m late">${shortCopy('Time passed', 'Past', dense)}</div>` : '';
       rows.push(`<div class="tl ${s.kind} s-${s.state}${s.soon ? ' soon' : ''}${fr(s.page_id ? `t:${s.page_id}` : mKey(s))}" data-key="${s.page_id ? `t:${s.page_id}` : mKey(s)}"><div class="tl-time">${schedTime(s)}${s.end ? `<span class="e">${s.end}</span>` : ''}</div><div class="tl-bar"></div>
         <div style="min-width:0;flex:1"><div class="t">${esc(s.title)}${live}</div>${s.sub ? `<div class="m">${esc(s.sub)}</div>` : ''}${late}</div></div>`);
     }
     if (!lined) rows.push(nowLine);
-    const un = upNextLines(v);
     const tmr = un.length ? `<div class="tmr unf">${un.join('')}</div>` : '';
-    return `<section class="col auto"><h2>Schedule<span class="num">${v.sched.length}</span></h2><div class="list">${v.sched.length ? rows.join('') : '<div class="empty">No meetings today</div>'}</div>${tmr}</section>`;
+    const schedule = v.sched.length ? rows.join('') : dense ? '' : '<div class="empty">No meetings today</div>';
+    return `<section class="col auto"><h2>Schedule<span class="num">${v.sched.length}</span></h2>${schedule ? `<div class="list">${schedule}</div>` : ''}${tmr}</section>`;
   },
   // Evening: tomorrow at a glance — schedule (meetings + timed tasks), the other tasks, heads-ups dated tomorrow
   tmrPlan: (v) => {
@@ -1136,10 +1265,10 @@ Object.assign(BLOCKS, {
     const upc = v.upcoming || []; const byDay = new Map();
     if (o.hideEmpty && !upc.length && !(v.later || []).length) return '';
     upc.forEach((t) => { const d = t.do_date || t.due_date; if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(t); });
-    const row = (t) => `<div class="prow"${t.page_id ? ` data-key="t:${t.page_id}"` : ''}><span class="badge" style="min-width:0;padding:3px 7px">${t.time || (t.state === 'Waiting' ? 'Follow up' : 'To-Do')}</span><div style="min-width:0"><div class="t c1">${cleanTitle(t.title)}</div>${t.project ? `<div class="m c1">${esc(t.project.split(' - ')[0])}</div>` : ''}</div></div>`;
+    const row = (t) => `<div class="prow"${t.page_id ? ` data-key="t:${t.page_id}"` : ''}><span class="badge" style="min-width:0;padding:3px 7px">${t.time || (t.state === 'Waiting' ? 'Follow up' : 'To-Do')}</span><div style="min-width:0"><div class="t c1">${o.dense ? esc(t.title) : cleanTitle(t.title)}</div>${t.project ? `<div class="m c1">${o.dense ? shortCopy(t.project, projectShort(t.project), true) : esc(projectShort(t.project))}</div>` : ''}</div></div>`;
     const days = [...byDay.entries()].map(([d, ts]) => `<div class="fy-g">${shortDay(d)} · ${ts.length}</div>${ts.map(row).join('')}`).join('');
     const strip = `<div class="wkstrip">${v.week.map((w) => `<span class="${w.n ? '' : 'z'}">${shortDay(w.date).slice(0, 3)}<b>${w.n}</b></span>`).join('')}</div>`;
-    const later = v.later.map((t) => `<div class="prow"><span class="badge">${shortDay(t.do_date || t.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(t.title)}</div>${t.project ? `<div class="m c1">${esc(t.project)}</div>` : ''}</div></div>`).join('');
+    const later = v.later.map((t) => `<div class="prow"><span class="badge">${shortDay(t.do_date || t.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(t.title)}</div>${t.project ? `<div class="m c1">${shortCopy(t.project, projectShort(t.project), o.dense)}</div>` : ''}</div></div>`).join('');
     return `<section class="card"><h2>Coming Up <span class="n">${upc.length}</span></h2>${strip}<div class="list">${days || '<div class="empty" style="padding:6px 0 10px">Nothing else this week</div>'}
       ${later ? `<div class="fy-g">Later</div>${later}` : ''}</div></section>`;
   },
@@ -1160,7 +1289,7 @@ Object.assign(BLOCKS, {
       return `<div class="cdt${ai ? ' ai' : ''}${d === 0 ? ' now' : d <= 3 ? ' hot' : ''}"><div class="in"><div class="num"><div class="cdn">${d === 0 ? 'Today' : d}</div><div class="cdl">${d === 0 ? '' : d === 1 ? 'day' : 'days'}</div>${badge}</div><div class="txt"><div class="cdtitle" lang="en">${title}</div><div class="cdd">${shortDay(c.date)}${c.kind ? ` · ${esc(c.kind)}` : ''}</div></div></div></div>`; };
     // Max 3 tiles; Ben's first, AI picks only fill free slots. "+N · keep 3?" counts Ben's only (work order df0f9d0a).
     const shown = cds.slice(0, 3), over = Math.max(0, cds.filter((c) => c.source !== 'ai').length - 3);
-    return `<section class="card fixed" style="padding:16px 20px"><h2 style="font-size:17px;margin-bottom:8px;display:flex;align-items:baseline">Countdown${over ? `<span class="cdover">+${over} · keep 3?</span>` : ''}<span class="n"${over ? ' style="margin-left:0"' : ''}>${cds.length}</span></h2><div class="cds">${shown.map(tile).join('')}</div></section>`;
+    return `<section class="card fixed countdown-card"><h2 style="font-size:17px;margin-bottom:8px;display:flex;align-items:baseline">Countdown${over ? `<span class="cdover">+${over} · keep 3?</span>` : ''}<span class="n"${over ? ' style="margin-left:0"' : ''}>${cds.length}</span></h2><div class="cds">${shown.map(tile).join('')}</div></section>`;
   },
   // Meals (dash-d14, 2026-11-22, work order 9b700fe5; docs/pantry-nw2-integration.md §2c): Pantry's plan for today (morning / work)
   // or tomorrow + what to move from the freezer tonight (evening, o.day = 1). Ben: see at a glance what's for dinner, so he can
@@ -1199,10 +1328,19 @@ Object.assign(BLOCKS, {
       parts.push(`<div class="fy-g">${FYG[g]}</div>` + items.map((f) => `<div class="fy${fr(fKey(f))}" data-key="${fKey(f)}">${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join(''));
     }
     const rest = v.fyi.length - shown;
-    return `<section class="card"><h2>FYI <span class="n">${v.fyi.length}</span></h2><div class="list">${parts.join('') || '<div class="empty">Nothing new</div>'}${rest > 0 ? `<div class="m" style="padding-top:8px">+${rest} more</div>` : ''}</div></section>`;
+    return `<section class="card${o.dense ? ' work-fyi' : ''}"><h2>FYI <span class="n">${v.fyi.length}</span></h2><div class="list">${parts.join('') || '<div class="empty">Nothing new</div>'}${rest > 0 ? `<div class="m" style="padding-top:8px">+${rest} more</div>` : ''}</div></section>`;
   },
 });
 for (const k of ['desk', 'tall', 'narrow', 'tv']) LAYOUTS[k] ??= LAYOUTS.compact;
+LAYOUTS.compact = {
+  ...LAYOUTS.compact,
+  work: { cls: 'grid4 work-grid dense', items: [
+    { cls: 'stack', items: [{ block: 'colSched', dense: true }, 'nextMeal', 'caseGlance'] },
+    { ...T.colToday, dense: true },
+    { ...T.colFollow, dense: true },
+    { cls: 'stack', items: ['countdowns', { block: 'fyi', max: 6, hideEmpty: true, dense: true }, { block: 'coming', hideEmpty: true, dense: true }] },
+  ] },
+};
 
 function thawLabel(t) {
   const route = t.from && t.to ? ` · ${esc(t.from)} → ${esc(t.to)}` : '';
@@ -1427,8 +1565,11 @@ function detailPage(v, m) {
   const checks = page === 'checks';
   const cases = page === 'cases';
   const usage = page === 'usage';
+  const codex = page === 'codex';
   let columns;
-  if (usage) {
+  if (codex) {
+    columns = codexPage(codexCache, v.usage, usageCache);
+  } else if (usage) {
     columns = usagePage(usageCache, data.budget, bud3);
   } else if (cases) {
     columns = casesPage();
@@ -1444,7 +1585,7 @@ function detailPage(v, m) {
     };
     columns = `<div class="grid3 page-cols">${dayCard(0, 'Today')}${dayCard(1, 'Tomorrow')}<section class="card"><h2>Shopping</h2><div class="list">${shoppingPanel({ emptyFooter: true })}</div></section></div>`;
   }
-  return `<div class="detail-page${cases ? ' cases-page' : ''}"><div class="page-head"><button class="btn" type="button" data-page="board">← Board</button><h1>${usage ? 'AI Usage' : cases ? 'Cases' : checks ? 'Checks' : tasks ? 'Tasks' : 'Meals &amp; Pantry'}</h1><span id="page-count"></span></div>${columns}</div>`;
+  return `<div class="detail-page${cases ? ' cases-page' : ''}"><div class="page-head"><button class="btn" type="button" data-page="board">← Board</button><h1>${codex ? 'Codex' : usage ? 'AI Usage' : cases ? 'Cases' : checks ? 'Checks' : tasks ? 'Tasks' : 'Meals &amp; Pantry'}</h1><span id="page-count"></span></div>${columns}</div>`;
 }
 
 function renderNav(v) {
@@ -1452,7 +1593,6 @@ function renderNav(v) {
   $('nav-tasks').textContent = `${v.today_list.length} to-do · ${v.waiting.length} waiting`;
   $('nav-pantry').textContent = `${plural(p?.meals_today?.length || 0, 'meal')} · ${shopping.length} to buy`;
   $('nav-pantry').classList.toggle('urgent', shopping.some(x => x.urgent));
-  // Board V4 12/1 (0200 merge): one AI Usage chip in the KPI row (it replaced AI Spend) + a drawer entry; the header chip was dropped so the chip row stays on one line.
   const usageState = usageChipState(v.usage);
   $('nav-usage').textContent = usageState.text;
   $('nav-usage').classList.toggle('urgent', usageState.status === 'over');
@@ -1463,6 +1603,20 @@ function renderNav(v) {
   renderNavDot();
   const h = v.health, needs = (h?.bad || 0) + (h?.warn || 0);
   $('nav-health').textContent = !h ? 'Unavailable' : needs ? `${needs} need you` : h.system?.n ? `${h.system.n} self-repair` : 'All normal';
+}
+
+function renderHeaderSummaries(v) {
+  const usage = usageChip(v.usage);
+  if (renderHeaderSummaries.usage !== usage) {
+    $('headerUsage').innerHTML = usage;
+    renderHeaderSummaries.usage = usage;
+  }
+  const cases = v.case_summary;
+  const chip = $('casesChip');
+  const decisions = cases?.filter(item => item.needs_ben).length || 0;
+  chip.hidden = cases == null;
+  chip.textContent = cases == null ? '' : `${plural(cases.length, 'case')} · ${decisions} to decide`;
+  chip.classList.toggle('needs-decision', decisions > 0);
 }
 
 const DRAWER_IDLE_MS = 10_000, DRAWER_EDGE = 24, DRAWER_SWIPE = 56;
@@ -1559,6 +1713,10 @@ function resetPageIdle() {
 }
 function setPage(next) {
   if (page === next) return;
+  if (page === 'codex') {
+    clearInterval(codexTimer);
+    codexTimer = null;
+  }
   if (page === 'checks') {
     clearInterval(checksTimer);
     checksTimer = null;
@@ -1577,6 +1735,10 @@ function setPage(next) {
   }
   if (!screenOff) render();
   if (next === 'usage') refreshUsagePage();
+  if (next === 'codex') {
+    codexTimer = setInterval(refreshCodex, POLL_MS);
+    refreshCodex();
+  }
   if (next === 'checks') {
     checksTimer = setInterval(refreshChecks, POLL_MS);
     refreshChecks();
@@ -1602,6 +1764,7 @@ let paintedMode = null, paintedPage = null, paintTimer, lastCasesMarkup; const p
 const prevStat = new Map();
 // Stat numbers tick from the old value to the new one (about 0.4 s)
 function tickNumbers() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelectorAll('.stat').forEach((el) => {
     const v = el.querySelector('.v'), label = el.querySelector('.l')?.textContent, to = +v.textContent;
     const from = prevStat.has(label) ? prevStat.get(label) : to; prevStat.set(label, to);
@@ -1626,15 +1789,21 @@ function render() {
   if (panelKind === 'groups' && (m === 'work' || !data.group_digest) && $('healthPanel').style.display === 'flex') closeHealth();
   const v = derive(data);
   renderNav(v);
+  renderHeaderSummaries(v);
   const paint = () => {
     const keepTyped = main.querySelector('form.mrf input')?.value; // 2d: a meal text box survives the 10-min re-render
-    const usageScroll = main.querySelector('.usage-content')?.scrollTop;
+    const scrollable = '.usage-content,.checks-body,.codex-content';
+    const detailScroll = main.querySelector(scrollable)?.scrollTop;
     $('stats').innerHTML = BLOCKS.stats(v);
-    const markup = page === 'board' ? build(LAYOUTS[lay][m], v) : detailPage(v, m);
+    const markup = page === 'board' ? build(LAYOUTS[lay][m], v) ||
+      '<section class="card page-message" role="status">Nothing to show right now</section>' : detailPage(v, m);
     if (page !== 'cases' || paintedPage !== 'cases' || lastCasesMarkup !== markup) main.innerHTML = markup;
     lastCasesMarkup = page === 'cases' ? markup : null;
     if (paintedPage !== page) main.scrollTop = 0;
-    else if (page === 'usage' && usageScroll) main.querySelector('.usage-content').scrollTop = usageScroll;
+    else if (detailScroll) {
+      const scroller = main.querySelector(scrollable);
+      if (scroller) scroller.scrollTop = detailScroll;
+    }
     paintedPage = page; paintedMode = m;
     tickNumbers(); tickPage();
     if (keepTyped) { const i = main.querySelector('form.mrf input'); if (i) i.value = keepTyped; }
@@ -1658,7 +1827,9 @@ function tick() {
   const tp = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', hour12: false, hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   { // Header date = the board day; after midnight say so and count down to the switch (dash-d22)
     const bd = boardDay(); const d = new Date(bd + 'T12:00:00Z');
-    $('date').textContent = `${WDL[d.getUTCDay()]}, ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
+    const fullDate = `${WDL[d.getUTCDay()]}, ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
+    $('date').title = fullDate;
+    $('date').textContent = `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${'日一二三四五六'[d.getUTCDay()]}`;
     const late = c.h < dayStart();
     const dn = $('dayNote');
     if (late) { const left = dayStart() * 60 - (c.h * 60 + c.m); const nd = new Date(d.getTime() + 864e5);
@@ -1678,10 +1849,10 @@ function tick() {
   if (data) { // Shopping chip (dash-d14): open pantry.shopping_list items; hidden when none / no pantry data
     const sh = data.notices?.pantry?.shopping || [];
     $('shchip').style.display = sh.length ? '' : 'none';
-    $('shchip').innerHTML = sh.length ? `Shopping <b>${sh.length}</b>` : '';
+    $('shchip').innerHTML = sh.length ? `${shortCopy('Shopping', 'Shop', detectLayout() === 'compact')} <b>${sh.length}</b>` : '';
     $('shchip').style.color = sh.some((x) => x.urgent) ? 'var(--warn)' : '';
   }
-  if (data) { const q = data.questions.total; $('qchip').innerHTML = q ? `Questions <b>${q}</b>` : 'No questions'; $('qchip').style.color = q ? '' : 'var(--sub)'; }
+  if (data) { const q = data.questions.total; $('qchip').innerHTML = q ? `${shortCopy('Questions', 'Qs', detectLayout() === 'compact')} <b>${q}</b>` : 'No questions'; $('qchip').style.color = q ? '' : 'var(--sub)'; }
   if (data) {
     const syncMin = data.synced_at ? Math.round((Date.now() - Date.parse(data.synced_at)) / 60000) : null;
     const stale = failing || Date.now() - lastOk > 5 * 60000;
@@ -1814,7 +1985,6 @@ function loadQR() {
 }
 function openDetail(id) {
   const t = findTask(id); if (!t) return;
-  stopCodexTimer();
   detailId = id; panelKind = 'detail';
   const when = [t.do_date ? `Do ${shortDay(t.do_date)}${t.time ? ` ${t.time}` : ''}` : '', t.due_date ? `Due ${shortDay(t.due_date)}` : ''].filter(Boolean).join(' · ') || 'No date';
   const od = odDays(t);
@@ -2003,30 +2173,84 @@ function codexTokens(n) {
   if (n >= 1e3) return (n / 1e3).toFixed(1) + 'k';
   return String(n);
 }
-function codexPanel(c) {
-  const footer = '<div class="m">Runner reports every 10 min · details in codex/README.md</div>';
-  if (!c) return `<div class="empty">${c === undefined ? 'Loading…' : 'Status unavailable'}</div>${footer}`;
-  const section = (title, html) => `<section class="codex-section"><h3>${title}</h3>${html}</section>`;
-  const line = (text, bad = false) => `<div class="codex-line${bad ? ' codex-bad' : ''}">${esc(text)}</div>`;
-  const usage = d => `${plural(d.runs, 'run')} · ${d.minutes} min · ${codexTokens(d.tokens)} tokens · ${d.failures} failed`;
-  const n = c.now, t = n.task;
-  const phase = `<div class="codex-phase${n.level === 'bad' ? ' codex-bad' : ''}">${esc(codexPhase(n))}</div>`;
-  const details = n.level === 'none' ? '' :
-    (t ? `<div class="t">${esc(t.short_name)}</div>` : '') +
-    `<div class="m">Started ${esc(t?.started_at ?? '—')} · Elapsed ${esc(n.elapsed_minutes ?? '—')} min · Last heartbeat ${esc(n.stale_min)} min ago</div>
-     <div class="m">C: ${esc(n.c_free_gb ?? '—')} GB free · Runner ${esc(n.runner_sha256 ?? '—')}</div>`;
-  const queue = c.queue.map(q => {
-    const id = /^(\d+)-/.exec(q.id)?.[1] ?? q.id;
-    return line(`${id} · ${q.short_name} · ${q.owner}`);
+const codexId = id => /^(\d+)-/.exec(id)?.[1] ?? id;
+const withUnit = (n, unit) => n == null ? '—' : `${n}${unit}`;
+function codexQuota(summary, detail) {
+  const shortNames = ['Claude/wk', 'Codex/wk', 'API/mo'];
+  const meters = USAGE_CARDS.map(([id, , label], i) => {
+    const meter = summary?.meters?.[id] ?? detail?.[id];
+    const status = usageStatus(meter);
+    return `<div class="codex-meter usage-tone" data-status="${status}">
+      <dt>${shortCopy(label, shortNames[i], true)}</dt>
+      <dd>${usagePercent(meter?.used_pct)} <span class="state-badge ${status}">${meter?.stale ? 'Stale' : USAGE_LABELS[status]}</span></dd>
+    </div>`;
   }).join('');
-  const recent = c.recent.map(r => line(
-    `${r.short_name} | ${r.kind} | ${r.finished_at} | ${r.minutes ?? '—'} min | ${codexTokens(r.tokens_total)} tokens | exit ${r.exit_code ?? '—'} · ${r.outcome}`,
-    (r.exit_code != null && r.exit_code !== 0) || /fail/i.test(r.outcome)
-  )).join('');
-  const summary = `<div class="codex-summary"><b>Today</b> · ${esc(usage(c.today))} &nbsp; / &nbsp; <b>7 days</b> · ${esc(usage(c.week))}</div>`;
-  const days = c.daily.map(d => line(`${shortDay(d.day)} · ${usage(d)}${d.rate_pct == null ? '' : ` · ${d.rate_pct}% quota`}`)).join('');
-  return section('Now', phase + details) + section('Queue', queue || line('Queue empty')) +
-    section('Recent', recent || line('No recent runs')) + section('Last 7 days', summary + days) + footer;
+  const detailWorst = USAGE_CARDS.map(([id]) => ({ ...detail?.[id], meter: id }))
+    .filter(m => usageStatus(m) !== 'unknown' && Number.isFinite(m.projected_at_reset))
+    .sort((a, b) => b.projected_at_reset - a.projected_at_reset)[0];
+  const knownForecast = m => usageStatus(m) !== 'unknown' && Number.isFinite(m.projected_at_reset);
+  const worst = knownForecast(summary?.worst) ? summary.worst : detailWorst;
+  const label = USAGE_CARDS.find(([id]) => id === worst?.meter)?.[1];
+  const weekly = detail?.codex_week;
+  const resetAt = Date.parse(weekly?.resets_at);
+  const reset = usageStatus(weekly) !== 'unknown' && resetAt > Date.now() ? usageResetCountdown(resetAt) : '';
+  const forecast = label
+    ? `<div class="m codex-forecast usage-tone" data-status="${usageStatus(worst)}">At reset · ${label} ${usagePercent(worst.projected_at_reset)}</div>` : '';
+  return `<section class="card codex-quota"><h2>Quota signal</h2><dl>${meters}</dl>
+    ${forecast}<div class="m">${reset || 'Weekly reset countdown unavailable'}</div></section>`;
+}
+function codexChart(days, week) {
+  if (!days.length) return '<div class="m">No daily records yet</div>';
+  const maxTokens = Math.max(1, ...days.map(d => d.tokens ?? 0));
+  const maxRuns = Math.max(1, ...days.map(d => d.runs ?? 0));
+  const bar = (value, max, cls) => `<span class="codex-bar ${cls}${value == null ? ' missing' : ''}" style="--value:${100 * (value ?? 0) / max}%"></span>`;
+  const points = days.slice().reverse().map(d => {
+    const [, month, day] = d.day.split('-').map(Number);
+    const title = [shortDay(d.day), d.tokens == null ? 'Tokens unavailable' : `${codexTokens(d.tokens)} tokens`, d.runs == null ? 'Runs unavailable' : plural(d.runs, 'run'),
+      withUnit(d.minutes, ' min'), d.failures == null ? '' : `${d.failures} failed`, d.rate_pct == null ? '' : `${d.rate_pct}% quota`].filter(Boolean).join(' · ');
+    return `<li title="${esc(title)}"><div class="codex-plot" aria-hidden="true">${bar(d.tokens, maxTokens, 'tokens')}${bar(d.runs, maxRuns, 'runs')}</div>
+      <time datetime="${esc(d.day)}">${month}/${day}</time>
+      <span class="day-tokens">${d.tokens == null ? '—' : shortCopy(`${codexTokens(d.tokens)} tokens`, `${codexTokens(d.tokens)} tok`, true)}</span><span>${d.runs ?? '—'}</span>
+      ${d.rate_pct == null ? '' : `<span class="m" title="${esc(d.rate_pct)}% quota">Q${esc(d.rate_pct)}%</span>`}</li>`;
+  }).join('');
+  const coverage = days.some(d => d.runs && d.coverage != null && d.coverage < 1);
+  return `<p class="codex-plot-note"><span>Tokens</span><span>Runs</span> · separate scales</p>
+    <ul class="codex-daily">${points}</ul>
+    ${week ? `<div class="m">${esc(codexTokens(week.tokens))} tok · ${esc(plural(week.runs, 'run'))} · ${esc(week.failures)} failed</div>` : ''}
+    ${coverage ? '<div class="m">Token coverage is incomplete.</div>' : ''}`;
+}
+function codexPage(c, summary, detail) {
+  if (!c) return `<div class="codex-content"><section class="card page-message${c === null ? ' error' : ''}" role="status">
+    ${c === undefined ? 'Loading Codex…' : 'Codex status unavailable'}</section>${codexQuota(summary, detail)}</div>`;
+  const n = c.now, task = n.task;
+  const phase = codexPhase(n);
+  const run = `<section class="card dark codex-current"><h2>Current run <span class="state-badge${n.level === 'bad' ? ' failed' : ''}">${esc(phase)}</span></h2>
+    ${task ? `<div class="run-hero"><div class="run-time">${esc(n.elapsed_minutes ?? '—')}${n.elapsed_minutes == null ? '' : '<small> min</small>'}</div>
+      <div><div class="run-id">${esc(codexId(task.id))}</div><div class="run-task">${esc(task.short_name)}</div></div></div>
+      <div class="m">Started ${esc(task.started_at ?? '—')}</div>` : `<div class="run-hero">${n.level === 'none' ? 'Waiting for the first runner report' : 'No active task'}</div>`}</section>`;
+  const runner = `<section class="card codex-runner"><h2>Runner</h2><dl>
+    <div><dt>Heartbeat</dt><dd>${n.stale_min == null ? '—' : shortCopy(`${n.stale_min} min ago`, `${n.stale_min}m ago`, true)}</dd></div>
+    <div><dt>C: free</dt><dd>${esc(withUnit(n.c_free_gb, ' GB'))}</dd></div>
+    <div><dt>Build</dt><dd>${esc(n.runner_sha256 ?? '—')}</dd></div>
+    </dl><div class="m">Reports every 10 min</div></section>`;
+  const queue = (c.queue || []).map(q => `<li class="codex-line"><b>${esc(codexId(q.id))}</b><div>${esc(q.short_name)}<small>${esc(q.owner)}</small></div></li>`).join('');
+  const recent = (c.recent || []).map(r => {
+    const tone = (r.exit_code != null && r.exit_code !== 0) || /fail/i.test(r.outcome) ? 'failed'
+      : r.outcome === 'pushed' || r.outcome === 'blocked' ? r.outcome : '';
+    const tokens = codexTokens(r.tokens_total);
+    return `<tr><td><b>${esc(r.short_name)}</b><small>${esc(r.kind)}</small></td>
+      <td>${esc(r.finished_at)}<small>${esc(withUnit(r.minutes, ' min'))}</small></td>
+      <td>${r.tokens_total == null ? '—' : shortCopy(`${tokens} tokens`, `${tokens} tok`, true)}</td>
+      <td><span class="state-badge ${tone}">${esc(r.outcome)}</span><small>exit ${esc(r.exit_code ?? '—')}</small></td></tr>`;
+  }).join('');
+  return `<div class="codex-content">
+    <div class="codex-top">${run}${runner}${codexQuota(summary, detail)}</div>
+    <div class="codex-bottom">
+      <section class="card codex-queue"><h2>Queue <span class="num">${c.queue?.length ?? 0}</span></h2>${queue ? `<ul>${queue}</ul>` : '<div class="m">Queue empty</div>'}</section>
+      <section class="card codex-recent"><h2>Recent runs</h2>
+        ${recent ? `<table aria-label="Recent runs"><thead><tr><th scope="col">Run</th><th scope="col">Finished</th><th scope="col">Usage</th><th scope="col">Result</th></tr></thead><tbody>${recent}</tbody></table>` : '<div class="m">No recent runs</div>'}</section>
+      <section class="card"><h2>Last 7 days</h2>${codexChart(c.daily || [], c.week)}</section>
+    </div></div>`;
 }
 async function refreshCodex() {
   if (!key || screenOff || codexBusy) return;
@@ -2039,15 +2263,13 @@ async function refreshCodex() {
   finally { codexBusy = false; }
   const chip = $('codexChip'), n = codexCache?.now;
   const label = n ? codexPhase(n) : 'Unavailable';
-  const suffix = n?.level === 'bad' ? ` ${n.stale_min}m` : codexCache?.queue.length ? ` · ${codexCache.queue.length} queued` : '';
-  chip.textContent = `Codex · ${label}${suffix}`;
+  const queued = codexCache?.queue?.length;
+  const suffix = n?.level === 'bad' && n.stale_min != null ? ` ${n.stale_min}m` : queued ? ` · ${queued} queued` : '';
+  chip.title = `Codex · ${label}${suffix}`;
+  chip.textContent = queued && n?.level !== 'bad' && ['compact', 'narrow'].includes(detectLayout()) ? `Codex · ${label} · Q${queued}` : chip.title;
   $('nav-codex').textContent = label + suffix;
   chip.classList.toggle('lv-bad', n?.level === 'bad');
-  if (codexTimer !== null) $('healthBody').innerHTML = BLOCKS.codex({ codex: codexCache });
-}
-function stopCodexTimer() {
-  clearInterval(codexTimer);
-  codexTimer = null;
+  if (page === 'codex' && !screenOff) render();
 }
 let checksCache, checksBusy = false, checksTimer = null;
 function checksLabel(c) {
@@ -2063,21 +2285,23 @@ function checksPage(health) {
   const c = checksCache;
   const writer = health?.checks?.find(x => x.key === 'write');
   const writerLevel = writer ? (writer.level === 'bad' || writer.level === 'warn' ? writer.level : 'ok') : 'stale';
-  const footer = `<div class="card checks-line lv-${writerLevel}">Task Hub writer · ${esc(writer?.note ?? 'Status unavailable')}</div>`;
+  const footer = `<div class="card checks-writer checks-line lv-${writerLevel}"><div>${shortCopy('Task Hub writer', 'Task Hub', true)} · ${esc(writer?.note ?? 'Status unavailable')}</div></div>`;
   if (!c) {
-    return `<div class="checks-body"><div class="checks-muted">${c === undefined ? 'Loading…' : 'Checks unavailable'}</div>${footer}</div>`;
+    return `<div class="checks-body"><div class="card checks-summary page-message${c === null ? ' error' : ''}" role="status">${c === undefined ? 'Loading…' : 'Checks unavailable'}</div>${footer}</div>`;
   }
-  const title = { ok: 'All systems ok', warn: 'Needs you', bad: plural(c.counts.alert, 'alert'), stale: "Health check hasn't run" }[c.level];
-  const section = (name, rows) => `<section class="card"><h2>${name}</h2>${rows || '<div class="checks-muted">None</div>'}</section>`;
+  const title = { ok: 'All systems ok', warn: 'Needs you', stale: "Health check hasn't run" }[c.level];
+  const section = (area, name, rows) => `<section class="card checks-${area}"><h2>${name}</h2>${rows || '<div class="checks-muted">None</div>'}</section>`;
   const line = (content, level) => `<div class="checks-line lv-${level}">${content}</div>`;
   const itemLine = x => esc([x.status === 'error' ? 'Check error' : '', x.item, x.detail].filter(Boolean).join(' · '));
   const alerts = c.items.filter(x => x.status === 'alert').map(x => line(itemLine(x), 'bad')).join('');
   const hints = c.items.filter(x => x.status !== 'alert').map(x => line(itemLine(x), x.status === 'error' || x.ben_action ? 'warn' : 'stale')).join('');
   const open = c.open_alerts.map(x => line(esc([x.item, x.since, x.source].filter(Boolean).join(' · ')), 'stale')).join('');
   const skipped = c.counts.skipped ? ` · ${esc(c.counts.skipped)} skipped` : '';
-  const last = c.run ? `Last run ${esc(c.run.ran_at)} · ${esc(c.run.age_min)} min ago · ${esc(plural(c.counts.total, 'check'))}${skipped}` : 'Not run yet';
-  return `<div class="checks-body"><div class="card"><div class="checks-title lv-${esc(c.level)}">${esc(title)}</div><div class="checks-muted">${last}</div></div>
-    ${section('Alerts', alerts)}${section('Hints', hints)}${section('Open alerts (nw2_health_alerts)', open)}${footer}</div>`;
+  const last = c.run ? `Last run ${esc(c.run.ran_at)} · ${shortCopy(`${c.run.age_min} min ago`, `${c.run.age_min}m ago`, true)} · ${esc(plural(c.counts.total, 'check'))}${skipped}` : 'Not run yet';
+  const count = c.counts.alert;
+  const summary = c.level === 'bad' ? `${esc(count)} <small>${count === 1 ? 'alert' : 'alerts'}</small>` : `<small>${esc(title)}</small>`;
+  return `<div class="checks-body"><div class="card checks-summary"><div class="checks-title lv-${esc(c.level)}">${summary}</div><div class="checks-muted">${last}</div></div>
+    ${section('alerts', 'Alerts', alerts)}${section('hints', 'Hints', hints)}${section('open', shortCopy('Open alerts (nw2_health_alerts)', 'Open alerts', true), open)}${footer}</div>`;
 }
 async function refreshChecks() {
   if (!key || screenOff || checksBusy) return;
@@ -2096,24 +2320,11 @@ async function refreshChecks() {
   if (page === 'checks' && !screenOff) render();
 }
 function closeHealth() {
-  stopCodexTimer();
   const restoreGroupsFocus = panelKind === 'groups' && $('healthPanel').style.display === 'flex';
   $('healthPanel').style.display = 'none';
   if (restoreGroupsFocus) $('main').querySelector('.groups-card')?.focus();
 }
 function openHealth(kind = panelKind) {
-  if (kind === 'codex') {
-    if (codexTimer !== null) return;
-    panelKind = kind;
-    $('panelTitle').textContent = 'Codex';
-    $('healthBody').innerHTML = BLOCKS.codex({ codex: codexCache });
-    $('healthBody').scrollTop = 0;
-    showBoardOverlay('healthPanel');
-    codexTimer = setInterval(refreshCodex, POLL_MS);
-    refreshCodex();
-    return;
-  }
-  stopCodexTimer();
   if (!data) return;
   if (kind === 'groups') {
     if (!data.group_digest || curMode() === 'work') return;
@@ -2367,7 +2578,6 @@ document.addEventListener('click', (e) => {
   if (b.id === 'swchip') { openHealth('spawn'); return; }
   if (b.id === 'shchip') { openHealth('shopping'); return; }
   if (b.id === 'qchip') { openHealth('questions'); return; }
-  if (b.id === 'codexChip') { openHealth('codex'); return; }
   if (b.id === 'rchip') { openRitual(curMode() === 'morning' ? 'morning' : 'evening'); return; }
   if (b.id === 'mic') { openVoice(); return; }
   if (b.id === 'vClose') { closeVoice(); return; }
