@@ -3,12 +3,13 @@
 <!-- dash-d30 · Right-side page drawer -->
 <!-- dash-d32 · Empty columns collapse; work 4th column stacks countdowns + FYI + Coming Up -->
 <!-- dash-d33 · Cases (0193) + AI Usage (0200) -->
+<!-- dash-d34 · Meal log usage source (0218): thaw reminders per item, reported_by, urgent flag -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d33-2026-12-01">
+<meta name="nw2-board" content="dash-d34-2026-12-01">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -1015,7 +1016,7 @@ const schedTime = (s) => s.all_day ? 'All day' : s.start;
 function upNextLines(v) {
   const p = v.notices?.pantry; const lines = [];
   const thaw = p?.thaw_tonight || [];
-  if (thaw.length) lines.push(`<div class="un"><span class="badge today">Tonight${thaw[0].time ? ` ${thaw[0].time}` : ''}</span><div class="t c1">Move ${thaw.map((t) => esc(t.item)).join(' · ')}${thaw[0].from && thaw[0].to ? ` <span class="m">${esc(thaw[0].from)} → ${esc(thaw[0].to)}</span>` : ''}</div></div>`);
+  if (thaw.length) lines.push(`<div class="un"><span class="badge today">Tonight</span><div class="t c1">Move ${thaw.map(thawLabel).join(' · ')}</div></div>`);
   const first = v.tmrSched[0];
   if (first) lines.push(`<div class="un"><span class="badge">Tomorrow</span><div class="t c1">${first.all_day ? 'All day' : esc(first.start)} ${esc(first.title)}${v.tmrSched.length > 1 ? ` <span class="m">+${v.tmrSched.length - 1}</span>` : ''}</div></div>`);
   const bf = (p?.meals_tmrw || []).find((m) => m.meal === 'Breakfast');
@@ -1176,7 +1177,7 @@ Object.assign(BLOCKS, {
     // Snack also gets "No" (skipped). Reported meals show ✓ / actual in grey and no buttons. Tomorrow's meals: no buttons.
     const rpt = (m) => {
       if (tmr) return '';
-      if (m.reported) return `<span class="mrep">✓${m.actual && m.actual !== m.description ? ` <span class="ma">${esc(m.actual)}</span>` : ''}</span>`;
+      if (m.reported) return `<span class="mrep"${m.reported_by ? ` title="Reported by ${esc(m.reported_by)}"` : ''}>✓${m.actual && m.actual !== m.description ? ` <span class="ma">${esc(m.actual)}</span>` : ''}</span>`;
       const k = `${v.today}|${m.meal}`;
       if (mealEdit === k) return `<form class="mrf" data-meal="${esc(m.meal)}"><input type="text" maxlength="200" placeholder="What did you eat?" autocomplete="off"><button class="btn primary" type="submit">Send</button><button class="btn" type="button" data-mcancel="1">✕</button></form>`;
       return `<span class="mbtns"><button class="mb ok" type="button" data-mrep="ate" data-meal="${esc(m.meal)}" title="Ate as planned">✓</button>${m.meal === 'Snack' ? `<button class="mb no" type="button" data-mrep="skip" data-meal="${esc(m.meal)}" title="Skipped">No</button>` : ''}<button class="mb alt" type="button" data-mrep="edit" data-meal="${esc(m.meal)}" title="Ate something else">≠</button></span>`;
@@ -1184,8 +1185,7 @@ Object.assign(BLOCKS, {
     const editing = (m) => !tmr && mealEdit === `${v.today}|${m.meal}`;
     const row = (m) => `<div class="meal${m.out ? ' out' : ''}${m.reported ? ' done' : ''}"><div class="ml">${esc(m.meal)}</div>${editing(m) ? '' : `<div class="md"${m.title_en ? ' lang="en"' : ''}>${esc(m.title_en || m.description)}${m.prep_min && !m.reported ? `<span class="pm"> · ${m.prep_min} min</span>` : ''}</div>${m.quick && !m.reported ? '<span class="quick">Quick</span>' : ''}`}${rpt(m)}</div>`;
     // Tonight's moves (red heading, one line): "Move tonight · 21:30 · Freezer → Fridge" + the items; Ben's phone rings at the same time.
-    const route = thaw.length && thaw.every((t) => t.from === thaw[0].from && t.to === thaw[0].to) && thaw[0].from && thaw[0].to ? ` · ${esc(thaw[0].from)} → ${esc(thaw[0].to)}` : '';
-    const mv = thaw.length ? `<div class="thaw"><div class="mg">Move tonight${thaw[0].time ? ` · ${thaw[0].time}` : ''}${route}</div><div class="mi">${thaw.map((t) => esc(t.item) + (route || !(t.from && t.to) ? '' : ` (${esc(t.from)} → ${esc(t.to)})`)).join(' · ')}</div></div>` : '';
+    const mv = thaw.length ? `<div class="thaw"><div class="mg">Move tonight</div><div class="mi">${thaw.map(thawLabel).join(' · ')}</div></div>` : '';
     const low = p.backup?.low ? `<div class="m backup">Backup low · tier1 ${p.backup.tier1}${p.backup.min ? ` of ${p.backup.min}` : ''}</div>` : '';
     return `<section class="card fixed meals${tmr ? '' : ' today'}" data-day="${tmr ? 1 : 0}" style="padding:14px 20px 12px;cursor:pointer" title="Tap for details"><h2 style="font-size:17px;margin-bottom:4px">${tmr ? `Meals · ${shortDay(v.tomorrow)}` : 'Meals today'} <span class="n">${meals.length}</span></h2>${meals.map(row).join('') || '<div class="empty" style="padding:6px 0">Not planned yet</div>'}${mv}${low}</section>`;
   },
@@ -1204,11 +1204,16 @@ Object.assign(BLOCKS, {
 });
 for (const k of ['desk', 'tall', 'narrow', 'tv']) LAYOUTS[k] ??= LAYOUTS.compact;
 
+function thawLabel(t) {
+  const route = t.from && t.to ? ` · ${esc(t.from)} → ${esc(t.to)}` : '';
+  return `${esc(t.item)}${route} (${t.time ? esc(t.time) : 'No reminder'})`;
+}
+
 function moveLine(p) {
   const moves = p?.thaw_tonight || [];
   if (!moves.length) return '';
-  const time = moves[0].time;
-  return `<span class="move-line">Move tonight${time ? ' · ' + esc(time) : ''} · ${moves.map(t => esc(t.item)).join(' · ')}</span>`;
+  if (moves.length === 1 && moves[0].time) return `<span class="move-line">Move tonight · ${esc(moves[0].time)} · ${esc(moves[0].item)}</span>`;
+  return `<span class="move-line">Move tonight · ${moves.map(thawLabel).join(' · ')}</span>`;
 }
 
 // dash-d32 (Ben 12/1, work order 7b767ed6: "看板的利用率有問題"): a stack whose blocks all render nothing renders nothing,
@@ -2152,7 +2157,7 @@ function mealsPanel() {
   const thaw = p.thaw_tonight || [];
   const block = (m) => `<div class="halert"><div class="t" style="font-size:16px;display:flex;gap:10px;align-items:baseline"><span class="ml" style="flex:none;width:80px;font-size:11.5px;font-weight:700;color:var(--sub);letter-spacing:.05em;text-transform:uppercase">${esc(m.meal)}</span><span${m.title_en ? ' lang="en"' : ''}>${esc(m.title_en || m.description)}</span>${m.quick ? '<span class="quick" style="flex:none;font-size:11px;font-weight:700;color:var(--good);background:#DDF2E5;border-radius:6px;padding:1px 6px">Quick</span>' : ''}${m.out ? '<span class="aitag">Out</span>' : ''}</div>
     <div class="m" style="margin:4px 0 0 90px;white-space:pre-line;font-size:15px;color:var(--ink)">${esc(m.detail_zh || (m.title_en ? m.description : ''))}${m.prep_min ? `<div class="m" style="margin-top:2px">~${m.prep_min} min</div>` : ''}</div></div>`;
-  const mv = thaw.length ? `<div class="fy-g" style="color:var(--bad)">Move tonight${thaw[0].time ? ` · ${thaw[0].time}` : ''}</div>` + thaw.map((t) => `<div class="shrow"><span class="qty" style="min-width:0">${t.from && t.to ? `${esc(t.from)} → ${esc(t.to)}` : 'Move'}</span><span class="it">${esc(t.item)}</span></div>`).join('') : '';
+  const mv = thaw.length ? `<div class="fy-g" style="color:var(--bad)">Move tonight</div>` + thaw.map((t) => `<div class="shrow"><span class="it">${thawLabel(t)}</span></div>`).join('') : '';
   const bk = p.backup ? `<div class="m" style="padding-top:10px">Backup stock · tier1 ${p.backup.tier1}${p.backup.min ? ` of ${p.backup.min}` : ''}${p.backup.low ? ' · <b style="color:var(--warn)">low</b>' : ''}</div>` : '';
   return (meals.length ? meals.map(block).join('') : '<div class="empty">Not planned yet</div>') + mv + bk
     + '<div class="m" style="padding-top:12px">From Pantry\'s meal plan. Change it in Pantry-Ask or Kitchen.</div>';
