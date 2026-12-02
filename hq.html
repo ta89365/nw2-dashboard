@@ -8,7 +8,8 @@
      每張卡的連結是固定網址 hq-go?role=<角色>，換代後不用改；想固定就把卡片名稱拖到書籤列。
      v2：按專案分組（HQ／NW2／Pantry）、卡片、版本徽章、生成中標記、手機一欄、可直接複製固定連結。
      v4（NW2-Build V34 2026-11-29，Ben：「幫 Audit 做一個固定入口在網頁上」）：加 Audit、Body 兩組。
-     v5（0168）：Audit 下方新增 Output 討論與週用量。 -->
+     v5（0168）：Audit 下方新增 Output 討論與週用量。
+     v6（0284）：依現任連結顯示入口狀態及複製失敗回饋。 -->
 <style>
   :root {
     color-scheme: light dark;
@@ -46,6 +47,7 @@
   .copy { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:8px; padding:4px 8px; font-size:12px; cursor:pointer; }
   .copy:hover { color:var(--fg); }
   .copy.ok { color:var(--pantry); border-color:var(--pantry); }
+  .copy-manual input { display:block; width:100%; margin-top:4px; padding:6px; font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:6px; }
   .empty, .err { color:var(--muted); font-size:14px; padding:14px; }
   #output h2 { text-transform:none; flex-wrap:wrap; }
   #output h2 .dot { flex:none; }
@@ -88,7 +90,7 @@
   <div id="hq-after-output"></div>
 </main>
 <footer>
-  點「開啟」進現任對話。每張卡的網址都是固定的 <code>hq-go?role=角色</code>，換代後不會變；常用的把「開啟」拖到書籤列，或按「複製連結」。橘色卡＝接班人正在出生中。
+  點「開啟」進現任對話。每個角色的固定入口是 <code>hq-go?role=角色</code>，可先複製存成書籤，登記現任連結後即可使用，換代也沿用。橘色卡＝接班人正在出生中。
 </footer>
 <script>
 const API = "https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/hq-go?format=json";
@@ -136,16 +138,45 @@ const fmt = (s) => (s || "").replace("T", " ").slice(5, 16).replace("-", "/") ||
 const short = (role) => role.replace(/^(NW2|Pantry|Audit|Body)-/, "");
 const BADGE = { hq: "HQ", nw2: "NW2", pantry: "Pantry", audit: "Audit", body: "Body" };
 
-function card(r, cls) {
+function card(r, cls, current) {
   const spawning = r.status !== "Current";
   const ver = r.version ?? (r.chat_name || "").split(" V").pop();
+  const link = esc(r.link);
+  const entry = current
+    ? `<a class="open" href="${link}">${spawning ? "開啟現任 " : "開啟 "}${esc(current.chat_name)}</a>`
+    : '<div class="role">現任連結未登記。可先複製固定入口，登記後即可使用。</div>';
   return `<div class="card ${spawning ? "spawning" : ""}">
     <div class="name"><span class="badge ${cls}">${esc(BADGE[cls] || "HQ")}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
     <div class="role">${esc(DESC[r.role] || r.role)}</div>
-    <a class="open" href="${esc(r.link)}">${spawning ? "出生中…（點了會到前一版）" : "開啟 " + esc(r.chat_name)}</a>
+    ${entry}
     <div class="meta"><span>${spawning ? "接班人出生中，開始於 " + esc(fmt(r.spawned_local)) : "這一版從 " + esc(fmt(r.started_local)) + " 起"}</span>
-      <button class="copy" data-link="${esc(r.link)}">複製連結</button></div>
+      <button type="button" class="copy" data-link="${link}">複製連結</button></div>
+    <label class="role copy-manual" hidden>請手動複製固定連結<input type="text" readonly value="${link}"></label>
   </div>`;
+}
+
+async function copyRoleLink(button) {
+  if (button.matches('[aria-busy="true"], .ok')) return;
+  const manual = button.closest(".card").querySelector(".copy-manual");
+  button.setAttribute("aria-busy", "true");
+  try {
+    await navigator.clipboard.writeText(button.dataset.link);
+    manual.hidden = true;
+    button.textContent = "已複製";
+    button.classList.add("ok");
+    setTimeout(() => {
+      button.textContent = "複製連結";
+      button.classList.remove("ok");
+    }, 1500);
+  } catch {
+    button.textContent = "複製失敗";
+    manual.hidden = false;
+    const input = manual.querySelector("input");
+    input.focus();
+    input.select();
+  } finally {
+    button.removeAttribute("aria-busy");
+  }
 }
 
 const outputEdits = new Map();
@@ -330,23 +361,32 @@ afterOutput.replaceChildren();
 const dash = key;
 if (!dash) { askKey("請輸入看板密碼（和 Surface 看板同一組；這台瀏覽器開過看板就不用再輸入）"); return; }
 document.getElementById("main").innerHTML = '<div class="empty">讀取中…</div>';
-fetch(API, { cache: "no-store", headers: { "x-nw2-dash": dash } }).then((res) => {
+fetch(API, {
+  cache: "no-store", headers: { "x-nw2-dash": dash }, signal: globalThis.AbortSignal?.timeout?.(30_000),
+}).then((res) => {
   if (res.status === 401) { const e = new Error("unauthorized"); e.auth = true; throw e; }
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }).then((j) => {
   if (dash !== key) return;
-  const rows = (j.rows || []).slice().sort((a, b) => {
+  if (!Array.isArray(j.rows)) throw new Error("Invalid list");
+  const rows = j.rows.slice().sort((a, b) => {
     const ia = ORDER.indexOf(a.role), ib = ORDER.indexOf(b.role);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.role.localeCompare(b.role) || (a.version ?? 0) - (b.version ?? 0);
   });
   const main = document.getElementById("main");
-  if (!rows.length) { main.innerHTML = '<div class="empty">目前沒有登記的對話</div>'; return; }
+  if (!rows.length) {
+    main.innerHTML = '<div class="empty">目前沒有登記的對話</div>';
+    document.getElementById("updated").textContent = "";
+    return;
+  }
+  const currentByRole = new Map(rows.filter((r) => r.status === "Current" && r.has_url === true).map((r) => [r.role, r]));
   const used = new Set(); let html = "", after = "";
   for (const g of GROUPS) {
     const mine = rows.filter((r) => !used.has(r) && g.test(r));
     if (!mine.length) continue;
     mine.forEach((r) => used.add(r));
-    const section = `<section><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid">${mine.map((r) => card(r, g.cls)).join("")}</div></section>`;
+    const section = `<section><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid">${mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("")}</div></section>`;
     if (g.key === "Body" || g.key === "Other") after += section;
     else html += section;
   }
@@ -355,8 +395,8 @@ fetch(API, { cache: "no-store", headers: { "x-nw2-dash": dash } }).then((res) =>
   const now = new Date();
   document.getElementById("updated").textContent = `${rows.length} 個對話 · ${now.toLocaleTimeString("zh-Hant", { hour: "2-digit", minute: "2-digit" })} 更新`;
   if (!main.dataset.bound) main.dataset.bound = "1", main.parentElement.addEventListener("click", (e) => {
-    const b = e.target.closest(".copy[data-link]"); if (!b) return;
-    navigator.clipboard?.writeText(b.dataset.link).then(() => { b.textContent = "已複製"; b.classList.add("ok"); setTimeout(() => { b.textContent = "複製連結"; b.classList.remove("ok"); }, 1500); });
+    const button = e.target.closest(".copy[data-link]");
+    if (button) void copyRoleLink(button);
   });
 }).catch((err) => {
   if (dash !== key) return;
