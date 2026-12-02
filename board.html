@@ -7,13 +7,12 @@
 <!-- dash-d35-2026-12-02 · Card layout for Work, Codex and Checks (0250) -->
 <!-- dash-d35.1-2026-12-02 · Hotfix: 00:00–03:00 day note no longer wraps over the clock (Ben 12/2 00:2x) -->
 <!-- dash-d36-2026-12-02 · Touch, writes and readback (0268) -->
-<!-- dash-d37-2026-12-02 · Dense Morning, Evening, Tasks and Pantry cards (0271) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d37-2026-12-02">
+<meta name="nw2-board" content="dash-d36-2026-12-02">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -441,8 +440,6 @@ body.resting #app *{animation-play-state:paused!important}
 header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--clock-space:272px}
 .hC .util{display:grid;grid-template-columns:var(--clock-space) minmax(0,1fr)}
 .hC .util-l{display:flex;align-items:baseline;align-content:flex-start;flex-wrap:wrap;gap:4px 8px;color:var(--sub);font-weight:500;white-space:nowrap}
-.hC .util-l:has(.daynote:not([style*="none"])){flex-wrap:nowrap}
-.hC .util-l .date{flex:none}
 .hC .util-l .date{font-size:16px}.hC .util-l .tz{margin:0;font-size:15px}.hC .util-l .tz b{font-size:15px}.hC .util-l .sep{opacity:.5}
 .hC .util-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
 .hC .chips{display:grid;grid-template-rows:48px 44px;gap:0;min-width:0}
@@ -451,7 +448,7 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .hC .hchip{height:44px;padding:0 10px;white-space:nowrap}
 .hC .hchip[hidden]{display:none}
 .hC .hchip:focus-visible{outline-offset:-3px}
-.hC .daynote{height:auto;margin-left:0;padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:200px} /* dash-d35.1: must stay on the date line, never wrap over the clock */
+.hC .daynote{height:auto;margin-left:0;padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px} /* dash-d35.1: must stay on the date line, never wrap over the clock */
 .hC .tools{display:flex;gap:6px;grid-column:2;grid-row:1}
 .hC .tools .tab{height:44px;width:44px}
 .hC .tools .tab.ic svg,.hC .tools .tab.mic svg{width:18px;height:18px}
@@ -578,41 +575,38 @@ body:is([data-layout="narrow"],[data-layout="tall"]) #nav-drawer{width:min(86vw,
 .work-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .work-grid .cds{display:grid}
 .work-grid .row .t{font-size:17px}
-body[data-dense] #app{gap:var(--gap)}
-body[data-layout="desk"] #app{padding-inline:40px}
+body[data-layout="compact"] #app{gap:var(--gap)}
 .work-grid.dense{grid-template-columns:minmax(0,1.15fr) minmax(0,1.65fr) minmax(0,1.15fr) minmax(0,1fr);gap:var(--gap)}
 .work-grid.dense .stack{gap:10px;min-width:0;overflow:auto;scrollbar-width:thin}
 .work-grid.dense .col,.work-grid.dense .card:not(.next-meal){padding:10px 12px}
 .work-grid.dense .col{gap:6px}
 .work-grid.dense .col .list{gap:5px}
-.dense :is(.row,.k){background:var(--card);border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:4px;gap:6px;align-items:center}
+.work-grid.dense :is(.row,.k){background:var(--card);border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:4px;gap:6px;align-items:center}
 .work-grid.dense .col:not(.today) .row{background:var(--bg)}
-.dense .row .who{display:none}
-.dense .row>.btn{min-width:52px;padding-inline:6px}
+.work-grid.dense .row .who{display:none}
+.work-grid.dense .row>.btn{min-width:52px;padding-inline:6px}
 .work-grid.dense .k .t + div{margin-top:2px}
 .k-meta{margin-top:6px}
 .k .t{font-size:15.5px}
-.dense :is(.k,.row,.tl,.fy,.prow,.un) .t{font-size:15px;line-height:1.25}
-.dense :is(.m,.badge,.hint,.cdl,.cdd,.wkstrip,.fy-g){font-size:12.5px}
+.work-grid.dense :is(.k,.row,.tl,.fy,.prow,.un) .t{font-size:15px;line-height:1.25}
+.work-grid.dense :is(.m,.badge,.hint,.cdl,.cdd,.wkstrip,.fy-g){font-size:12.5px}
 .work-grid.dense .tag{padding:1px 5px}
-.dense .hint{padding:4px 6px;gap:4px}
-.dense .hint svg{width:13px}
-.dense .tl{padding:4px 6px;gap:6px;border-radius:10px}
-.dense .auto>.list{min-height:0}
+.work-grid.dense .hint{padding:4px 6px;gap:4px}
+.work-grid.dense .hint svg{width:13px}
+.work-grid.dense .tl{padding:4px 6px;gap:6px;border-radius:10px}
+.work-grid.dense .auto>.list{min-height:0}
 .work-grid.dense .stack>.col.auto{flex:0 0 auto}
 .work-grid.dense .stack>.col.auto .list{max-height:300px}
-.dense .fy{padding-block:4px}
-.dense .fy-g{padding:4px 0 2px}
 .work-grid.dense .fy{padding-block:5px}
-.work-grid.dense .fy-g{padding-bottom:6px}
+.work-grid.dense .fy-g{padding-top:4px}
 .work-grid.dense .stack>.work-fyi{flex:0 0 auto}
 .work-grid.dense .work-fyi .list{max-height:280px}
 .countdown-card{padding:16px 20px}
-.dense .cdt{height:76px}
-.dense .cdt .in{padding:6px}
-.dense .cdt .cdtitle{font-size:12.5px}
-.dense .cdt .cdn{font-size:24px}
-.dense .cdt.now .cdn{font-size:19px}
+.work-grid.dense .cdt{height:76px}
+.work-grid.dense .cdt .in{padding:6px}
+.work-grid.dense .cdt .cdtitle{font-size:12.5px}
+.work-grid.dense .cdt .cdn{font-size:24px}
+.work-grid.dense .cdt.now .cdn{font-size:19px}
 .case-glance{gap:0}
 .case-glance h2{margin-bottom:4px;font-size:18px}
 .case-glance button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:4px 0;border:0;border-top:1px solid var(--line);
@@ -744,79 +738,6 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns{grid-template
 body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-height:350px}
 .page-cols{flex:1;grid-template-rows:minmax(0,1fr)}
 .page-cols .col.today .row{background:var(--card);color:var(--ink);border-radius:12px;padding:11px 13px}
-.daily-grid{gap:var(--gap)}
-.evening-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr)}
-.daily-grid .stack,body[data-dense] .daily-grid .stack:has(>.groups-card){gap:5px;min-width:0;overflow:auto;scrollbar-width:thin}
-.daily-grid .stack>.card,body[data-dense] .daily-grid .stack:has(>.groups-card)>.card:not(.fixed,.groups-card){flex:0 0 auto;min-height:0}
-.daily-grid .stack>.groups-card{min-height:48px}
-.daily-grid .stack>.next-meal{min-height:44px}
-.daily-grid .stack>.tomorrow-plan{flex:1 1 auto;min-height:min-content;max-height:max-content}
-.daily-grid .tomorrow-plan>.list{flex:0 0 auto;overflow:visible}
-.daily-grid .evening-middle>.coming-card{flex:0 1 auto}
-.daily-grid .card,.dense .wx2,.page-cols.dense :is(.col,.card){padding:10px 14px}
-.daily-grid .card h2{margin-bottom:4px;font-size:18px}
-.daily-grid .prow,.daily-grid .un{padding-block:4px}
-.daily-grid :is(.tl-time,.groups-row){font-size:15px}
-.daily-grid :is(.tl-time .e,.groups-slot,.groups-more,.move-line){font-size:12.5px}
-.daily-grid .countdown-card .cds{gap:5px}
-.daily-grid .cdt .in{padding-block:4px}
-.daily-grid .cdt :is(.cdl,.cdtitle){line-height:1.15}
-body.night .daily-grid .wkstrip .z{opacity:1;background:var(--bg)}
-body.night .daily-grid .wkstrip .z b{color:var(--sub)}
-.daily-grid .list:empty{display:none}
-.daily-grid .task-stack>.card:first-child{flex:1 1 0;min-height:120px}
-.daily-grid .task-stack>.card:not(:first-child){flex:0 0 auto;max-height:42%}
-.daily-grid .task-stack :is(.card h2,.hint){margin-bottom:0}
-.daily-grid .task-stack .list,.evening-grid>.card>.list,.tasks-grid.dense .list{display:flex;flex-direction:column;gap:5px}
-.daily-grid .task-stack .row,.evening-grid>.card>.list>.row{flex:none}
-.page-cols.dense .row{flex:none}
-.daily-grid .row .check,.page-cols.dense .row .check{width:44px;height:44px}
-.dense .wx2{gap:4px;border:1px solid var(--line);border-radius:var(--radius);container-type:inline-size}
-.dense .wx-top{gap:6px;align-items:center;min-width:0}
-.dense .wx-top svg{flex:none}
-.dense .wx-top .tmp{font-size:23px;letter-spacing:-.5px}
-.dense .wx-top .lbl{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wx-summary-short{display:none}
-@container (max-width:450px){
-  .wx-summary-full{display:none}
-  .wx-summary-short{display:inline;font-weight:500}
-}
-@container (max-width:300px){
-  .dense .wx-top{gap:5px}
-  .dense .wx-top svg{width:22px;height:22px}
-  .dense .wx-top .tmp{font-size:21px}
-}
-.dense :is(.norain,.umbpill,.aqi,.rainx){font-size:12.5px}
-.dense :is(.umbpill,.aqi){padding:2px 6px}
-body.night .dense .aqi{color:var(--ink)}
-.dense .bars{height:35px}
-.page-cols.dense{gap:var(--gap)}
-.page-cols.dense.tasks-grid>.stack>.card{flex:1 1 auto;min-height:0}
-.page-cols.dense .col.today .row{padding:4px}
-.page-cols.dense .col.today .row .m{color:var(--sub)}
-.pantry-grid>.stack>.card{flex:0 1 auto}
-.pantry-grid .meals{flex-shrink:0;overflow:visible}
-.pantry-grid .stack{overflow:auto}
-.pantry-grid .meals .meal{display:flex;align-items:center;gap:5px;padding:1px 0;min-height:48px}
-.pantry-grid .meals .ml{width:auto;min-width:58px;font-size:12.5px;letter-spacing:normal}
-.pantry-grid :is(.md,.shrow){font-size:15px}
-.pantry-grid .meals .mbtns{gap:3px}
-.pantry-grid .meal-badges{display:flex;gap:3px}
-.meals .mb{width:44px;height:44px;padding:0}
-.meals .mrf :is(input,.btn){min-width:44px;height:44px}
-.meals .out-badge{color:var(--warn);background:var(--amberbg)}
-.pantry-grid .meals .move-line{font-size:12.5px}
-@container (max-width:340px){
-  .pantry-grid .meals .meal:has(.mbtns,.mrf){display:grid;grid-template-columns:auto minmax(0,1fr) auto}
-  .pantry-grid .meals .meal :is(.ml,.md,.quick,.mbtns,.mrf){order:0}
-  .pantry-grid .meals .md{grid-column:auto}
-  .pantry-grid .meals :is(.mbtns,.mrf){grid-column:1/-1;justify-self:end}
-  .pantry-grid .meals .mrf{justify-self:stretch}
-}
-body[data-dense] :is(.case-overview,.case-columns .card,.usage-card,.usage-notes){padding:14px}
-body[data-dense] :is(.case-row,.usage-small,.usage-bar-row,.usage-notes li,.usage-api-spend){font-size:15px}
-body[data-dense] :is(.case-head-list .case-row summary,.case-cutoffs summary){min-height:44px}
-.case-retry{text-align:left;min-height:44px}
 .pantry-day{min-width:0;overflow:auto}
 .pantry-day h2{font-size:18px;margin:0 0 8px}
 .pantry-day>.move-line{padding:8px 14px}
@@ -1002,7 +923,7 @@ const ROWS = {
   // 右邊「改明天」＋「完成」
   both: (t) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}"><div style="flex:1;min-width:0"><div class="t">${esc(t.title)}</div>${meta(t)}</div><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button><button class="btn primary" type="button" data-act="done" data-id="${t.page_id}">Done</button></div>`,
   // 左邊打勾（Done）、右邊「Tomorrow」— for narrow columns (evening wrap-up)
-  checkTmr: (t, opts) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}">${checkBtn(t.page_id)}<div style="min-width:0;flex:1"><div class="t">${esc(t.title)}</div>${meta(t, opts)}</div><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}"${opts?.dense ? ' title="Tomorrow" aria-label="Tomorrow"' : ''}>${opts?.dense ? 'Tmrw' : 'Tomorrow'}</button></div>`,
+  checkTmr: (t, opts) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}">${checkBtn(t.page_id)}<div style="min-width:0;flex:1"><div class="t">${esc(t.title)}</div>${meta(t, opts)}</div><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button></div>`,
   // 左邊時間（明天的行程）
   timed: (t) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}"><div style="flex:none;width:64px;color:var(--sub);font-size:15px;padding-top:2px" class="num">${t.time || 'All day'}</div><div style="min-width:0"><div class="t" style="font-size:18px">${esc(t.title)}</div>${meta(t)}</div></div>`,
   // 看板式小卡（上班模式的欄）
@@ -1097,17 +1018,16 @@ const BLOCKS = {
   // 白色卡片＋任務列表。o: title（文字或函式）, items, row, empty, cls, style, count, countStyle, h2Style, opts
   tasks: (v, o) => {
     const items = v[o.items];
-    if (o.hideEmpty && !items.length) return '';
     if (!items.length && o.row === 'check') { // Ben 2026-10-28: a small drawn tick when a list is clear, once per clearing
       const k = `ac:${o.items}`; const first = !allClear.has(k); allClear.add(k);
       o = { ...o, empty: `<div class="allclear${first ? ' draw' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3L17 9"/></svg>${o.empty}</div>` };
     } else allClear.delete(`ac:${o.items}`);
-    return `<section class="card${o.cls ? ' ' + o.cls : ''}"${o.style ? ` style="${o.style}"` : ''}><h2${o.h2Style ? ` style="${o.h2Style}"` : ''}>${typeof o.title === 'function' ? o.title(v) : o.title} <span class="n"${o.countStyle ? ` style="${o.countStyle}"` : ''}>${o.count ? o.count(items, v) : items.length}</span></h2>${items.length ? hintBar(o.compactHint ?? denseLayout(), o.row === 'who', o.dense) : ''}<div class="list">${list(items, ROWS[o.row], o.empty, o.dense ? { ...o.opts, dense: true } : o.opts)}</div></section>`;
+    return `<section class="card${o.cls ? ' ' + o.cls : ''}"${o.style ? ` style="${o.style}"` : ''}><h2${o.h2Style ? ` style="${o.h2Style}"` : ''}>${typeof o.title === 'function' ? o.title(v) : o.title} <span class="n"${o.countStyle ? ` style="${o.countStyle}"` : ''}>${o.count ? o.count(items, v) : items.length}</span></h2>${items.length ? hintBar(o.compactHint ?? detectLayout() === 'compact', o.row === 'who') : ''}<div class="list">${list(items, ROWS[o.row], o.empty, o.opts)}</div></section>`;
   },
   // 看板式欄（上班模式）。o: title, items, cls, empty, opts
   column: (v, o) => {
     const items = v[o.items];
-    if ((o.hideEmpty || o.dense) && !items.length) return '';
+    if (o.dense && !items.length) return '';
     return `<section class="col ${o.cls || ''}"><h2>${o.title}<span class="num">${items.length}</span></h2>${items.length ? hintBar(true, o.row === 'who', o.dense) : ''}<div class="list">${list(items, ROWS[o.row || 'kcard'], o.empty, o.dense ? { ...o.opts, dense: true } : o.opts)}</div></section>`;
   },
   // NW2 想問你（深色卡）
@@ -1151,7 +1071,7 @@ const T = { // 常用的積木設定，各版面共用
   tomorrow:   { block: 'tasks', title: (v) => `Tomorrow · ${shortDay(v.tomorrow)}`, count: (items) => plural(items.length, 'item'), items: 'tomorrow_list', row: 'timed', empty: 'Nothing scheduled tomorrow', style: 'padding:26px 30px', h2Style: 'font-size:26px', countStyle: 'font-size:16px' },
 };
 const LAYOUTS = {
-  narrow: {
+  compact: {
     // Schedule width follows the day. Detailed lists are available from the navbar.
     morning: { cls: 'grid3a', style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,3.4fr) minmax(0,5.6fr) minmax(0,4fr)' : 'minmax(0,4.6fr) minmax(0,4.4fr) minmax(0,4fr)'}`,
       items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'fyi', 'groups', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
@@ -1162,6 +1082,7 @@ const LAYOUTS = {
     evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'groups', 'countdowns', 'coming'] }] },
   },
 };
+// 還沒設計的版面先沿用 compact（之後一種一種定）
 // ── Reminders (dash-d3 notices) + weather (Open-Meteo, fetched by this page; if it fails the block just hides) ──
 // Ben 2026-10-28: option A layout (schedule timeline + FYI list) with option B's weather (hourly rain chart).
 const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=29.76&longitude=-95.37&current=temperature_2m,precipitation,weather_code&hourly=precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=2';
@@ -1267,10 +1188,9 @@ Object.assign(BLOCKS, {
     // Prefer this slot, then a later meal. If only missed meals remain, use the closest earlier one.
     const meal = tomorrow ? meals.find(m => m.meal === 'Breakfast')
       : remaining.find(m => order.indexOf(m.meal) >= slot) || remaining.at(-1);
-    if (o.hideEmpty && !meal) return '';
     const fallback = !tomorrow && meals.length ? 'All meals logged ✓' : 'Not planned yet';
     const summary = meal ? `<b>${tomorrow ? 'Tomorrow' : 'Next'} · ${esc(meal.meal)}</b> <span class="meal-dish">· ${esc(meal.title_en || meal.description)}</span>${meal.prep_min ? ` <small>· ~${esc(meal.prep_min)} min</small>` : ''}` : fallback;
-    return `<button class="card fixed next-meal" type="button" data-page="pantry"><span class="meal-summary">${summary}</span>${o.dense ? '' : moveLine(p)}</button>`;
+    return `<button class="card fixed next-meal" type="button" data-page="pantry"><span class="meal-summary">${summary}</span>${moveLine(p)}</button>`;
   },
   // Weather: now (or tomorrow's forecast with o.day = 1), high/low, umbrella hint, hourly chance-of-rain chart
   weather: (v, o) => {
@@ -1291,20 +1211,14 @@ Object.assign(BLOCKS, {
     const aqi = isNow && aq !== null ? (([lbl, col]) => `<span class="aqi" style="--aq:${col}"><i></i>AQI ${Math.round(aq)} · ${lbl}</span>`)(aqiBand(aq)) : '';
     const umbIcon = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v7a2 2 0 0 1-4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     const rainNote = peak.p >= 40 ? `<div class="umbpill">${umbIcon}Grab an umbrella${when} · ${peak.p}% around ${hh(peak.h)}</div>`
-      : `<div class="norain">${peak.p >= 20 ? `Up to ${peak.p}% chance of rain${when}` : `No rain expected${o.dense ? '' : when}`}</div>`;
-    const showRain = o.dense ? peak.p >= 20 : ahead.length > 1;
+      : `<div class="norain">${peak.p >= 20 ? `Up to ${peak.p}% chance of rain${when}` : `No rain expected${when}`}</div>`;
     // Bars for each hour left today; the wettest hour is darker and labeled
-    const bars = showRain ? ahead.map((a) => `<div class="b${a === peak && a.p >= 20 ? ' hi' : ''}" title="${hh(a.h)} ${a.p}%">${a === peak && a.p >= 20 ? `<span>${a.p}%</span>` : ''}<i style="height:${Math.max(6, a.p * 0.78)}%"></i></div>`).join('') : '';
-    const temperature = isNow ? Math.round(wx.current.temperature_2m) : hi;
-    const forecast = o.day === 1 ? `Tomorrow · ${lbl}` : lbl;
-    const full = ` · H ${hi}° / L ${lo}°${sun ? ` · Sunrise ${sunrise} / Sunset ${sunset}` : ''}`;
-    const concise = ` ${hi}°/${lo}°${sun ? ` ↑${sunrise} ↓${sunset}` : ''}`;
-    const fullForecast = forecast + full + (o.day === 1 ? ` · ${shortDay(v.tomorrow)}` : '');
+    const bars = ahead.map((a) => `<div class="b${a === peak && a.p >= 20 ? ' hi' : ''}" title="${hh(a.h)} ${a.p}%">${a === peak && a.p >= 20 ? `<span>${a.p}%</span>` : ''}<i style="height:${Math.max(6, a.p * 0.78)}%"></i></div>`).join('');
     return `<section class="wx2">
-      <div class="wx-top">${wxIcon(kind, o.dense ? 27 : 54)}<div class="tmp">${temperature}°</div>
-        ${o.dense ? `<div class="lbl" title="${fullForecast}">${forecast}<span class="wx-summary-full">${full}</span><span class="wx-summary-short">${concise}</span></div>` : `<div style="min-width:0;margin-left:4px"><div class="lbl">${forecast}</div><div class="hl">${o.day === 1 ? `${shortDay(v.tomorrow)} · ` : ''}H ${hi}° · L ${lo}°</div>${sun}</div>`}</div>
-      <div class="wx-row">${rainNote}${o.dense ? '' : aqi}</div>
-      ${showRain ? `<div class="chart"><div class="bars">${bars}</div><div class="rainx"><span>${hh(ahead[0].h)}</span><span>Chance of rain</span><span>${hh(ahead.at(-1).h)}</span></div></div>` : ''}${o.dense ? aqi : ''}</section>`;
+      <div class="wx-top">${wxIcon(kind, 54)}<div class="tmp">${isNow ? `${Math.round(wx.current.temperature_2m)}°` : `${hi}°`}</div>
+        <div style="min-width:0;margin-left:4px"><div class="lbl">${o.day === 1 ? `Tomorrow · ${lbl}` : lbl}</div><div class="hl">${o.day === 1 ? `${shortDay(v.tomorrow)} · ` : ''}H ${hi}° · L ${lo}°</div>${sun}</div></div>
+      <div class="wx-row">${rainNote}${aqi}</div>
+      ${ahead.length > 1 ? `<div class="chart"><div class="bars">${bars}</div><div class="rainx"><span>${hh(ahead[0].h)}</span><span>Chance of rain</span><span>${hh(ahead[ahead.length - 1].h)}</span></div></div>` : ''}</section>`;
   },
   // Header stats: Overdue · To-Do Today · Meetings (next one) · Done Today
   stats: (v) => {
@@ -1320,22 +1234,21 @@ Object.assign(BLOCKS, {
       + (done === undefined ? '' : tile(done, 'Done Today', done ? 'good' : ''));
   },
   // Today's schedule: meetings + timed Task Hub reminders by time; red "Now" line; finished meetings fade
-  timeline: (v, o = {}) => {
-    const un = upNextLines(v, o.dense);
-    if (o.hideEmpty && !v.sched.length && !un.length) return '';
+  timeline: (v) => {
     const rows = []; let lined = false; const c = chi();
     const nowLine = `<div class="nowline">Now ${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}</div>`;
     for (const s of v.sched) {
       if (!lined && s.state !== 'past' && !s.all_day) { rows.push(nowLine); lined = true; }
-      const live = s.state === 'live' && !s.all_day ? `<span class="livetag">${shortCopy('In progress', 'Live', o.dense)}</span>` : '';
-      const late = s.state === 'late' ? `<div class="m late">${shortCopy('Time passed, not done yet', 'Past', o.dense)}</div>` : '';
+      const live = s.state === 'live' && !s.all_day ? '<span class="livetag">In progress</span>' : '';
+      const late = s.state === 'late' ? '<div class="m late">Time passed, not done yet</div>' : '';
       rows.push(`<div class="tl ${s.kind} s-${s.state}${s.soon ? ' soon' : ''}${fr(s.page_id ? `t:${s.page_id}` : mKey(s))}" data-key="${s.page_id ? `t:${s.page_id}` : mKey(s)}"><div class="tl-time">${schedTime(s)}${s.end ? `<span class="e">${s.end}</span>` : ''}</div><div class="tl-bar"></div>
         <div style="min-width:0;flex:1"><div class="t">${esc(s.title)}${live}</div>${s.sub ? `<div class="m">${esc(s.sub)}</div>` : ''}${late}</div>
         ${s.page_id ? checkBtn(s.page_id, 'sm') : ''}</div>`);
     }
     if (!lined) rows.push(nowLine);
+    const un = upNextLines(v);
     const tmr = un.length ? `<div class="tmr unf">${un.join('')}</div>` : '';
-    return `<section class="card auto"><h2>Schedule <span class="n">${v.sched.length}</span></h2><div class="list">${v.sched.length ? rows.join('') : o.hideEmpty ? '' : '<div class="empty">No meetings or timed reminders today</div>'}</div>${tmr}</section>`;
+    return `<section class="card auto"><h2>Schedule <span class="n">${v.sched.length}</span></h2><div class="list">${v.sched.length ? rows.join('') : '<div class="empty">No meetings or timed reminders today</div>'}</div>${tmr}</section>`;
   },
   // Work mode: today's schedule as a column (meetings + timed tasks, red Now line; finished ones fade)
   colSched: (v, { dense = false } = {}) => {
@@ -1356,17 +1269,15 @@ Object.assign(BLOCKS, {
     return `<section class="col auto"><h2>Schedule<span class="num">${v.sched.length}</span></h2>${schedule ? `<div class="list">${schedule}</div>` : ''}${tmr}</section>`;
   },
   // Evening: tomorrow at a glance — schedule (meetings + timed tasks), the other tasks, heads-ups dated tomorrow
-  tmrPlan: (v, o = {}) => {
-    const moves = o.dense ? moveLine(v.notices?.pantry) : '';
-    if (o.hideEmpty && !v.tmrSched.length && !v.tmrTasks.length && !v.fyiTmr.length && !moves) return '';
+  tmrPlan: (v) => {
     const sec = (title, n, body) => `<div class="fy-g">${title}${n ? ` · ${n}` : ''}</div>${body}`;
     const sched = v.tmrSched.map((s) => `<div class="tl ${s.kind}"><div class="tl-time">${schedTime(s)}${s.end ? `<span class="e">${s.end}</span>` : ''}</div><div class="tl-bar"></div>
       <div style="min-width:0;flex:1"><div class="t">${esc(s.title)}</div>${s.sub ? `<div class="m">${esc(s.sub)}</div>` : ''}</div></div>`).join('');
-    const tasks = v.tmrTasks.map((t) => `<div class="prow">${t.state === 'Waiting' ? '<span class="badge">Follow up</span>' : '<span class="badge">To-Do</span>'}<div style="min-width:0"><div class="t">${o.dense ? esc(t.title) : cleanTitle(t.title)}</div>${meta(t, o)}</div></div>`).join('');
+    const tasks = v.tmrTasks.map((t) => `<div class="prow">${t.state === 'Waiting' ? '<span class="badge">Follow up</span>' : '<span class="badge">To-Do</span>'}<div style="min-width:0"><div class="t">${cleanTitle(t.title)}</div>${meta(t)}</div></div>`).join('');
     const heads = v.fyiTmr.map((f) => `<div class="fy">${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
-    const body = (v.tmrSched.length ? sec('Schedule', v.tmrSched.length, sched) : o.hideEmpty ? '' : sec('Schedule', 0, '<div class="empty" style="padding:4px 0 8px">No meetings</div>'))
+    const body = (v.tmrSched.length ? sec('Schedule', v.tmrSched.length, sched) : sec('Schedule', 0, '<div class="empty" style="padding:4px 0 8px">No meetings</div>'))
       + (v.tmrTasks.length ? sec('To-Do', v.tmrTasks.length, tasks) : '') + (v.fyiTmr.length ? sec('Heads-up', v.fyiTmr.length, heads) : '');
-    return `<section class="card${o.dense ? ' tomorrow-plan' : ''}"><h2>Tomorrow · ${shortDay(v.tomorrow)} <span class="n">${v.tmrSched.length + v.tmrTasks.length}</span></h2><div class="list">${body}</div>${moves}</section>`;
+    return `<section class="card"><h2>Tomorrow · ${shortDay(v.tomorrow)} <span class="n">${v.tmrSched.length + v.tmrTasks.length}</span></h2><div class="list">${body}</div></section>`;
   },
   // Evening: the rest of the week (tasks per day as bars), later dated tasks, later heads-ups — one item per row
   // Evening: the rest of the week as the tasks themselves, grouped by day (dash-d17, Ben 11/22: the per-day count bars were clutter);
@@ -1379,14 +1290,14 @@ Object.assign(BLOCKS, {
     const days = [...byDay.entries()].map(([d, ts]) => `<div class="fy-g">${shortDay(d)} · ${ts.length}</div>${ts.map(row).join('')}`).join('');
     const strip = `<div class="wkstrip">${v.week.map((w) => `<span class="${w.n ? '' : 'z'}">${shortDay(w.date).slice(0, 3)}<b>${w.n}</b></span>`).join('')}</div>`;
     const later = v.later.map((t) => `<div class="prow"><span class="badge">${shortDay(t.do_date || t.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(t.title)}</div>${t.project ? `<div class="m c1">${shortCopy(t.project, projectShort(t.project), o.dense)}</div>` : ''}</div></div>`).join('');
-    return `<section class="card${o.cls ? ' ' + o.cls : ''}"><h2>Coming Up <span class="n">${upc.length}</span></h2>${strip}<div class="list">${days || (o.hideEmpty ? '' : '<div class="empty" style="padding:6px 0 10px">Nothing else this week</div>')}
+    return `<section class="card"><h2>Coming Up <span class="n">${upc.length}</span></h2>${strip}<div class="list">${days || '<div class="empty" style="padding:6px 0 10px">Nothing else this week</div>'}
       ${later ? `<div class="fy-g">Later</div>${later}` : ''}</div></section>`;
   },
   // Heads-up (dash-d20, Ben 11/22: keep it apart from the schedule, pinned at the top): evening = FYI dated tomorrow or later.
-  headsUp: (v, o = {}) => {
+  headsUp: (v) => {
     const items = [...v.fyiTmr, ...v.fyiLater]; if (!items.length) return '';
-    const rows = items.slice(0, 5).map((f) => `<div class="prow"><span class="badge">${f.due_date === v.tomorrow ? shortCopy('Tomorrow', 'Tmrw', o.dense) : shortDay(f.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
-    return `<section class="card fixed"${o.dense ? '' : ' style="padding:16px 20px 10px"'}><h2 style="font-size:17px;margin-bottom:4px">Heads-up <span class="n">${items.length}</span></h2>${rows}${items.length > 5 ? `<div class="m" style="padding-top:6px">+${items.length - 5} more</div>` : ''}</section>`;
+    const rows = items.slice(0, 5).map((f) => `<div class="prow"><span class="badge">${f.due_date === v.tomorrow ? 'Tomorrow' : shortDay(f.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
+    return `<section class="card fixed" style="padding:16px 20px 10px"><h2 style="font-size:17px;margin-bottom:4px">Heads-up <span class="n">${items.length}</span></h2>${rows}${items.length > 5 ? `<div class="m" style="padding-top:6px">+${items.length - 5} more</div>` : ''}</section>`;
   },
   // Up next (dash-d20, Ben 11/22): standalone card version of the Schedule footer lines (kept for layouts without a Schedule).
   upNext: (v) => { const lines = upNextLines(v); return lines.length ? `<section class="card fixed" style="padding:14px 20px 10px"><h2 style="font-size:17px;margin-bottom:2px">Up next</h2>${lines.join('')}</section>` : ''; },
@@ -1409,8 +1320,7 @@ Object.assign(BLOCKS, {
     const tmr = o.day === 1;
     const meals = tmr ? p.meals_tmrw : p.meals_today;
     const thaw = tmr ? p.thaw_tonight : [];
-    const backup = p.backup?.low && (!o.dense || !tmr);
-    if (!meals.length && !thaw.length && !(o.dense && !tmr && backup)) return '';
+    if (!meals.length && !thaw.length) return '';
     // dash-d16 (Ben 11/22): the board shows the short English title (title_en from Pantry); Chinese only in the tap-to-open panel.
     // Until Pantry fills title_en the description is shown instead.
     // 2d (dash-d19, Ben 11/22): today's meals get a report — ✓ ate as planned, ≠ ate something else (opens a small text box),
@@ -1424,23 +1334,11 @@ Object.assign(BLOCKS, {
       return `<span class="mbtns"><button class="mb ok" type="button" data-mrep="ate" data-meal="${esc(m.meal)}" title="Ate as planned"${disabled}>✓</button>${m.meal === 'Snack' ? `<button class="mb no" type="button" data-mrep="skip" data-meal="${esc(m.meal)}" title="Skipped"${disabled}>No</button>` : ''}<button class="mb alt" type="button" data-mrep="edit" data-meal="${esc(m.meal)}" title="Ate something else"${disabled}>≠</button></span>`;
     };
     const editing = (m) => !tmr && mealEdit === `${v.today}|${m.meal}`;
-    const row = (m) => {
-      const dish = m.title_en || m.description;
-      const badges = (m.quick && !m.reported ? '<span class="quick">Quick</span>' : '') +
-        (o.dense && m.out ? '<span class="quick out-badge">Out</span>' : '');
-      return `<div class="meal${m.out ? ' out' : ''}${m.reported ? ' done' : ''}"><div class="ml">${esc(m.meal)}</div>${editing(m) ? '' : `<div class="md"${m.title_en ? ' lang="en"' : ''}${o.dense ? ` title="${esc(dish)}"` : ''}>${esc(dish)}${m.prep_min && !m.reported ? `<span class="pm"> · ${m.prep_min} min</span>` : ''}</div>${o.dense && badges ? `<span class="meal-badges">${badges}</span>` : badges}`}${rpt(m)}</div>`;
-    };
+    const row = (m) => `<div class="meal${m.out ? ' out' : ''}${m.reported ? ' done' : ''}"><div class="ml">${esc(m.meal)}</div>${editing(m) ? '' : `<div class="md"${m.title_en ? ' lang="en"' : ''}>${esc(m.title_en || m.description)}${m.prep_min && !m.reported ? `<span class="pm"> · ${m.prep_min} min</span>` : ''}</div>${m.quick && !m.reported ? '<span class="quick">Quick</span>' : ''}`}${rpt(m)}</div>`;
     // Tonight's moves (red heading, one line): "Move tonight · 21:30 · Freezer → Fridge" + the items; Ben's phone rings at the same time.
-    const mv = thaw.length ? o.dense
-      ? `<div class="move-line" title="${thaw.map(thawLabel).join(' · ')}">Move tonight · ${thaw.map(thawLabel).join(' · ')}</div>`
-      : `<div class="thaw"><div class="mg">Move tonight</div><div class="mi">${thaw.map(thawLabel).join(' · ')}</div></div>` : '';
-    const low = backup ? `<div class="m backup">Backup low · tier1 ${p.backup.tier1}${p.backup.min ? ` of ${p.backup.min}` : ''}</div>` : '';
-    const label = tmr ? `Tomorrow · ${shortDay(v.tomorrow)}` : 'Today';
-    return `<section class="card fixed meals${tmr ? '' : ' today'}" data-day="${tmr ? 1 : 0}" style="${o.dense ? '' : 'padding:14px 20px 12px;'}cursor:pointer" title="Tap for details"><h2 style="font-size:17px;margin-bottom:4px">${o.dense ? label : tmr ? `Meals · ${shortDay(v.tomorrow)}` : 'Meals today'} <span class="n">${meals.length}</span></h2>${meals.map(row).join('') || (o.dense ? '' : '<div class="empty" style="padding:6px 0">Not planned yet</div>')}${mv}${low}</section>`;
-  },
-  shopping: (v) => {
-    const pantry = v.notices?.pantry;
-    return pantry?.shopping?.length ? `<section class="card shopping-card"><h2>Shopping</h2><div class="list">${shoppingPanel({ emptyFooter: true, pantry })}</div></section>` : '';
+    const mv = thaw.length ? `<div class="thaw"><div class="mg">Move tonight</div><div class="mi">${thaw.map(thawLabel).join(' · ')}</div></div>` : '';
+    const low = p.backup?.low ? `<div class="m backup">Backup low · tier1 ${p.backup.tier1}${p.backup.min ? ` of ${p.backup.min}` : ''}</div>` : '';
+    return `<section class="card fixed meals${tmr ? '' : ' today'}" data-day="${tmr ? 1 : 0}" style="padding:14px 20px 12px;cursor:pointer" title="Tap for details"><h2 style="font-size:17px;margin-bottom:4px">${tmr ? `Meals · ${shortDay(v.tomorrow)}` : 'Meals today'} <span class="n">${meals.length}</span></h2>${meals.map(row).join('') || '<div class="empty" style="padding:6px 0">Not planned yet</div>'}${mv}${low}</section>`;
   },
   // FYI: heads-ups that don't need a task, in three groups (Today / New / Coming Up)
   fyi: (v, o) => {
@@ -1452,30 +1350,12 @@ Object.assign(BLOCKS, {
       parts.push(`<div class="fy-g">${FYG[g]}</div>` + items.map((f) => `<div class="fy${fr(fKey(f))}" data-key="${fKey(f)}">${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join(''));
     }
     const rest = v.fyi.length - shown;
-    return `<section class="card${o.dense && o.max ? ' work-fyi' : ''}"><h2>FYI <span class="n">${v.fyi.length}</span></h2><div class="list">${parts.join('') || '<div class="empty">Nothing new</div>'}${rest > 0 ? `<div class="m" style="padding-top:8px">+${rest} more</div>` : ''}</div></section>`;
+    return `<section class="card${o.dense ? ' work-fyi' : ''}"><h2>FYI <span class="n">${v.fyi.length}</span></h2><div class="list">${parts.join('') || '<div class="empty">Nothing new</div>'}${rest > 0 ? `<div class="m" style="padding-top:8px">+${rest} more</div>` : ''}</div></section>`;
   },
 });
-const denseBlock = (block, opts = {}) => ({ block, dense: true, hideEmpty: true, ...opts });
-const denseTask = (template, opts = {}) => ({ ...template, ...opts, dense: true, hideEmpty: true });
-const comingUp = denseBlock('coming', { cls: 'coming-card' });
-function eveningLayout(comingInMiddle) {
-  return { cls: 'grid3a daily-grid evening-grid dense', items: [
-    denseTask(T.leftToday),
-    { cls: 'stack evening-middle', items: [denseBlock('weather', { day: 1 }), denseBlock('nextMeal', { day: 1 }),
-      denseBlock('tmrPlan'), ...(comingInMiddle ? [comingUp] : [])] },
-    { cls: 'stack evening-right', items: ['headsUp', 'groups', 'countdowns'].map(block => denseBlock(block))
-      .concat(comingInMiddle ? [] : [comingUp]) },
-  ] };
-}
-const horizontalLayouts = {
-  morning: { cls: 'grid3a daily-grid morning-grid dense',
-    style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.3fr)' : 'minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.2fr)'}`,
-    items: [
-      { cls: 'stack', items: ['weather', 'timeline', 'countdowns'].map(block => denseBlock(block)) },
-      { cls: 'stack', items: ['nextMeal', 'fyi', 'groups'].map(block => denseBlock(block)) },
-      { cls: 'stack task-stack', items: [denseTask(T.todayPlain), denseTask(T.followRows)] },
-    ] },
-  evening: eveningLayout(true),
+for (const k of ['desk', 'tall', 'narrow', 'tv']) LAYOUTS[k] ??= LAYOUTS.compact;
+LAYOUTS.compact = {
+  ...LAYOUTS.compact,
   work: { cls: 'grid4 work-grid dense', items: [
     { cls: 'stack', items: [{ block: 'colSched', dense: true }, 'nextMeal', 'caseGlance'] },
     { ...T.colToday, dense: true },
@@ -1483,9 +1363,6 @@ const horizontalLayouts = {
     { cls: 'stack', items: ['countdowns', { block: 'fyi', max: 6, hideEmpty: true, dense: true }, { block: 'coming', hideEmpty: true, dense: true }] },
   ] },
 };
-// Same columns across landscape screens. Track widths and the available list height
-// grow with the viewport, while the S2 type and target sizes stay fixed.
-Object.assign(LAYOUTS, { compact: horizontalLayouts, desk: horizontalLayouts, tv: horizontalLayouts, tall: LAYOUTS.narrow });
 
 function thawLabel(t) {
   const route = t.from && t.to ? ` · ${esc(t.from)} → ${esc(t.to)}` : '';
@@ -1530,7 +1407,6 @@ function detectLayout() {
   if (w >= 1700) return 'desk';
   return 'compact';
 }
-const denseLayout = (layout = detectLayout()) => ['compact', 'desk', 'tv'].includes(layout);
 
 const CASE_TABS = ['ange', 'hcc', 'iko', 'suchness'];
 const CASE_LABELS = new Map([['ange', 'Ange'], ['hcc', 'HCC'], ['iko', 'IKO'], ['suchness', 'Suchness']]);
@@ -1588,8 +1464,8 @@ const caseNote = (label, value) => value ? `${label} · ${value}` : '';
 function casesPage() {
   if (key && key !== casesSession) return '<div class="card case-muted" role="status">載入案件資料…</div>';
   if (!casesCache?.length) {
-    if (casesFailed) return '<button class="card page-message error case-retry" type="button" data-cases-retry>Cases unavailable · tap to retry</button>';
-    return `<div class="card case-muted" role="status">${casesCache ? '尚無案件資料' : '載入案件資料…'}</div>`;
+    const message = casesFailed ? '案件資料暫時無法讀取' : casesCache ? '尚無案件資料' : '載入案件資料…';
+    return `<div class="card case-muted" role="status">${message}</div>`;
   }
   const selected = casesCache.find(x => x.case_key === selectedCase) || casesCache[0];
   const tabs = `<div class="case-tabs" role="group" aria-label="案件選擇">${casesCache.map(x =>
@@ -1706,7 +1582,7 @@ $('main').addEventListener('pointerup', e => {
   if (next) chooseCase(next.case_key);
 });
 
-function detailPage(v, m, dense = denseLayout()) {
+function detailPage(v, m) {
   const tasks = page === 'tasks';
   const checks = page === 'checks';
   const cases = page === 'cases';
@@ -1722,27 +1598,14 @@ function detailPage(v, m, dense = denseLayout()) {
   } else if (checks) {
     columns = checksPage(v.health);
   } else if (tasks) {
-    const today = dense || m === 'evening' ? T.leftToday : { ...T.colToday, row: 'checkTmr' };
-    const items = [
-      { ...today, title: 'To-Do Today', style: null, opts: { showEstimate: true } },
-      T.colWaiting,
-      dense ? { ...T.colUndated, row: 'check' } : T.colUndated,
-    ].map(item => ({ cls: 'stack', items: [{ ...item, dense, hideEmpty: true }] }));
-    columns = build({ cls: `grid3 page-cols tasks-grid${dense ? ' dense' : ''}`, items }, v) ||
-      '<section class="card page-message" role="status">All clear</section>';
-  } else if (dense) {
-    columns = build({ cls: 'grid3 page-cols pantry-grid dense',
-      items: [denseBlock('meals', { day: 0 }), denseBlock('meals', { day: 1 }), denseBlock('shopping')]
-        .map(item => ({ cls: 'stack', items: [item] })) }, v) ||
-      `<section class="card page-message" role="status">${v.notices?.pantry ? 'Not planned yet' : 'Pantry feed unavailable'}</section>`;
+    const today = m === 'evening' ? T.leftToday : { ...T.colToday, title: 'To-Do Today', row: 'checkTmr' };
+    columns = build({ cls: 'grid3 page-cols', items: [{ ...today, opts: { showEstimate: true } }, T.colWaiting, T.colUndated] }, v);
   } else {
     const dayCard = (day, label) => {
-      const card = BLOCKS.meals(v, { day });
-      return card ? `<section class="pantry-day"><h2>${label}</h2>${card}${day === 0 ? moveLine(v.notices?.pantry) : ''}</section>` : '';
+      const card = BLOCKS.meals(v, { day }) || '<div class="card empty">Not planned yet</div>';
+      return `<section class="pantry-day"><h2>${label}</h2>${card}${day === 0 ? moveLine(v.notices?.pantry) : ''}</section>`;
     };
-    const cards = [dayCard(0, 'Today'), dayCard(1, 'Tomorrow'), BLOCKS.shopping(v)].filter(Boolean);
-    columns = cards.length ? `<div class="grid3 page-cols">${cards.join('')}</div>` :
-      `<section class="card page-message" role="status">${v.notices?.pantry ? 'Not planned yet' : 'Pantry feed unavailable'}</section>`;
+    columns = `<div class="grid3 page-cols">${dayCard(0, 'Today')}${dayCard(1, 'Tomorrow')}<section class="card"><h2>Shopping</h2><div class="list">${shoppingPanel({ emptyFooter: true })}</div></section></div>`;
   }
   return `<div class="detail-page${cases ? ' cases-page' : ''}"><div class="page-head"><button class="btn" type="button" data-page="board">← Board</button><h1>${codex ? 'Codex' : usage ? 'AI Usage' : cases ? 'Cases' : checks ? 'Checks' : tasks ? 'Tasks' : 'Meals &amp; Pantry'}</h1><span id="page-count"></span></div>${columns}</div>`;
 }
@@ -1938,9 +1801,6 @@ function render() {
   const lay = detectLayout();
   document.body.classList.toggle('night', m === 'evening');
   document.body.dataset.layout = lay;
-  const dense = denseLayout(lay);
-  if (dense) document.body.dataset.dense = '';
-  else delete document.body.dataset.dense;
   document.querySelectorAll('.tab[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
   document.querySelectorAll('#navbar [data-page]').forEach(b => {
     if (b.dataset.page === page) b.setAttribute('aria-current', 'page');
@@ -1962,21 +1822,8 @@ function render() {
     const detailScroll = main.querySelector(scrollable)?.scrollTop;
     $('stats').innerHTML = BLOCKS.stats(v);
     const markup = page === 'board' ? build(LAYOUTS[lay][m], v) ||
-      '<section class="card page-message" role="status">Nothing to show right now</section>' : detailPage(v, m, dense);
+      '<section class="card page-message" role="status">Nothing to show right now</section>' : detailPage(v, m);
     if (page !== 'cases' || paintedPage !== 'cases' || lastCasesMarkup !== markup) main.innerHTML = markup;
-    // Use the middle track only if its remaining space shows the date and a full
-    // Coming Up row. Longer lists can scroll within the card.
-    if (page === 'board' && dense && m === 'evening') {
-      const coming = main.querySelector('.evening-middle .coming-card');
-      const firstRow = coming?.querySelector('.prow');
-      if (firstRow?.offsetHeight) {
-        const listBottom = coming.querySelector('.list').getBoundingClientRect().bottom;
-        const stackBottom = coming.parentElement.getBoundingClientRect().bottom;
-        if (firstRow.getBoundingClientRect().bottom > Math.min(listBottom, stackBottom) + 1) {
-          main.innerHTML = build(eveningLayout(false), v);
-        }
-      }
-    }
     lastCasesMarkup = page === 'cases' ? markup : null;
     if (paintedPage !== page) main.scrollTop = 0;
     else if (detailScroll) {
@@ -2002,7 +1849,6 @@ let resizeT;
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(render, 200); });
 function tick() {
   const c = chi();
-  const dense = denseLayout();
   $('clock').textContent = `${String(c.h).padStart(2,'0')}:${String(c.m).padStart(2,'0')}`;
   const tp = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', hour12: false, hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   { // Header date = the board day; after midnight say so and count down to the switch (dash-d22)
@@ -2029,12 +1875,12 @@ function tick() {
   if (data) { // Shopping chip (dash-d14): open pantry.shopping_list items; hidden when none / no pantry data
     const sh = data.notices?.pantry?.shopping || [];
     $('shchip').style.display = sh.length ? '' : 'none';
-    $('shchip').innerHTML = sh.length ? `${shortCopy('Shopping', 'Shop', dense)} <b>${sh.length}</b>` : '';
+    $('shchip').innerHTML = sh.length ? `${shortCopy('Shopping', 'Shop', detectLayout() === 'compact')} <b>${sh.length}</b>` : '';
     $('shchip').style.color = sh.some((x) => x.urgent) ? 'var(--warn)' : '';
   }
   if (data) {
     const q = data.questions?.total;
-    $('qchip').innerHTML = q == null ? 'Questions unknown' : q ? `${shortCopy('Questions', 'Qs', dense)} <b>${q}</b>` : 'No questions';
+    $('qchip').innerHTML = q == null ? 'Questions unknown' : q ? `${shortCopy('Questions', 'Qs', detectLayout() === 'compact')} <b>${q}</b>` : 'No questions';
     $('qchip').style.color = q ? '' : 'var(--sub)';
   }
   if (data) {
@@ -2512,7 +2358,7 @@ async function refreshCodex() {
   const queued = codexCache?.queue?.length;
   const suffix = n?.level === 'bad' && n.stale_min != null ? ` ${n.stale_min}m` : queued ? ` · ${queued} queued` : '';
   chip.title = `Codex · ${label}${suffix}`;
-  chip.textContent = queued && n?.level !== 'bad' && (denseLayout() || detectLayout() === 'narrow') ? `Codex · ${label} · Q${queued}` : chip.title;
+  chip.textContent = queued && n?.level !== 'bad' && ['compact', 'narrow'].includes(detectLayout()) ? `Codex · ${label} · Q${queued}` : chip.title;
   $('nav-codex').textContent = label + suffix;
   chip.classList.toggle('lv-bad', n?.level === 'bad');
   if (page === 'codex' && !screenOff) render();
@@ -2653,8 +2499,8 @@ document.addEventListener('submit', (e) => {
   const t = f.querySelector('input').value.trim(); if (!t) return; reportMeal(f.dataset.meal, true, t);
 });
 // Shopping list (dash-d14): read-only, grouped by store, urgent first. Routes / lanes come later (Pantry × NW2 step 3).
-function shoppingPanel({ emptyFooter = false, pantry = data.notices?.pantry } = {}) {
-  const sh = pantry?.shopping || [];
+function shoppingPanel({ emptyFooter = false } = {}) {
+  const pantry = data.notices?.pantry, sh = pantry?.shopping || [];
   const empty = '<div class="empty">Nothing on the list</div>';
   if (!sh.length && !emptyFooter) return empty;
   const by = new Map(); sh.forEach((x) => { if (!by.has(x.store)) by.set(x.store, []); by.get(x.store).push(x); });
@@ -2837,7 +2683,6 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.closest('#navbar')) closeDrawer(!b.dataset.panel);
   if (b.dataset.page) { setPage(b.dataset.page); return; }
-  if ('casesRetry' in b.dataset) { refreshCases(); return; }
   if (b.dataset.case) { if (Date.now() - caseSwipeAt > 350) chooseCase(b.dataset.case, true); return; }
   if (b.dataset.panel) { openHealth(b.dataset.panel); return; }
   if (b.dataset.mode) { mode = b.dataset.mode; store.set('nw2.mode', mode); render(); return; }
