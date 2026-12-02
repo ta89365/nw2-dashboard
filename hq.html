@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HQ 入口</title>
+<title>NW2 Launchpad</title>
 <!-- hq-go 清單頁 v3（Board 2026-11-10：清單要看板密碼；v2 HQ 2026-11-10）。Edge Function 只給 JSON，這頁放 GitHub Pages，讀 hq-go?format=json。
      每張卡的連結是固定網址 hq-go?role=<角色>，換代後不用改；想固定就把卡片名稱拖到書籤列。
      v2：按專案分組（HQ／NW2／Pantry）、卡片、版本徽章、生成中標記、手機一欄、可直接複製固定連結。
      v4（NW2-Build V34 2026-11-29，Ben：「幫 Audit 做一個固定入口在網頁上」）：加 Audit、Body 兩組。
      v5（0168）：Audit 下方新增 Output 討論與週用量。
-     v6（0284）：依現任連結顯示入口狀態及複製失敗回饋。 -->
+     v6（0284）：依現任連結顯示入口狀態及複製失敗回饋。
+     v7（0287）：新增功能入口，Output 討論按案件、區顯示對話版次與換代提醒。 -->
 <style>
   :root {
     color-scheme: light dark;
@@ -49,17 +50,35 @@
   .copy.ok { color:var(--pantry); border-color:var(--pantry); }
   .copy-manual input { display:block; width:100%; margin-top:4px; padding:6px; font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:6px; }
   .empty, .err { color:var(--muted); font-size:14px; padding:14px; }
+  .access-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; }
+  .access-card { min-height:108px; width:100%; height:100%; align-items:flex-start; text-align:start; font:inherit; text-decoration:none;
+                 color:var(--fg); border-color:var(--link); cursor:pointer; }
+  .access-card.is-pending { color:var(--muted); border-color:var(--line); background:var(--bg); }
+  .access-card:hover { box-shadow:0 2px 8px #0002; }
+  .access-card:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+  .access-card .name { overflow-wrap:anywhere; line-height:1.25; }
+  .access-card .badge { margin-top:auto; color:var(--card); background:var(--link); }
+  .access-card.is-pending .badge { color:var(--muted); background:var(--line); }
+  #access-feedback:not(:empty) { margin:10px 0 0; }
+  @media (max-width:740px) { .access-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   #output h2 { text-transform:none; flex-wrap:wrap; }
   #output h2 .dot { flex:none; }
   #output-updated { margin-inline-start:auto; font-size:12px; font-weight:500; letter-spacing:0; }
   #output .output-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
   #output #output-threads { display:grid; gap:12px; }
+  #output .output-case { display:grid; gap:12px; border:1px solid var(--line); border-radius:14px; padding:12px; }
+  #output .output-case h3, #output .output-case h4 { margin:0; overflow-wrap:anywhere; }
+  #output .output-case h3 { font-size:16px; }
+  #output .output-case h4 { font-size:13px; color:var(--muted); margin-bottom:6px; }
+  #output .output-closed .output-case + .output-case { margin-top:12px; }
   #output .card .name, #output .role { overflow-wrap:anywhere; }
   #output .output-title { flex-wrap:nowrap; align-items:baseline; }
   #output .output-title .ver { flex:none; }
   #output .output-value { display:flex; align-items:center; gap:8px; font-size:28px; font-weight:700; }
   #output .output-value.stale, #output .output-value.missing { color:var(--muted); }
   #output .badge { background:var(--line); color:var(--fg); }
+  #output .output-chat { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+  #output .badge.rotation { color:var(--spawn); background:var(--spawn-bg); }
   #output .output-actions, #output .output-form { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   #output .output-button, #output .output-form input { min-height:44px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:inherit; font-size:14px; background:var(--card); }
   #output .output-button { color:var(--link); border-color:var(--link); font-weight:700; cursor:pointer; }
@@ -76,10 +95,15 @@
 </head>
 <body>
 <header>
-  <h1>對話入口</h1>
+  <h1>NW2 Launchpad</h1>
   <div class="hint" id="updated">讀取中…</div>
 </header>
 <main>
+  <section aria-labelledby="access-heading">
+    <h2 id="access-heading">入口</h2>
+    <div id="access-cards" class="access-grid"></div>
+    <p id="access-feedback" class="hint" role="status"></p>
+  </section>
   <div id="main"><div class="empty">讀取中…</div></div>
   <section id="output">
     <h2><span class="dot" style="background:var(--audit)"></span>Output 討論 <span id="output-updated"></span></h2>
@@ -94,6 +118,16 @@
 </footer>
 <script>
 const API = "https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/hq-go?format=json";
+const roleURL = (role) => new URL(`?role=${encodeURIComponent(role)}`, API).href;
+const ACCESS_ENTRIES = [
+  { name: "看板", url: "board.html", description: "查看待辦、提醒與今日動態。", check: "page" },
+  { name: "案件總覽", url: "cases.html", description: "查看各審計案件的進度。", check: "page" },
+  { name: "財務總覽", url: "finance.html", description: "查看財務摘要與分析。", check: "page" },
+  { name: "NW2-Ask", url: roleURL("NW2-Ask"), description: "開啟每日確認與規劃對話。", check: "role" },
+  { name: "NW2-Finance 上傳", url: roleURL("NW2-Finance"), description: "上傳要整理的財務資料。", check: "role" },
+  { name: "NW2-Lookup", url: roleURL("NW2-Lookup"), description: "查找訊息、會議與錄音。", check: "role" },
+  { name: "系統健康", url: "health.html", description: "查看服務與排程的健康狀態。", check: "page" },
+];
 const OUTPUT_API = new URL("audit-threads", API);
 const OUTPUT_CLOSED = "nw2.output.closedOpen";
 const HOUSTON_TIME = new Intl.DateTimeFormat("en-US", {
@@ -118,7 +152,7 @@ const DESC = {
 // 沒有或 401 → 顯示輸入框（存回同一個 nw2.key，看板也能用）。卡片連結 hq-go?role= 不用密碼。
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
 let key = store.get("nw2.key");
-function askKey(msg, mount = document.getElementById("main")) {
+function askKey(msg, mount = document.getElementById("main"), focus = true) {
   if (mount.id === "main") {
     document.getElementById("updated").textContent = "";
     document.getElementById("output-key").replaceChildren();
@@ -131,7 +165,7 @@ function askKey(msg, mount = document.getElementById("main")) {
     e.preventDefault(); key = document.getElementById("keyIn").value.trim();
     if (!key) return; store.set("nw2.key", key); load();
   });
-  document.getElementById("keyIn").focus();
+  if (focus) document.getElementById("keyIn").focus({ preventScroll: true });
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (s) => (s || "").replace("T", " ").slice(5, 16).replace("-", "/") || "—";
@@ -182,11 +216,62 @@ async function copyRoleLink(button) {
 const outputEdits = new Map();
 let outputRequest = 0;
 
-function outputElement(tag, text = "", className = "") {
+function makeElement(tag, text = "", className = "") {
   const node = document.createElement(tag);
   node.textContent = text;
   node.className = className;
   return node;
+}
+
+const accessRoot = document.getElementById("access-cards");
+const accessFeedback = document.getElementById("access-feedback");
+const accessSlots = ACCESS_ENTRIES.map(() => makeElement("div"));
+accessRoot.replaceChildren(...accessSlots);
+
+function showAccess(entry, slot, status, reason = "") {
+  const available = status === "可用";
+  const card = makeElement(available ? "a" : "button", "", `card access-card${available ? "" : " is-pending"}`);
+  card.append(makeElement("span", entry.name, "name"), makeElement("span", entry.description, "role"),
+    makeElement("span", status, "badge"));
+  if (available) card.href = entry.url;
+  else {
+    card.type = "button";
+    card.addEventListener("click", () => {
+      accessFeedback.dataset.entry = entry.url;
+      accessFeedback.textContent = `${entry.name} · ${reason}`;
+    });
+  }
+  const focused = slot.contains(document.activeElement);
+  slot.replaceChildren(card);
+  if (focused) card.focus({ preventScroll: true });
+  if (accessFeedback.dataset.entry === entry.url) {
+    accessFeedback.textContent = `${entry.name} · ${available ? "現已可用。" : reason}`;
+  }
+}
+
+async function checkPageAccess(entry, slot) {
+  showAccess(entry, slot, "檢查中", "正在檢查頁面是否上線。");
+  const options = { mode: "same-origin", cache: "no-store", signal: globalThis.AbortSignal?.timeout?.(5_000) };
+  try {
+    let res = await fetch(entry.url, { ...options, method: "HEAD" });
+    if (res.status === 405 || res.status === 501) {
+      res = await fetch(entry.url, { ...options, method: "GET" });
+      void res.body?.cancel().catch(() => {});
+    }
+    if (res.ok) showAccess(entry, slot, "可用");
+    else if (res.status === 404 || res.status === 410) showAccess(entry, slot, "建置中", "頁面尚未上線。");
+    else showAccess(entry, slot, "建置中", "目前無法確認頁面狀態，請稍後重新整理。");
+  } catch {
+    showAccess(entry, slot, "建置中", "目前無法確認頁面狀態，請稍後重新整理。");
+  }
+}
+
+function showRoleAccess(currentByRole, reason, status = "建置中") {
+  ACCESS_ENTRIES.forEach((entry, i) => {
+    if (entry.check !== "role") return;
+    const role = new URL(entry.url).searchParams.get("role");
+    showAccess(entry, accessSlots[i], currentByRole?.has(role) ? "可用" : status, reason);
+  });
 }
 
 function houstonTime(value) {
@@ -202,34 +287,38 @@ function outputNotice(text, className = "empty") {
 }
 
 function outputQuota(label, quota) {
-  const card = outputElement("div", "", "card");
+  const card = makeElement("div", "", "card");
   const used = quota?.used_pct;
-  const value = outputElement("div", used == null ? "無讀數" : `${used}%`, "output-value");
+  const value = makeElement("div", used == null ? "無讀數" : `${used}%`, "output-value");
   if (used == null) value.classList.add("missing");
   if (quota?.stale) {
     value.classList.add("stale");
-    value.append(outputElement("span", "過期", "badge"));
+    value.append(makeElement("span", "過期", "badge"));
   }
   const resets = houstonTime(quota?.resets_at);
-  card.append(outputElement("div", label, "name"), value);
-  if (resets) card.append(outputElement("div", `resets ${resets}`, "role"));
+  card.append(makeElement("div", label, "name"), value);
+  if (resets) card.append(makeElement("div", `resets ${resets}`, "role"));
   return card;
 }
 
 const validGptLink = (url) => typeof url === "string" && /^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(url);
 
 function outputCard(t, headers) {
-  const card = outputElement("article", "", "card");
-  const name = outputElement("div", "", "name output-title");
-  name.append(outputElement("span", t.title), outputElement("span", t.current_version ?? "—", "ver"));
-  const actions = outputElement("div", "", "output-actions");
+  const card = makeElement("article", "", "card");
+  const name = makeElement("div", "", "name output-title");
+  name.append(makeElement("span", t.title), makeElement("span", t.current_version ?? "—", "ver"));
+  const chat = makeElement("div", "", "role output-chat");
+  chat.append(makeElement("span", t.chat_version == null ? "尚無對話版次" : `對話 V${t.chat_version}`, "badge"));
+  if (t.chat_name) chat.append(makeElement("span", t.chat_name));
+  if (t.rotation_due) chat.append(makeElement("span", "該換代", "badge rotation"), makeElement("span", t.rotation_due));
+  const actions = makeElement("div", "", "output-actions");
   const edit = outputEdits.get(t.code) ?? { feedback: "", saving: false };
   outputEdits.set(t.code, edit);
-  const feedback = outputElement("div", edit.feedback, "role output-feedback");
+  const feedback = makeElement("div", edit.feedback, "role output-feedback");
   feedback.setAttribute("role", "status");
   const show = (text) => { edit.feedback = text; edit.render(); };
   const action = (label, enabled, run) => {
-    const button = outputElement("button", label, "output-button");
+    const button = makeElement("button", label, "output-button");
     button.type = "button";
     button.disabled = !enabled;
     button.addEventListener("click", run);
@@ -245,14 +334,14 @@ function outputCard(t, headers) {
   action(`複製「接續 ${t.code}」`, t.notebook_seeded, () => copy(`接續 ${t.code}`));
   action("複製 Codex 啟動句", Boolean(t.codex_starter), () => copy(t.codex_starter));
 
-  const form = outputElement("form", "", "output-form");
-  const input = outputElement("input");
+  const form = makeElement("form", "", "output-form");
+  const input = makeElement("input");
   input.type = "url";
   input.value = edit.draft ?? t.gpt_url ?? "";
   input.placeholder = "貼上 GPT 網址";
   input.setAttribute("aria-label", "GPT 網址");
   input.addEventListener("input", () => { edit.draft = input.value; });
-  const save = outputElement("button", "儲存", "output-button");
+  const save = makeElement("button", "儲存", "output-button");
   save.type = "submit";
   form.noValidate = true;
   edit.render = () => {
@@ -293,8 +382,32 @@ function outputCard(t, headers) {
     }
   });
   form.append(input, save);
-  card.append(name, outputElement("div", `${t.status} · ${t.version_by ?? "—"}`, "role"), actions, form, feedback);
+  card.append(name, makeElement("div", `${t.status} · ${t.version_by ?? "—"}`, "role"), chat, actions, form, feedback);
   return card;
+}
+
+function outputGroups(threads, headers) {
+  const cases = new Map();
+  for (const thread of threads) {
+    const caseId = thread.case_id?.trim() || "";
+    const area = thread.area?.trim() || "";
+    if (!cases.has(caseId)) cases.set(caseId, new Map());
+    const areas = cases.get(caseId);
+    if (!areas.has(area)) areas.set(area, []);
+    areas.get(area).push(thread);
+  }
+  return Array.from(cases, ([caseId, areas]) => {
+    const group = makeElement("div", "", "output-case");
+    group.append(makeElement("h3", caseId || "未分案件"));
+    for (const [area, members] of areas) {
+      const section = makeElement("div");
+      const grid = makeElement("div", "", "output-grid");
+      for (const thread of members) grid.append(outputCard(thread, headers));
+      section.append(makeElement("h4", area || "未分區"), grid);
+      group.append(section);
+    }
+    return group;
+  });
 }
 
 async function loadOutputThreads(refresh = false) {
@@ -328,21 +441,19 @@ async function loadOutputThreads(refresh = false) {
     const { threads, quota, generated_at } = await res.json();
     if (request !== outputRequest) return;
 
-    const meters = outputElement("div", "", "output-grid");
+    const meters = makeElement("div", "", "output-grid");
     meters.append(outputQuota("Claude Max 週用量", quota?.claude_max_week), outputQuota("Codex 週用量", quota?.codex_week));
-    const active = outputElement("div", "", "output-grid");
-    const closed = outputElement("div", "", "output-grid");
-    for (const t of threads) (t.status === "Closed" ? closed : active).append(outputCard(t, headers));
-    const content = [meters];
-    if (!threads.length) content.push(outputElement("div", "目前沒有討論線", "empty"));
-    if (active.childElementCount) content.push(active);
-    if (closed.childElementCount) {
-      const details = outputElement("details", "", "output-closed");
+    const active = threads.filter((t) => t.status !== "Closed");
+    const closed = threads.filter((t) => t.status === "Closed");
+    const content = [meters, ...outputGroups(active, headers)];
+    if (!threads.length) content.push(makeElement("div", "目前沒有討論線", "empty"));
+    if (closed.length) {
+      const details = makeElement("details", "", "output-closed");
       details.open = store.get(OUTPUT_CLOSED) === "1";
       details.addEventListener("toggle", () => {
         if (details.isConnected) store.set(OUTPUT_CLOSED, details.open ? "1" : "0");
       });
-      details.append(outputElement("summary", `Closed · ${closed.childElementCount} 條`), closed);
+      details.append(makeElement("summary", `Closed · ${closed.length} 條`), ...outputGroups(closed, headers));
       content.push(details);
     }
     const generated = houstonTime(generated_at);
@@ -359,7 +470,12 @@ void loadOutputThreads();
 const afterOutput = document.getElementById("hq-after-output");
 afterOutput.replaceChildren();
 const dash = key;
-if (!dash) { askKey("請輸入看板密碼（和 Surface 看板同一組；這台瀏覽器開過看板就不用再輸入）"); return; }
+if (!dash) {
+  showRoleAccess(null, "請先在本頁輸入看板密碼，以確認現任連結。");
+  askKey("請輸入看板密碼（和 Surface 看板同一組；這台瀏覽器開過看板就不用再輸入）", undefined, false);
+  return;
+}
+showRoleAccess(null, "正在確認現任連結。", "檢查中");
 document.getElementById("main").innerHTML = '<div class="empty">讀取中…</div>';
 fetch(API, {
   cache: "no-store", headers: { "x-nw2-dash": dash }, signal: globalThis.AbortSignal?.timeout?.(30_000),
@@ -375,12 +491,13 @@ fetch(API, {
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.role.localeCompare(b.role) || (a.version ?? 0) - (b.version ?? 0);
   });
   const main = document.getElementById("main");
+  const currentByRole = new Map(rows.filter((r) => r.status === "Current" && r.has_url === true).map((r) => [r.role, r]));
+  showRoleAccess(currentByRole, "現任連結尚未登記。");
   if (!rows.length) {
     main.innerHTML = '<div class="empty">目前沒有登記的對話</div>';
     document.getElementById("updated").textContent = "";
     return;
   }
-  const currentByRole = new Map(rows.filter((r) => r.status === "Current" && r.has_url === true).map((r) => [r.role, r]));
   const used = new Set(); let html = "", after = "";
   for (const g of GROUPS) {
     const mine = rows.filter((r) => !used.has(r) && g.test(r));
@@ -400,11 +517,19 @@ fetch(API, {
   });
 }).catch((err) => {
   if (dash !== key) return;
-  if (err && err.auth) { askKey("密碼不對或已更換，請重新輸入看板密碼"); return; }
+  if (err && err.auth) {
+    showRoleAccess(null, "請重新輸入看板密碼，以確認現任連結。");
+    askKey("密碼不對或已更換，請重新輸入看板密碼");
+    return;
+  }
+  showRoleAccess(null, "目前無法確認現任連結，請稍後重新整理。");
   document.getElementById("main").innerHTML = '<div class="err">讀不到清單，請稍後重新整理。</div>';
   document.getElementById("updated").textContent = "";
 });
 }
+ACCESS_ENTRIES.forEach((entry, i) => {
+  if (entry.check === "page") void checkPageAccess(entry, accessSlots[i]);
+});
 load();
 </script>
 </body>
