@@ -5,12 +5,13 @@
 <!-- dash-d33 · Cases (0193) + AI Usage (0200) -->
 <!-- dash-d34 · Meal log usage source (0218): thaw reminders per item, reported_by, urgent flag -->
 <!-- dash-d35-2026-12-02 · Card layout for Work, Codex and Checks (0250) -->
+<!-- dash-d35.1-2026-12-02 · Hotfix: 00:00–03:00 day note no longer wraps over the clock (Ben 12/2 00:2x) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d35-2026-12-02">
+<meta name="nw2-board" content="dash-d35.1-2026-12-02">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -442,7 +443,7 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .hC .hchip{height:44px;padding:0 10px;white-space:nowrap}
 .hC .hchip[hidden]{display:none}
 .hC .hchip:focus-visible{outline-offset:-3px}
-.hC .daynote{height:auto;margin-left:0;padding-block:3px;white-space:normal}
+.hC .daynote{height:auto;margin-left:0;padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px} /* dash-d35.1: must stay on the date line, never wrap over the clock */
 .hC .tools{display:flex;gap:6px;grid-column:2;grid-row:1}
 .hC .tools .tab{height:44px;width:44px}
 .hC .tools .tab.ic svg,.hC .tools .tab.mic svg{width:18px;height:18px}
@@ -1833,7 +1834,7 @@ function tick() {
     const late = c.h < dayStart();
     const dn = $('dayNote');
     if (late) { const left = dayStart() * 60 - (c.h * 60 + c.m); const nd = new Date(d.getTime() + 864e5);
-      dn.textContent = `Still ${WD[d.getUTCDay()]} ${d.getUTCMonth() + 1}/${d.getUTCDate()} · ${WD[nd.getUTCDay()]} ${nd.getUTCMonth() + 1}/${nd.getUTCDate()} at ${String(dayStart()).padStart(2, '0')}:00 (${left >= 60 ? `${Math.floor(left / 60)}h ` : ''}${left % 60}m)`;
+      dn.textContent = `Till ${String(dayStart()).padStart(2, '0')}:00 · ${left >= 60 ? `${Math.floor(left / 60)}h ` : ''}${left % 60}m`; // dash-d35.1: short form beside the date (which already shows the board day); full sentence in title
       dn.title = `Still showing ${WDL[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${d.getUTCDate()} · switches to ${WDL[nd.getUTCDay()]} ${MON[nd.getUTCMonth()]} ${nd.getUTCDate()} at ${String(dayStart()).padStart(2, '0')}:00`; dn.style.display = ''; }
     else dn.style.display = 'none';
     document.querySelectorAll('.util-l .tz, .util-l .sep').forEach((el) => { el.style.display = late ? 'none' : ''; }); // make room for the note
