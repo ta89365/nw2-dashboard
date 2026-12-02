@@ -6,12 +6,14 @@
 <!-- dash-d34 · Meal log usage source (0218): thaw reminders per item, reported_by, urgent flag -->
 <!-- dash-d35-2026-12-02 · Card layout for Work, Codex and Checks (0250) -->
 <!-- dash-d35.1-2026-12-02 · Hotfix: 00:00–03:00 day note no longer wraps over the clock (Ben 12/2 00:2x) -->
+<!-- dash-d36-2026-12-02 · Touch, writes and readback (0268) -->
+<!-- dash-d37-2026-12-02 · Dense Morning, Evening, Tasks and Pantry cards (0271) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d35.1-2026-12-02">
+<meta name="nw2-board" content="dash-d37-2026-12-02">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -129,7 +131,11 @@ body.night .who{background:#24364F;color:#C3D4FF}
 .sysfix .hrow .hnote{color:var(--sub)!important;font-weight:400!important}
 .daynote{background:var(--amberbg);color:var(--warn);font-weight:600;white-space:nowrap;margin-left:4px;cursor:default;font-size:13px}
 .swchip{background:var(--amberbg)!important;color:var(--warn)!important;font-weight:600;white-space:nowrap}
-#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:12px;font-size:16px;display:none}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:8;max-width:calc(100vw - 32px);pointer-events:none}
+#toastMessage,.undoNotice{background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:12px;font-size:16px}
+#toast:has(.undoNotice) #toastMessage:not([hidden]){margin-bottom:4px}
+#undoStack{display:grid;gap:4px;max-height:40vh;overflow:auto;overscroll-behavior:contain}
+.undoNotice{display:flex;align-items:center;justify-content:space-between;pointer-events:auto}
 /* ── Reminders (dash-d3 notices) + weather ── */
 .qchip b{font-family:'Space Grotesk',sans-serif}
 /* Surface battery (dash-d8, Ben 2026-11-06): quiet while plugged in, amber / red when running on battery */
@@ -288,7 +294,7 @@ body,.card,.col,.wx2,.tab,.hchip,.k{transition:background-color .4s ease,color .
 .skel div{background:var(--card);border-radius:20px;animation:shimmer 1.4s ease-in-out infinite}
 @keyframes shimmer{0%,100%{opacity:.45}50%{opacity:.8}}
 body.nocursor,body.nocursor *{cursor:none!important}
-#toast button{margin-left:14px;background:none;border:none;color:#8FB0FF;font:inherit;font-weight:700;cursor:pointer;padding:0;height:auto}
+#toast button{margin-left:14px;background:none;border:none;color:#8FB0FF;font:inherit;font-weight:700;cursor:pointer;padding:0;min-height:44px;min-width:44px}
 body.night #toast button{color:#2457D6}
 /* ── Swipe + long-press (batch 2) ── */
 [data-key^="t:"]{touch-action:pan-y}
@@ -435,6 +441,8 @@ body.resting #app *{animation-play-state:paused!important}
 header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--clock-space:272px}
 .hC .util{display:grid;grid-template-columns:var(--clock-space) minmax(0,1fr)}
 .hC .util-l{display:flex;align-items:baseline;align-content:flex-start;flex-wrap:wrap;gap:4px 8px;color:var(--sub);font-weight:500;white-space:nowrap}
+.hC .util-l:has(.daynote:not([style*="none"])){flex-wrap:nowrap}
+.hC .util-l .date{flex:none}
 .hC .util-l .date{font-size:16px}.hC .util-l .tz{margin:0;font-size:15px}.hC .util-l .tz b{font-size:15px}.hC .util-l .sep{opacity:.5}
 .hC .util-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
 .hC .chips{display:grid;grid-template-rows:48px 44px;gap:0;min-width:0}
@@ -443,7 +451,7 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .hC .hchip{height:44px;padding:0 10px;white-space:nowrap}
 .hC .hchip[hidden]{display:none}
 .hC .hchip:focus-visible{outline-offset:-3px}
-.hC .daynote{height:auto;margin-left:0;padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px} /* dash-d35.1: must stay on the date line, never wrap over the clock */
+.hC .daynote{height:auto;margin-left:0;padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:200px} /* dash-d35.1: must stay on the date line, never wrap over the clock */
 .hC .tools{display:flex;gap:6px;grid-column:2;grid-row:1}
 .hC .tools .tab{height:44px;width:44px}
 .hC .tools .tab.ic svg,.hC .tools .tab.mic svg{width:18px;height:18px}
@@ -570,38 +578,41 @@ body:is([data-layout="narrow"],[data-layout="tall"]) #nav-drawer{width:min(86vw,
 .work-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .work-grid .cds{display:grid}
 .work-grid .row .t{font-size:17px}
-body[data-layout="compact"] #app{gap:var(--gap)}
+body[data-dense] #app{gap:var(--gap)}
+body[data-layout="desk"] #app{padding-inline:40px}
 .work-grid.dense{grid-template-columns:minmax(0,1.15fr) minmax(0,1.65fr) minmax(0,1.15fr) minmax(0,1fr);gap:var(--gap)}
 .work-grid.dense .stack{gap:10px;min-width:0;overflow:auto;scrollbar-width:thin}
 .work-grid.dense .col,.work-grid.dense .card:not(.next-meal){padding:10px 12px}
 .work-grid.dense .col{gap:6px}
 .work-grid.dense .col .list{gap:5px}
-.work-grid.dense :is(.row,.k){background:var(--card);border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:4px;gap:6px;align-items:center}
+.dense :is(.row,.k){background:var(--card);border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:4px;gap:6px;align-items:center}
 .work-grid.dense .col:not(.today) .row{background:var(--bg)}
-.work-grid.dense .row .who{display:none}
-.work-grid.dense .row>.btn{min-width:52px;padding-inline:6px}
+.dense .row .who{display:none}
+.dense .row>.btn{min-width:52px;padding-inline:6px}
 .work-grid.dense .k .t + div{margin-top:2px}
 .k-meta{margin-top:6px}
 .k .t{font-size:15.5px}
-.work-grid.dense :is(.k,.row,.tl,.fy,.prow,.un) .t{font-size:15px;line-height:1.25}
-.work-grid.dense :is(.m,.badge,.hint,.cdl,.cdd,.wkstrip,.fy-g){font-size:12.5px}
+.dense :is(.k,.row,.tl,.fy,.prow,.un) .t{font-size:15px;line-height:1.25}
+.dense :is(.m,.badge,.hint,.cdl,.cdd,.wkstrip,.fy-g){font-size:12.5px}
 .work-grid.dense .tag{padding:1px 5px}
-.work-grid.dense .hint{padding:4px 6px;gap:4px}
-.work-grid.dense .hint svg{width:13px}
-.work-grid.dense .tl{padding:4px 6px;gap:6px;border-radius:10px}
-.work-grid.dense .auto>.list{min-height:0}
+.dense .hint{padding:4px 6px;gap:4px}
+.dense .hint svg{width:13px}
+.dense .tl{padding:4px 6px;gap:6px;border-radius:10px}
+.dense .auto>.list{min-height:0}
 .work-grid.dense .stack>.col.auto{flex:0 0 auto}
 .work-grid.dense .stack>.col.auto .list{max-height:300px}
+.dense .fy{padding-block:4px}
+.dense .fy-g{padding:4px 0 2px}
 .work-grid.dense .fy{padding-block:5px}
-.work-grid.dense .fy-g{padding-top:4px}
+.work-grid.dense .fy-g{padding-bottom:6px}
 .work-grid.dense .stack>.work-fyi{flex:0 0 auto}
 .work-grid.dense .work-fyi .list{max-height:280px}
 .countdown-card{padding:16px 20px}
-.work-grid.dense .cdt{height:76px}
-.work-grid.dense .cdt .in{padding:6px}
-.work-grid.dense .cdt .cdtitle{font-size:12.5px}
-.work-grid.dense .cdt .cdn{font-size:24px}
-.work-grid.dense .cdt.now .cdn{font-size:19px}
+.dense .cdt{height:76px}
+.dense .cdt .in{padding:6px}
+.dense .cdt .cdtitle{font-size:12.5px}
+.dense .cdt .cdn{font-size:24px}
+.dense .cdt.now .cdn{font-size:19px}
 .case-glance{gap:0}
 .case-glance h2{margin-bottom:4px;font-size:18px}
 .case-glance button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:4px 0;border:0;border-top:1px solid var(--line);
@@ -733,6 +744,79 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns{grid-template
 body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-height:350px}
 .page-cols{flex:1;grid-template-rows:minmax(0,1fr)}
 .page-cols .col.today .row{background:var(--card);color:var(--ink);border-radius:12px;padding:11px 13px}
+.daily-grid{gap:var(--gap)}
+.evening-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr)}
+.daily-grid .stack,body[data-dense] .daily-grid .stack:has(>.groups-card){gap:5px;min-width:0;overflow:auto;scrollbar-width:thin}
+.daily-grid .stack>.card,body[data-dense] .daily-grid .stack:has(>.groups-card)>.card:not(.fixed,.groups-card){flex:0 0 auto;min-height:0}
+.daily-grid .stack>.groups-card{min-height:48px}
+.daily-grid .stack>.next-meal{min-height:44px}
+.daily-grid .stack>.tomorrow-plan{flex:1 1 auto;min-height:min-content;max-height:max-content}
+.daily-grid .tomorrow-plan>.list{flex:0 0 auto;overflow:visible}
+.daily-grid .evening-middle>.coming-card{flex:0 1 auto}
+.daily-grid .card,.dense .wx2,.page-cols.dense :is(.col,.card){padding:10px 14px}
+.daily-grid .card h2{margin-bottom:4px;font-size:18px}
+.daily-grid .prow,.daily-grid .un{padding-block:4px}
+.daily-grid :is(.tl-time,.groups-row){font-size:15px}
+.daily-grid :is(.tl-time .e,.groups-slot,.groups-more,.move-line){font-size:12.5px}
+.daily-grid .countdown-card .cds{gap:5px}
+.daily-grid .cdt .in{padding-block:4px}
+.daily-grid .cdt :is(.cdl,.cdtitle){line-height:1.15}
+body.night .daily-grid .wkstrip .z{opacity:1;background:var(--bg)}
+body.night .daily-grid .wkstrip .z b{color:var(--sub)}
+.daily-grid .list:empty{display:none}
+.daily-grid .task-stack>.card:first-child{flex:1 1 0;min-height:120px}
+.daily-grid .task-stack>.card:not(:first-child){flex:0 0 auto;max-height:42%}
+.daily-grid .task-stack :is(.card h2,.hint){margin-bottom:0}
+.daily-grid .task-stack .list,.evening-grid>.card>.list,.tasks-grid.dense .list{display:flex;flex-direction:column;gap:5px}
+.daily-grid .task-stack .row,.evening-grid>.card>.list>.row{flex:none}
+.page-cols.dense .row{flex:none}
+.daily-grid .row .check,.page-cols.dense .row .check{width:44px;height:44px}
+.dense .wx2{gap:4px;border:1px solid var(--line);border-radius:var(--radius);container-type:inline-size}
+.dense .wx-top{gap:6px;align-items:center;min-width:0}
+.dense .wx-top svg{flex:none}
+.dense .wx-top .tmp{font-size:23px;letter-spacing:-.5px}
+.dense .wx-top .lbl{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx-summary-short{display:none}
+@container (max-width:450px){
+  .wx-summary-full{display:none}
+  .wx-summary-short{display:inline;font-weight:500}
+}
+@container (max-width:300px){
+  .dense .wx-top{gap:5px}
+  .dense .wx-top svg{width:22px;height:22px}
+  .dense .wx-top .tmp{font-size:21px}
+}
+.dense :is(.norain,.umbpill,.aqi,.rainx){font-size:12.5px}
+.dense :is(.umbpill,.aqi){padding:2px 6px}
+body.night .dense .aqi{color:var(--ink)}
+.dense .bars{height:35px}
+.page-cols.dense{gap:var(--gap)}
+.page-cols.dense.tasks-grid>.stack>.card{flex:1 1 auto;min-height:0}
+.page-cols.dense .col.today .row{padding:4px}
+.page-cols.dense .col.today .row .m{color:var(--sub)}
+.pantry-grid>.stack>.card{flex:0 1 auto}
+.pantry-grid .meals{flex-shrink:0;overflow:visible}
+.pantry-grid .stack{overflow:auto}
+.pantry-grid .meals .meal{display:flex;align-items:center;gap:5px;padding:1px 0;min-height:48px}
+.pantry-grid .meals .ml{width:auto;min-width:58px;font-size:12.5px;letter-spacing:normal}
+.pantry-grid :is(.md,.shrow){font-size:15px}
+.pantry-grid .meals .mbtns{gap:3px}
+.pantry-grid .meal-badges{display:flex;gap:3px}
+.meals .mb{width:44px;height:44px;padding:0}
+.meals .mrf :is(input,.btn){min-width:44px;height:44px}
+.meals .out-badge{color:var(--warn);background:var(--amberbg)}
+.pantry-grid .meals .move-line{font-size:12.5px}
+@container (max-width:340px){
+  .pantry-grid .meals .meal:has(.mbtns,.mrf){display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+  .pantry-grid .meals .meal :is(.ml,.md,.quick,.mbtns,.mrf){order:0}
+  .pantry-grid .meals .md{grid-column:auto}
+  .pantry-grid .meals :is(.mbtns,.mrf){grid-column:1/-1;justify-self:end}
+  .pantry-grid .meals .mrf{justify-self:stretch}
+}
+body[data-dense] :is(.case-overview,.case-columns .card,.usage-card,.usage-notes){padding:14px}
+body[data-dense] :is(.case-row,.usage-small,.usage-bar-row,.usage-notes li,.usage-api-spend){font-size:15px}
+body[data-dense] :is(.case-head-list .case-row summary,.case-cutoffs summary){min-height:44px}
+.case-retry{text-align:left;min-height:44px}
 .pantry-day{min-width:0;overflow:auto}
 .pantry-day h2{font-size:18px;margin:0 0 8px}
 .pantry-day>.move-line{padding:8px 14px}
@@ -834,7 +918,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
   <div class="vbtns"><span class="m" id="vHint"></span><button class="btn" id="vAgain" type="button">Record again</button><button class="btn" id="vStop" type="button">Stop</button><button class="btn primary" id="vSend" type="button">Send to NW2</button></div>
 </div></div>
 <div id="off"><div class="offhint">Tap to wake</div></div>
-<div id="toast"></div>
+<div id="toast"><div id="toastMessage" role="status" hidden></div><div id="undoStack" aria-label="Pending task changes"></div></div>
 <script>
 const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-dashboard';
 const POLL_MS = 60_000;
@@ -850,8 +934,8 @@ const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const WDL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const chi = () => { // Houston wall clock
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+const chi = (date = new Date()) => { // Houston wall clock
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',weekday:'short'}).formatToParts(date).map(x=>[x.type,x.value]));
   return { h: +p.hour % 24, m: +p.minute, y: +p.year, mon: +p.month, day: +p.day, wd: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday) };
 };
 const autoMode = () => { const { h, wd } = chi(); if (h >= 18 || h < 6) return 'evening'; if (h < 9 || wd === 0 || wd === 6) return 'morning'; return 'work'; };
@@ -918,7 +1002,7 @@ const ROWS = {
   // 右邊「改明天」＋「完成」
   both: (t) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}"><div style="flex:1;min-width:0"><div class="t">${esc(t.title)}</div>${meta(t)}</div><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button><button class="btn primary" type="button" data-act="done" data-id="${t.page_id}">Done</button></div>`,
   // 左邊打勾（Done）、右邊「Tomorrow」— for narrow columns (evening wrap-up)
-  checkTmr: (t, opts) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}">${checkBtn(t.page_id)}<div style="min-width:0;flex:1"><div class="t">${esc(t.title)}</div>${meta(t, opts)}</div><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button></div>`,
+  checkTmr: (t, opts) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}">${checkBtn(t.page_id)}<div style="min-width:0;flex:1"><div class="t">${esc(t.title)}</div>${meta(t, opts)}</div><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}"${opts?.dense ? ' title="Tomorrow" aria-label="Tomorrow"' : ''}>${opts?.dense ? 'Tmrw' : 'Tomorrow'}</button></div>`,
   // 左邊時間（明天的行程）
   timed: (t) => `<div class="row${fr(tKey(t))}" data-key="${tKey(t)}"><div style="flex:none;width:64px;color:var(--sub);font-size:15px;padding-top:2px" class="num">${t.time || 'All day'}</div><div style="min-width:0"><div class="t" style="font-size:18px">${esc(t.title)}</div>${meta(t)}</div></div>`,
   // 看板式小卡（上班模式的欄）
@@ -1013,38 +1097,40 @@ const BLOCKS = {
   // 白色卡片＋任務列表。o: title（文字或函式）, items, row, empty, cls, style, count, countStyle, h2Style, opts
   tasks: (v, o) => {
     const items = v[o.items];
+    if (o.hideEmpty && !items.length) return '';
     if (!items.length && o.row === 'check') { // Ben 2026-10-28: a small drawn tick when a list is clear, once per clearing
       const k = `ac:${o.items}`; const first = !allClear.has(k); allClear.add(k);
       o = { ...o, empty: `<div class="allclear${first ? ' draw' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3L17 9"/></svg>${o.empty}</div>` };
     } else allClear.delete(`ac:${o.items}`);
-    return `<section class="card${o.cls ? ' ' + o.cls : ''}"${o.style ? ` style="${o.style}"` : ''}><h2${o.h2Style ? ` style="${o.h2Style}"` : ''}>${typeof o.title === 'function' ? o.title(v) : o.title} <span class="n"${o.countStyle ? ` style="${o.countStyle}"` : ''}>${o.count ? o.count(items, v) : items.length}</span></h2>${items.length ? hintBar(o.compactHint ?? detectLayout() === 'compact', o.row === 'who') : ''}<div class="list">${list(items, ROWS[o.row], o.empty, o.opts)}</div></section>`;
+    return `<section class="card${o.cls ? ' ' + o.cls : ''}"${o.style ? ` style="${o.style}"` : ''}><h2${o.h2Style ? ` style="${o.h2Style}"` : ''}>${typeof o.title === 'function' ? o.title(v) : o.title} <span class="n"${o.countStyle ? ` style="${o.countStyle}"` : ''}>${o.count ? o.count(items, v) : items.length}</span></h2>${items.length ? hintBar(o.compactHint ?? denseLayout(), o.row === 'who', o.dense) : ''}<div class="list">${list(items, ROWS[o.row], o.empty, o.dense ? { ...o.opts, dense: true } : o.opts)}</div></section>`;
   },
   // 看板式欄（上班模式）。o: title, items, cls, empty, opts
   column: (v, o) => {
     const items = v[o.items];
-    if (o.dense && !items.length) return '';
+    if ((o.hideEmpty || o.dense) && !items.length) return '';
     return `<section class="col ${o.cls || ''}"><h2>${o.title}<span class="num">${items.length}</span></h2>${items.length ? hintBar(true, o.row === 'who', o.dense) : ''}<div class="list">${list(items, ROWS[o.row || 'kcard'], o.empty, o.dense ? { ...o.opts, dense: true } : o.opts)}</div></section>`;
   },
   // NW2 想問你（深色卡）
   questions: (v) => {
     const q = v.questions;
+    if (!q) return '<section class="card dark"><h2>Questions</h2><div class="empty">Questions unknown</div></section>';
     return `<section class="card dark"><h2>Questions <span class="n">${q.total}</span></h2><div class="list">${q.items.length ? q.items.map((x) => `<div class="row"><div><div class="m">${esc(x.topic)}</div><div class="t" style="font-weight:400">${esc(x.question)}</div></div></div>`).join('') : '<div class="empty">No open questions</div>'}</div>
         <div class="m" style="padding-top:8px">Answer in NW2-Ask (posted daily at 12:10 and 20:30)</div></section>`;
   },
   // 系統健康：9 項即時檢查＋NW2-Daily／巡檢還沒解決的提醒（資料 data.health，唯讀）
   health: (v) => {
     const h = v.health;
-    if (!h) return '<div class="empty">Health data isn\'t available right now (tasks are unaffected)</div>';
+    if (!Array.isArray(h?.alerts)) return '<div class="empty">Couldn’t load alerts</div>';
     // dash-d12 (Ben 11/13): the light and these rows are only what Ben must act on; the rest is one grey "self-repair" line.
     const hrow = (c) => `<div class="hrow lv-${c.level}"><span class="dot lv-${c.level}"></span><div class="hname">${esc(c.name)}</div><div class="hnote">${esc(c.note)}</div></div>`;
     const halert = (a) => `<div class="halert"><div class="t" style="font-size:15.5px">${esc(a.item)}</div><div class="m">${esc(a.since)} · ${esc(a.source)}</div><div class="m" style="margin-top:4px">${esc(a.detail)}</div></div>`;
     const rows = h.checks.filter((c) => c.ben !== false).map(hrow).join('');
-    const al = h.alerts.length ? `<h2 style="margin:14px 0 4px;font-size:17px">Needs you <span class="n">${h.alerts.length}</span></h2>` + h.alerts.map(halert).join('') : '';
+    const al = h.alerts.length ? '<h2 style="margin:14px 0 4px;font-size:17px">Needs you</h2>' + h.alerts.map(halert).join('') : '<div class="m">No open alerts needing you</div>';
     const sy = h.system;
     const sys = !sy ? '' : sy.n
-      ? `<details class="sysfix"${sysOpen ? ' open' : ''} ontoggle="sysOpen=this.open"><summary>System self-repair: ${plural(sy.n, 'item')} · NW2-Build handles these at 13:00 and 22:00</summary>${sy.checks.map(hrow).join('')}${sy.alerts.map(halert).join('')}</details>`
+      ? `<details class="sysfix"${sysOpen ? ' open' : ''} ontoggle="sysOpen=this.open"><summary>System self-repair · NW2-Build handles these at 13:00 and 22:00</summary>${sy.checks.map(hrow).join('')}${sy.alerts.map(halert).join('')}</details>`
       : '<div class="sysfix">System self-repair: nothing pending</div>';
-    return rows + al + sys;
+    return rows + al + sys + '<div class="m">Up to 30 open alerts from the system log</div>';
   },
   // 接下來 7 天（每天件數）＋之後的
   week: (v) => `<section><h2 style="margin:0 0 10px;font-size:19px">Next 7 Days</h2><div class="week">${v.week.map((w) => `<div class="day${w.n ? ' busy' : ''}"><div class="d">${shortDay(w.date)}</div><div class="c">${w.n}</div></div>`).join('')}</div>
@@ -1065,7 +1151,7 @@ const T = { // 常用的積木設定，各版面共用
   tomorrow:   { block: 'tasks', title: (v) => `Tomorrow · ${shortDay(v.tomorrow)}`, count: (items) => plural(items.length, 'item'), items: 'tomorrow_list', row: 'timed', empty: 'Nothing scheduled tomorrow', style: 'padding:26px 30px', h2Style: 'font-size:26px', countStyle: 'font-size:16px' },
 };
 const LAYOUTS = {
-  compact: {
+  narrow: {
     // Schedule width follows the day. Detailed lists are available from the navbar.
     morning: { cls: 'grid3a', style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,3.4fr) minmax(0,5.6fr) minmax(0,4fr)' : 'minmax(0,4.6fr) minmax(0,4.4fr) minmax(0,4fr)'}`,
       items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'fyi', 'groups', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
@@ -1076,7 +1162,6 @@ const LAYOUTS = {
     evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'groups', 'countdowns', 'coming'] }] },
   },
 };
-// 還沒設計的版面先沿用 compact（之後一種一種定）
 // ── Reminders (dash-d3 notices) + weather (Open-Meteo, fetched by this page; if it fails the block just hides) ──
 // Ben 2026-10-28: option A layout (schedule timeline + FYI list) with option B's weather (hourly rain chart).
 const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=29.76&longitude=-95.37&current=temperature_2m,precipitation,weather_code&hourly=precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=2';
@@ -1113,6 +1198,20 @@ const hm = (s) => s ? (+s.slice(0, 2)) * 60 + (+s.slice(3, 5)) : null;
 // yesterday — so "now" is 24:xx–26:xx on that day's timeline and everything scheduled is in the past.
 const DAY_START = 3;
 const dayStart = () => data?.day_start_hour ?? DAY_START;
+function houstonHourOn(date, hour, dayOffset = 0) {
+  const wall = Date.UTC(date.y, date.mon - 1, date.day + dayOffset, hour);
+  let instant = wall + 6 * 3600e3;
+  // Re-read the Houston offset at the target, since it can differ from the offset now.
+  for (let i = 0; i < 2; i++) {
+    const local = chi(new Date(instant));
+    instant += wall - Date.UTC(local.y, local.mon - 1, local.day, local.h, local.m);
+  }
+  return instant;
+}
+function minutesToBoardDay(now = new Date()) {
+  const local = chi(now), hour = dayStart();
+  return Math.ceil((houstonHourOn(local, hour, local.h < hour ? 0 : 1) - now) / 60e3);
+}
 const boardDay = () => { const c = chi(); const d = new Date(Date.UTC(c.y, c.mon - 1, c.day, 12)); if (c.h < dayStart()) d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
 const nowMin = () => { const c = chi(); return (c.h < dayStart() ? c.h + 24 : c.h) * 60 + c.m; };
 function deriveNotices(d) {
@@ -1168,9 +1267,10 @@ Object.assign(BLOCKS, {
     // Prefer this slot, then a later meal. If only missed meals remain, use the closest earlier one.
     const meal = tomorrow ? meals.find(m => m.meal === 'Breakfast')
       : remaining.find(m => order.indexOf(m.meal) >= slot) || remaining.at(-1);
+    if (o.hideEmpty && !meal) return '';
     const fallback = !tomorrow && meals.length ? 'All meals logged ✓' : 'Not planned yet';
     const summary = meal ? `<b>${tomorrow ? 'Tomorrow' : 'Next'} · ${esc(meal.meal)}</b> <span class="meal-dish">· ${esc(meal.title_en || meal.description)}</span>${meal.prep_min ? ` <small>· ~${esc(meal.prep_min)} min</small>` : ''}` : fallback;
-    return `<button class="card fixed next-meal" type="button" data-page="pantry"><span class="meal-summary">${summary}</span>${moveLine(p)}</button>`;
+    return `<button class="card fixed next-meal" type="button" data-page="pantry"><span class="meal-summary">${summary}</span>${o.dense ? '' : moveLine(p)}</button>`;
   },
   // Weather: now (or tomorrow's forecast with o.day = 1), high/low, umbrella hint, hourly chance-of-rain chart
   weather: (v, o) => {
@@ -1191,14 +1291,20 @@ Object.assign(BLOCKS, {
     const aqi = isNow && aq !== null ? (([lbl, col]) => `<span class="aqi" style="--aq:${col}"><i></i>AQI ${Math.round(aq)} · ${lbl}</span>`)(aqiBand(aq)) : '';
     const umbIcon = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v7a2 2 0 0 1-4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     const rainNote = peak.p >= 40 ? `<div class="umbpill">${umbIcon}Grab an umbrella${when} · ${peak.p}% around ${hh(peak.h)}</div>`
-      : `<div class="norain">${peak.p >= 20 ? `Up to ${peak.p}% chance of rain${when}` : `No rain expected${when}`}</div>`;
+      : `<div class="norain">${peak.p >= 20 ? `Up to ${peak.p}% chance of rain${when}` : `No rain expected${o.dense ? '' : when}`}</div>`;
+    const showRain = o.dense ? peak.p >= 20 : ahead.length > 1;
     // Bars for each hour left today; the wettest hour is darker and labeled
-    const bars = ahead.map((a) => `<div class="b${a === peak && a.p >= 20 ? ' hi' : ''}" title="${hh(a.h)} ${a.p}%">${a === peak && a.p >= 20 ? `<span>${a.p}%</span>` : ''}<i style="height:${Math.max(6, a.p * 0.78)}%"></i></div>`).join('');
+    const bars = showRain ? ahead.map((a) => `<div class="b${a === peak && a.p >= 20 ? ' hi' : ''}" title="${hh(a.h)} ${a.p}%">${a === peak && a.p >= 20 ? `<span>${a.p}%</span>` : ''}<i style="height:${Math.max(6, a.p * 0.78)}%"></i></div>`).join('') : '';
+    const temperature = isNow ? Math.round(wx.current.temperature_2m) : hi;
+    const forecast = o.day === 1 ? `Tomorrow · ${lbl}` : lbl;
+    const full = ` · H ${hi}° / L ${lo}°${sun ? ` · Sunrise ${sunrise} / Sunset ${sunset}` : ''}`;
+    const concise = ` ${hi}°/${lo}°${sun ? ` ↑${sunrise} ↓${sunset}` : ''}`;
+    const fullForecast = forecast + full + (o.day === 1 ? ` · ${shortDay(v.tomorrow)}` : '');
     return `<section class="wx2">
-      <div class="wx-top">${wxIcon(kind, 54)}<div class="tmp">${isNow ? `${Math.round(wx.current.temperature_2m)}°` : `${hi}°`}</div>
-        <div style="min-width:0;margin-left:4px"><div class="lbl">${o.day === 1 ? `Tomorrow · ${lbl}` : lbl}</div><div class="hl">${o.day === 1 ? `${shortDay(v.tomorrow)} · ` : ''}H ${hi}° · L ${lo}°</div>${sun}</div></div>
-      <div class="wx-row">${rainNote}${aqi}</div>
-      ${ahead.length > 1 ? `<div class="chart"><div class="bars">${bars}</div><div class="rainx"><span>${hh(ahead[0].h)}</span><span>Chance of rain</span><span>${hh(ahead[ahead.length - 1].h)}</span></div></div>` : ''}</section>`;
+      <div class="wx-top">${wxIcon(kind, o.dense ? 27 : 54)}<div class="tmp">${temperature}°</div>
+        ${o.dense ? `<div class="lbl" title="${fullForecast}">${forecast}<span class="wx-summary-full">${full}</span><span class="wx-summary-short">${concise}</span></div>` : `<div style="min-width:0;margin-left:4px"><div class="lbl">${forecast}</div><div class="hl">${o.day === 1 ? `${shortDay(v.tomorrow)} · ` : ''}H ${hi}° · L ${lo}°</div>${sun}</div>`}</div>
+      <div class="wx-row">${rainNote}${o.dense ? '' : aqi}</div>
+      ${showRain ? `<div class="chart"><div class="bars">${bars}</div><div class="rainx"><span>${hh(ahead[0].h)}</span><span>Chance of rain</span><span>${hh(ahead.at(-1).h)}</span></div></div>` : ''}${o.dense ? aqi : ''}</section>`;
   },
   // Header stats: Overdue · To-Do Today · Meetings (next one) · Done Today
   stats: (v) => {
@@ -1214,21 +1320,22 @@ Object.assign(BLOCKS, {
       + (done === undefined ? '' : tile(done, 'Done Today', done ? 'good' : ''));
   },
   // Today's schedule: meetings + timed Task Hub reminders by time; red "Now" line; finished meetings fade
-  timeline: (v) => {
+  timeline: (v, o = {}) => {
+    const un = upNextLines(v, o.dense);
+    if (o.hideEmpty && !v.sched.length && !un.length) return '';
     const rows = []; let lined = false; const c = chi();
     const nowLine = `<div class="nowline">Now ${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}</div>`;
     for (const s of v.sched) {
       if (!lined && s.state !== 'past' && !s.all_day) { rows.push(nowLine); lined = true; }
-      const live = s.state === 'live' && !s.all_day ? '<span class="livetag">In progress</span>' : '';
-      const late = s.state === 'late' ? '<div class="m late">Time passed, not done yet</div>' : '';
+      const live = s.state === 'live' && !s.all_day ? `<span class="livetag">${shortCopy('In progress', 'Live', o.dense)}</span>` : '';
+      const late = s.state === 'late' ? `<div class="m late">${shortCopy('Time passed, not done yet', 'Past', o.dense)}</div>` : '';
       rows.push(`<div class="tl ${s.kind} s-${s.state}${s.soon ? ' soon' : ''}${fr(s.page_id ? `t:${s.page_id}` : mKey(s))}" data-key="${s.page_id ? `t:${s.page_id}` : mKey(s)}"><div class="tl-time">${schedTime(s)}${s.end ? `<span class="e">${s.end}</span>` : ''}</div><div class="tl-bar"></div>
         <div style="min-width:0;flex:1"><div class="t">${esc(s.title)}${live}</div>${s.sub ? `<div class="m">${esc(s.sub)}</div>` : ''}${late}</div>
         ${s.page_id ? checkBtn(s.page_id, 'sm') : ''}</div>`);
     }
     if (!lined) rows.push(nowLine);
-    const un = upNextLines(v);
     const tmr = un.length ? `<div class="tmr unf">${un.join('')}</div>` : '';
-    return `<section class="card auto"><h2>Schedule <span class="n">${v.sched.length}</span></h2><div class="list">${v.sched.length ? rows.join('') : '<div class="empty">No meetings or timed reminders today</div>'}</div>${tmr}</section>`;
+    return `<section class="card auto"><h2>Schedule <span class="n">${v.sched.length}</span></h2><div class="list">${v.sched.length ? rows.join('') : o.hideEmpty ? '' : '<div class="empty">No meetings or timed reminders today</div>'}</div>${tmr}</section>`;
   },
   // Work mode: today's schedule as a column (meetings + timed tasks, red Now line; finished ones fade)
   colSched: (v, { dense = false } = {}) => {
@@ -1249,15 +1356,17 @@ Object.assign(BLOCKS, {
     return `<section class="col auto"><h2>Schedule<span class="num">${v.sched.length}</span></h2>${schedule ? `<div class="list">${schedule}</div>` : ''}${tmr}</section>`;
   },
   // Evening: tomorrow at a glance — schedule (meetings + timed tasks), the other tasks, heads-ups dated tomorrow
-  tmrPlan: (v) => {
+  tmrPlan: (v, o = {}) => {
+    const moves = o.dense ? moveLine(v.notices?.pantry) : '';
+    if (o.hideEmpty && !v.tmrSched.length && !v.tmrTasks.length && !v.fyiTmr.length && !moves) return '';
     const sec = (title, n, body) => `<div class="fy-g">${title}${n ? ` · ${n}` : ''}</div>${body}`;
     const sched = v.tmrSched.map((s) => `<div class="tl ${s.kind}"><div class="tl-time">${schedTime(s)}${s.end ? `<span class="e">${s.end}</span>` : ''}</div><div class="tl-bar"></div>
       <div style="min-width:0;flex:1"><div class="t">${esc(s.title)}</div>${s.sub ? `<div class="m">${esc(s.sub)}</div>` : ''}</div></div>`).join('');
-    const tasks = v.tmrTasks.map((t) => `<div class="prow">${t.state === 'Waiting' ? '<span class="badge">Follow up</span>' : '<span class="badge">To-Do</span>'}<div style="min-width:0"><div class="t">${cleanTitle(t.title)}</div>${meta(t)}</div></div>`).join('');
+    const tasks = v.tmrTasks.map((t) => `<div class="prow">${t.state === 'Waiting' ? '<span class="badge">Follow up</span>' : '<span class="badge">To-Do</span>'}<div style="min-width:0"><div class="t">${o.dense ? esc(t.title) : cleanTitle(t.title)}</div>${meta(t, o)}</div></div>`).join('');
     const heads = v.fyiTmr.map((f) => `<div class="fy">${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
-    const body = (v.tmrSched.length ? sec('Schedule', v.tmrSched.length, sched) : sec('Schedule', 0, '<div class="empty" style="padding:4px 0 8px">No meetings</div>'))
+    const body = (v.tmrSched.length ? sec('Schedule', v.tmrSched.length, sched) : o.hideEmpty ? '' : sec('Schedule', 0, '<div class="empty" style="padding:4px 0 8px">No meetings</div>'))
       + (v.tmrTasks.length ? sec('To-Do', v.tmrTasks.length, tasks) : '') + (v.fyiTmr.length ? sec('Heads-up', v.fyiTmr.length, heads) : '');
-    return `<section class="card"><h2>Tomorrow · ${shortDay(v.tomorrow)} <span class="n">${v.tmrSched.length + v.tmrTasks.length}</span></h2><div class="list">${body}</div></section>`;
+    return `<section class="card${o.dense ? ' tomorrow-plan' : ''}"><h2>Tomorrow · ${shortDay(v.tomorrow)} <span class="n">${v.tmrSched.length + v.tmrTasks.length}</span></h2><div class="list">${body}</div>${moves}</section>`;
   },
   // Evening: the rest of the week (tasks per day as bars), later dated tasks, later heads-ups — one item per row
   // Evening: the rest of the week as the tasks themselves, grouped by day (dash-d17, Ben 11/22: the per-day count bars were clutter);
@@ -1270,14 +1379,14 @@ Object.assign(BLOCKS, {
     const days = [...byDay.entries()].map(([d, ts]) => `<div class="fy-g">${shortDay(d)} · ${ts.length}</div>${ts.map(row).join('')}`).join('');
     const strip = `<div class="wkstrip">${v.week.map((w) => `<span class="${w.n ? '' : 'z'}">${shortDay(w.date).slice(0, 3)}<b>${w.n}</b></span>`).join('')}</div>`;
     const later = v.later.map((t) => `<div class="prow"><span class="badge">${shortDay(t.do_date || t.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(t.title)}</div>${t.project ? `<div class="m c1">${shortCopy(t.project, projectShort(t.project), o.dense)}</div>` : ''}</div></div>`).join('');
-    return `<section class="card"><h2>Coming Up <span class="n">${upc.length}</span></h2>${strip}<div class="list">${days || '<div class="empty" style="padding:6px 0 10px">Nothing else this week</div>'}
+    return `<section class="card${o.cls ? ' ' + o.cls : ''}"><h2>Coming Up <span class="n">${upc.length}</span></h2>${strip}<div class="list">${days || (o.hideEmpty ? '' : '<div class="empty" style="padding:6px 0 10px">Nothing else this week</div>')}
       ${later ? `<div class="fy-g">Later</div>${later}` : ''}</div></section>`;
   },
   // Heads-up (dash-d20, Ben 11/22: keep it apart from the schedule, pinned at the top): evening = FYI dated tomorrow or later.
-  headsUp: (v) => {
+  headsUp: (v, o = {}) => {
     const items = [...v.fyiTmr, ...v.fyiLater]; if (!items.length) return '';
-    const rows = items.slice(0, 5).map((f) => `<div class="prow"><span class="badge">${f.due_date === v.tomorrow ? 'Tomorrow' : shortDay(f.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
-    return `<section class="card fixed" style="padding:16px 20px 10px"><h2 style="font-size:17px;margin-bottom:4px">Heads-up <span class="n">${items.length}</span></h2>${rows}${items.length > 5 ? `<div class="m" style="padding-top:6px">+${items.length - 5} more</div>` : ''}</section>`;
+    const rows = items.slice(0, 5).map((f) => `<div class="prow"><span class="badge">${f.due_date === v.tomorrow ? shortCopy('Tomorrow', 'Tmrw', o.dense) : shortDay(f.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
+    return `<section class="card fixed"${o.dense ? '' : ' style="padding:16px 20px 10px"'}><h2 style="font-size:17px;margin-bottom:4px">Heads-up <span class="n">${items.length}</span></h2>${rows}${items.length > 5 ? `<div class="m" style="padding-top:6px">+${items.length - 5} more</div>` : ''}</section>`;
   },
   // Up next (dash-d20, Ben 11/22): standalone card version of the Schedule footer lines (kept for layouts without a Schedule).
   upNext: (v) => { const lines = upNextLines(v); return lines.length ? `<section class="card fixed" style="padding:14px 20px 10px"><h2 style="font-size:17px;margin-bottom:2px">Up next</h2>${lines.join('')}</section>` : ''; },
@@ -1300,7 +1409,8 @@ Object.assign(BLOCKS, {
     const tmr = o.day === 1;
     const meals = tmr ? p.meals_tmrw : p.meals_today;
     const thaw = tmr ? p.thaw_tonight : [];
-    if (!meals.length && !thaw.length) return '';
+    const backup = p.backup?.low && (!o.dense || !tmr);
+    if (!meals.length && !thaw.length && !(o.dense && !tmr && backup)) return '';
     // dash-d16 (Ben 11/22): the board shows the short English title (title_en from Pantry); Chinese only in the tap-to-open panel.
     // Until Pantry fills title_en the description is shown instead.
     // 2d (dash-d19, Ben 11/22): today's meals get a report — ✓ ate as planned, ≠ ate something else (opens a small text box),
@@ -1309,15 +1419,28 @@ Object.assign(BLOCKS, {
       if (tmr) return '';
       if (m.reported) return `<span class="mrep"${m.reported_by ? ` title="Reported by ${esc(m.reported_by)}"` : ''}>✓${m.actual && m.actual !== m.description ? ` <span class="ma">${esc(m.actual)}</span>` : ''}</span>`;
       const k = `${v.today}|${m.meal}`;
-      if (mealEdit === k) return `<form class="mrf" data-meal="${esc(m.meal)}"><input type="text" maxlength="200" placeholder="What did you eat?" autocomplete="off"><button class="btn primary" type="submit">Send</button><button class="btn" type="button" data-mcancel="1">✕</button></form>`;
-      return `<span class="mbtns"><button class="mb ok" type="button" data-mrep="ate" data-meal="${esc(m.meal)}" title="Ate as planned">✓</button>${m.meal === 'Snack' ? `<button class="mb no" type="button" data-mrep="skip" data-meal="${esc(m.meal)}" title="Skipped">No</button>` : ''}<button class="mb alt" type="button" data-mrep="edit" data-meal="${esc(m.meal)}" title="Ate something else">≠</button></span>`;
+      const disabled = mealsSending.has(k) ? ' disabled' : '';
+      if (mealEdit === k) return `<form class="mrf" data-meal="${esc(m.meal)}"><input type="text" maxlength="200" placeholder="What did you eat?" autocomplete="off"${disabled}><button class="btn primary" type="submit"${disabled}>Send</button><button class="btn" type="button" data-mcancel="1"${disabled}>✕</button></form>`;
+      return `<span class="mbtns"><button class="mb ok" type="button" data-mrep="ate" data-meal="${esc(m.meal)}" title="Ate as planned"${disabled}>✓</button>${m.meal === 'Snack' ? `<button class="mb no" type="button" data-mrep="skip" data-meal="${esc(m.meal)}" title="Skipped"${disabled}>No</button>` : ''}<button class="mb alt" type="button" data-mrep="edit" data-meal="${esc(m.meal)}" title="Ate something else"${disabled}>≠</button></span>`;
     };
     const editing = (m) => !tmr && mealEdit === `${v.today}|${m.meal}`;
-    const row = (m) => `<div class="meal${m.out ? ' out' : ''}${m.reported ? ' done' : ''}"><div class="ml">${esc(m.meal)}</div>${editing(m) ? '' : `<div class="md"${m.title_en ? ' lang="en"' : ''}>${esc(m.title_en || m.description)}${m.prep_min && !m.reported ? `<span class="pm"> · ${m.prep_min} min</span>` : ''}</div>${m.quick && !m.reported ? '<span class="quick">Quick</span>' : ''}`}${rpt(m)}</div>`;
+    const row = (m) => {
+      const dish = m.title_en || m.description;
+      const badges = (m.quick && !m.reported ? '<span class="quick">Quick</span>' : '') +
+        (o.dense && m.out ? '<span class="quick out-badge">Out</span>' : '');
+      return `<div class="meal${m.out ? ' out' : ''}${m.reported ? ' done' : ''}"><div class="ml">${esc(m.meal)}</div>${editing(m) ? '' : `<div class="md"${m.title_en ? ' lang="en"' : ''}${o.dense ? ` title="${esc(dish)}"` : ''}>${esc(dish)}${m.prep_min && !m.reported ? `<span class="pm"> · ${m.prep_min} min</span>` : ''}</div>${o.dense && badges ? `<span class="meal-badges">${badges}</span>` : badges}`}${rpt(m)}</div>`;
+    };
     // Tonight's moves (red heading, one line): "Move tonight · 21:30 · Freezer → Fridge" + the items; Ben's phone rings at the same time.
-    const mv = thaw.length ? `<div class="thaw"><div class="mg">Move tonight</div><div class="mi">${thaw.map(thawLabel).join(' · ')}</div></div>` : '';
-    const low = p.backup?.low ? `<div class="m backup">Backup low · tier1 ${p.backup.tier1}${p.backup.min ? ` of ${p.backup.min}` : ''}</div>` : '';
-    return `<section class="card fixed meals${tmr ? '' : ' today'}" data-day="${tmr ? 1 : 0}" style="padding:14px 20px 12px;cursor:pointer" title="Tap for details"><h2 style="font-size:17px;margin-bottom:4px">${tmr ? `Meals · ${shortDay(v.tomorrow)}` : 'Meals today'} <span class="n">${meals.length}</span></h2>${meals.map(row).join('') || '<div class="empty" style="padding:6px 0">Not planned yet</div>'}${mv}${low}</section>`;
+    const mv = thaw.length ? o.dense
+      ? `<div class="move-line" title="${thaw.map(thawLabel).join(' · ')}">Move tonight · ${thaw.map(thawLabel).join(' · ')}</div>`
+      : `<div class="thaw"><div class="mg">Move tonight</div><div class="mi">${thaw.map(thawLabel).join(' · ')}</div></div>` : '';
+    const low = backup ? `<div class="m backup">Backup low · tier1 ${p.backup.tier1}${p.backup.min ? ` of ${p.backup.min}` : ''}</div>` : '';
+    const label = tmr ? `Tomorrow · ${shortDay(v.tomorrow)}` : 'Today';
+    return `<section class="card fixed meals${tmr ? '' : ' today'}" data-day="${tmr ? 1 : 0}" style="${o.dense ? '' : 'padding:14px 20px 12px;'}cursor:pointer" title="Tap for details"><h2 style="font-size:17px;margin-bottom:4px">${o.dense ? label : tmr ? `Meals · ${shortDay(v.tomorrow)}` : 'Meals today'} <span class="n">${meals.length}</span></h2>${meals.map(row).join('') || (o.dense ? '' : '<div class="empty" style="padding:6px 0">Not planned yet</div>')}${mv}${low}</section>`;
+  },
+  shopping: (v) => {
+    const pantry = v.notices?.pantry;
+    return pantry?.shopping?.length ? `<section class="card shopping-card"><h2>Shopping</h2><div class="list">${shoppingPanel({ emptyFooter: true, pantry })}</div></section>` : '';
   },
   // FYI: heads-ups that don't need a task, in three groups (Today / New / Coming Up)
   fyi: (v, o) => {
@@ -1329,12 +1452,30 @@ Object.assign(BLOCKS, {
       parts.push(`<div class="fy-g">${FYG[g]}</div>` + items.map((f) => `<div class="fy${fr(fKey(f))}" data-key="${fKey(f)}">${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join(''));
     }
     const rest = v.fyi.length - shown;
-    return `<section class="card${o.dense ? ' work-fyi' : ''}"><h2>FYI <span class="n">${v.fyi.length}</span></h2><div class="list">${parts.join('') || '<div class="empty">Nothing new</div>'}${rest > 0 ? `<div class="m" style="padding-top:8px">+${rest} more</div>` : ''}</div></section>`;
+    return `<section class="card${o.dense && o.max ? ' work-fyi' : ''}"><h2>FYI <span class="n">${v.fyi.length}</span></h2><div class="list">${parts.join('') || '<div class="empty">Nothing new</div>'}${rest > 0 ? `<div class="m" style="padding-top:8px">+${rest} more</div>` : ''}</div></section>`;
   },
 });
-for (const k of ['desk', 'tall', 'narrow', 'tv']) LAYOUTS[k] ??= LAYOUTS.compact;
-LAYOUTS.compact = {
-  ...LAYOUTS.compact,
+const denseBlock = (block, opts = {}) => ({ block, dense: true, hideEmpty: true, ...opts });
+const denseTask = (template, opts = {}) => ({ ...template, ...opts, dense: true, hideEmpty: true });
+const comingUp = denseBlock('coming', { cls: 'coming-card' });
+function eveningLayout(comingInMiddle) {
+  return { cls: 'grid3a daily-grid evening-grid dense', items: [
+    denseTask(T.leftToday),
+    { cls: 'stack evening-middle', items: [denseBlock('weather', { day: 1 }), denseBlock('nextMeal', { day: 1 }),
+      denseBlock('tmrPlan'), ...(comingInMiddle ? [comingUp] : [])] },
+    { cls: 'stack evening-right', items: ['headsUp', 'groups', 'countdowns'].map(block => denseBlock(block))
+      .concat(comingInMiddle ? [] : [comingUp]) },
+  ] };
+}
+const horizontalLayouts = {
+  morning: { cls: 'grid3a daily-grid morning-grid dense',
+    style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.3fr)' : 'minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.2fr)'}`,
+    items: [
+      { cls: 'stack', items: ['weather', 'timeline', 'countdowns'].map(block => denseBlock(block)) },
+      { cls: 'stack', items: ['nextMeal', 'fyi', 'groups'].map(block => denseBlock(block)) },
+      { cls: 'stack task-stack', items: [denseTask(T.todayPlain), denseTask(T.followRows)] },
+    ] },
+  evening: eveningLayout(true),
   work: { cls: 'grid4 work-grid dense', items: [
     { cls: 'stack', items: [{ block: 'colSched', dense: true }, 'nextMeal', 'caseGlance'] },
     { ...T.colToday, dense: true },
@@ -1342,6 +1483,9 @@ LAYOUTS.compact = {
     { cls: 'stack', items: ['countdowns', { block: 'fyi', max: 6, hideEmpty: true, dense: true }, { block: 'coming', hideEmpty: true, dense: true }] },
   ] },
 };
+// Same columns across landscape screens. Track widths and the available list height
+// grow with the viewport, while the S2 type and target sizes stay fixed.
+Object.assign(LAYOUTS, { compact: horizontalLayouts, desk: horizontalLayouts, tv: horizontalLayouts, tall: LAYOUTS.narrow });
 
 function thawLabel(t) {
   const route = t.from && t.to ? ` · ${esc(t.from)} → ${esc(t.to)}` : '';
@@ -1386,6 +1530,7 @@ function detectLayout() {
   if (w >= 1700) return 'desk';
   return 'compact';
 }
+const denseLayout = (layout = detectLayout()) => ['compact', 'desk', 'tv'].includes(layout);
 
 const CASE_TABS = ['ange', 'hcc', 'iko', 'suchness'];
 const CASE_LABELS = new Map([['ange', 'Ange'], ['hcc', 'HCC'], ['iko', 'IKO'], ['suchness', 'Suchness']]);
@@ -1443,8 +1588,8 @@ const caseNote = (label, value) => value ? `${label} · ${value}` : '';
 function casesPage() {
   if (key && key !== casesSession) return '<div class="card case-muted" role="status">載入案件資料…</div>';
   if (!casesCache?.length) {
-    const message = casesFailed ? '案件資料暫時無法讀取' : casesCache ? '尚無案件資料' : '載入案件資料…';
-    return `<div class="card case-muted" role="status">${message}</div>`;
+    if (casesFailed) return '<button class="card page-message error case-retry" type="button" data-cases-retry>Cases unavailable · tap to retry</button>';
+    return `<div class="card case-muted" role="status">${casesCache ? '尚無案件資料' : '載入案件資料…'}</div>`;
   }
   const selected = casesCache.find(x => x.case_key === selectedCase) || casesCache[0];
   const tabs = `<div class="case-tabs" role="group" aria-label="案件選擇">${casesCache.map(x =>
@@ -1561,7 +1706,7 @@ $('main').addEventListener('pointerup', e => {
   if (next) chooseCase(next.case_key);
 });
 
-function detailPage(v, m) {
+function detailPage(v, m, dense = denseLayout()) {
   const tasks = page === 'tasks';
   const checks = page === 'checks';
   const cases = page === 'cases';
@@ -1577,14 +1722,27 @@ function detailPage(v, m) {
   } else if (checks) {
     columns = checksPage(v.health);
   } else if (tasks) {
-    const today = m === 'evening' ? T.leftToday : { ...T.colToday, title: 'To-Do Today', row: 'checkTmr' };
-    columns = build({ cls: 'grid3 page-cols', items: [{ ...today, opts: { showEstimate: true } }, T.colWaiting, T.colUndated] }, v);
+    const today = dense || m === 'evening' ? T.leftToday : { ...T.colToday, row: 'checkTmr' };
+    const items = [
+      { ...today, title: 'To-Do Today', style: null, opts: { showEstimate: true } },
+      T.colWaiting,
+      dense ? { ...T.colUndated, row: 'check' } : T.colUndated,
+    ].map(item => ({ cls: 'stack', items: [{ ...item, dense, hideEmpty: true }] }));
+    columns = build({ cls: `grid3 page-cols tasks-grid${dense ? ' dense' : ''}`, items }, v) ||
+      '<section class="card page-message" role="status">All clear</section>';
+  } else if (dense) {
+    columns = build({ cls: 'grid3 page-cols pantry-grid dense',
+      items: [denseBlock('meals', { day: 0 }), denseBlock('meals', { day: 1 }), denseBlock('shopping')]
+        .map(item => ({ cls: 'stack', items: [item] })) }, v) ||
+      `<section class="card page-message" role="status">${v.notices?.pantry ? 'Not planned yet' : 'Pantry feed unavailable'}</section>`;
   } else {
     const dayCard = (day, label) => {
-      const card = BLOCKS.meals(v, { day }) || '<div class="card empty">Not planned yet</div>';
-      return `<section class="pantry-day"><h2>${label}</h2>${card}${day === 0 ? moveLine(v.notices?.pantry) : ''}</section>`;
+      const card = BLOCKS.meals(v, { day });
+      return card ? `<section class="pantry-day"><h2>${label}</h2>${card}${day === 0 ? moveLine(v.notices?.pantry) : ''}</section>` : '';
     };
-    columns = `<div class="grid3 page-cols">${dayCard(0, 'Today')}${dayCard(1, 'Tomorrow')}<section class="card"><h2>Shopping</h2><div class="list">${shoppingPanel({ emptyFooter: true })}</div></section></div>`;
+    const cards = [dayCard(0, 'Today'), dayCard(1, 'Tomorrow'), BLOCKS.shopping(v)].filter(Boolean);
+    columns = cards.length ? `<div class="grid3 page-cols">${cards.join('')}</div>` :
+      `<section class="card page-message" role="status">${v.notices?.pantry ? 'Not planned yet' : 'Pantry feed unavailable'}</section>`;
   }
   return `<div class="detail-page${cases ? ' cases-page' : ''}"><div class="page-head"><button class="btn" type="button" data-page="board">← Board</button><h1>${codex ? 'Codex' : usage ? 'AI Usage' : cases ? 'Cases' : checks ? 'Checks' : tasks ? 'Tasks' : 'Meals &amp; Pantry'}</h1><span id="page-count"></span></div>${columns}</div>`;
 }
@@ -1603,7 +1761,7 @@ function renderNav(v) {
   $('nav-cases').classList.toggle('urgent', decisions > 0);
   renderNavDot();
   const h = v.health, needs = (h?.bad || 0) + (h?.warn || 0);
-  $('nav-health').textContent = !h ? 'Unavailable' : needs ? `${needs} need you` : h.system?.n ? `${h.system.n} self-repair` : 'All normal';
+  $('nav-health').textContent = !Array.isArray(h?.alerts) ? 'Couldn’t load alerts' : needs ? `${needs} need you` : h.system?.n ? `${h.system.n} self-repair` : 'All normal';
 }
 
 function renderHeaderSummaries(v) {
@@ -1780,13 +1938,20 @@ function render() {
   const lay = detectLayout();
   document.body.classList.toggle('night', m === 'evening');
   document.body.dataset.layout = lay;
+  const dense = denseLayout(lay);
+  if (dense) document.body.dataset.dense = '';
+  else delete document.body.dataset.dense;
   document.querySelectorAll('.tab[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
   document.querySelectorAll('#navbar [data-page]').forEach(b => {
     if (b.dataset.page === page) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
   const main = $('main');
-  if (!data) { if (!main.innerHTML) main.innerHTML = '<div class="skel"><div></div><div></div><div></div></div>'; return; }
+  if (!data) {
+    if (failing) main.innerHTML = '<section class="card page-message error" role="status"><p>Couldn’t load the board.</p><button class="btn" id="boardRetry" type="button">Retry</button></section>';
+    else if (!main.innerHTML) main.innerHTML = '<div class="skel"><div></div><div></div><div></div></div>';
+    return;
+  }
   if (panelKind === 'groups' && (m === 'work' || !data.group_digest) && $('healthPanel').style.display === 'flex') closeHealth();
   const v = derive(data);
   renderNav(v);
@@ -1797,8 +1962,21 @@ function render() {
     const detailScroll = main.querySelector(scrollable)?.scrollTop;
     $('stats').innerHTML = BLOCKS.stats(v);
     const markup = page === 'board' ? build(LAYOUTS[lay][m], v) ||
-      '<section class="card page-message" role="status">Nothing to show right now</section>' : detailPage(v, m);
+      '<section class="card page-message" role="status">Nothing to show right now</section>' : detailPage(v, m, dense);
     if (page !== 'cases' || paintedPage !== 'cases' || lastCasesMarkup !== markup) main.innerHTML = markup;
+    // Use the middle track only if its remaining space shows the date and a full
+    // Coming Up row. Longer lists can scroll within the card.
+    if (page === 'board' && dense && m === 'evening') {
+      const coming = main.querySelector('.evening-middle .coming-card');
+      const firstRow = coming?.querySelector('.prow');
+      if (firstRow?.offsetHeight) {
+        const listBottom = coming.querySelector('.list').getBoundingClientRect().bottom;
+        const stackBottom = coming.parentElement.getBoundingClientRect().bottom;
+        if (firstRow.getBoundingClientRect().bottom > Math.min(listBottom, stackBottom) + 1) {
+          main.innerHTML = build(eveningLayout(false), v);
+        }
+      }
+    }
     lastCasesMarkup = page === 'cases' ? markup : null;
     if (paintedPage !== page) main.scrollTop = 0;
     else if (detailScroll) {
@@ -1824,6 +2002,7 @@ let resizeT;
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(render, 200); });
 function tick() {
   const c = chi();
+  const dense = denseLayout();
   $('clock').textContent = `${String(c.h).padStart(2,'0')}:${String(c.m).padStart(2,'0')}`;
   const tp = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', hour12: false, hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   { // Header date = the board day; after midnight say so and count down to the switch (dash-d22)
@@ -1833,12 +2012,12 @@ function tick() {
     $('date').textContent = `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${'日一二三四五六'[d.getUTCDay()]}`;
     const late = c.h < dayStart();
     const dn = $('dayNote');
-    if (late) { const left = dayStart() * 60 - (c.h * 60 + c.m); const nd = new Date(d.getTime() + 864e5);
+    if (late) { const left = minutesToBoardDay(); const nd = new Date(d.getTime() + 864e5);
       dn.textContent = `Till ${String(dayStart()).padStart(2, '0')}:00 · ${left >= 60 ? `${Math.floor(left / 60)}h ` : ''}${left % 60}m`; // dash-d35.1: short form beside the date (which already shows the board day); full sentence in title
       dn.title = `Still showing ${WDL[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${d.getUTCDate()} · switches to ${WDL[nd.getUTCDay()]} ${MON[nd.getUTCMonth()]} ${nd.getUTCDate()} at ${String(dayStart()).padStart(2, '0')}:00`; dn.style.display = ''; }
     else dn.style.display = 'none';
     document.querySelectorAll('.util-l .tz, .util-l .sep').forEach((el) => { el.style.display = late ? 'none' : ''; }); // make room for the note
-    if (tick.lastDay && tick.lastDay !== bd && !screenOff) { tick.lastDay = bd; load(); } else tick.lastDay = bd; // 03:00: re-fetch, new day
+    if (tick.lastDay && tick.lastDay !== bd && !screenOff) { tick.lastDay = bd; load(true); } else tick.lastDay = bd; // 03:00: re-fetch, new day
   }
   $('tz').innerHTML = `Taipei <b>${String(+tp.hour % 24).padStart(2, '0')}:${tp.minute}</b> · ${tp.weekday}`;
   const st = $('status');
@@ -1850,20 +2029,24 @@ function tick() {
   if (data) { // Shopping chip (dash-d14): open pantry.shopping_list items; hidden when none / no pantry data
     const sh = data.notices?.pantry?.shopping || [];
     $('shchip').style.display = sh.length ? '' : 'none';
-    $('shchip').innerHTML = sh.length ? `${shortCopy('Shopping', 'Shop', detectLayout() === 'compact')} <b>${sh.length}</b>` : '';
+    $('shchip').innerHTML = sh.length ? `${shortCopy('Shopping', 'Shop', dense)} <b>${sh.length}</b>` : '';
     $('shchip').style.color = sh.some((x) => x.urgent) ? 'var(--warn)' : '';
   }
-  if (data) { const q = data.questions.total; $('qchip').innerHTML = q ? `${shortCopy('Questions', 'Qs', detectLayout() === 'compact')} <b>${q}</b>` : 'No questions'; $('qchip').style.color = q ? '' : 'var(--sub)'; }
   if (data) {
-    const syncMin = data.synced_at ? Math.round((Date.now() - Date.parse(data.synced_at)) / 60000) : null;
+    const q = data.questions?.total;
+    $('qchip').innerHTML = q == null ? 'Questions unknown' : q ? `${shortCopy('Questions', 'Qs', dense)} <b>${q}</b>` : 'No questions';
+    $('qchip').style.color = q ? '' : 'var(--sub)';
+  }
+  if (data) {
     const stale = failing || Date.now() - lastOk > 5 * 60000;
     const h = data.health;
-    const lv = stale ? 'bad' : h ? h.level : 'ok';
+    const alertsAvailable = Array.isArray(h?.alerts);
+    const lv = stale ? 'bad' : alertsAvailable ? h.level : 'warn';
     st.className = 'hchip lv-' + lv;
-    $('statusText').textContent = stale ? "Can't reach NW2 · showing older data"
-      : !h ? `Notion synced ${syncMin}m ago`
+    $('statusText').textContent = stale ? `Data from ${new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit' }).format(lastOk)}`
+      : !alertsAvailable ? 'Couldn’t load alerts'
       : h.level === 'ok' ? 'All systems normal' // last sync time: in the panel (Notion sync row) — keeps the chip short (11/8)
-      : h.bad ? `${plural(h.bad, 'issue')}${h.warn ? `, ${plural(h.warn, 'warning')}` : ''}` : plural(h.warn, 'warning');
+      : h.level === 'bad' ? 'Needs attention' : 'Warnings';
   }
 }
 let lastMode = null;
@@ -1892,15 +2075,38 @@ function renderBatt() {
   el.className = 'hchip bchip' + (b.ac ? (charging ? ' charging' : '') : b.pct < 25 ? ' on-bat low' : ' on-bat');
   el.style.display = '';
 }
-try { navigator.getBattery?.().then((b) => { batt = b; const on = () => { renderBatt(); if (!screenOff) load(); }; b.addEventListener('chargingchange', on); b.addEventListener('levelchange', renderBatt); renderBatt(); load(); }).catch(() => {}); } catch {}
-async function load() {
+try { navigator.getBattery?.().then((b) => { batt = b; const on = () => { renderBatt(); load(true); }; b.addEventListener('chargingchange', on); b.addEventListener('levelchange', renderBatt); on(); }).catch(() => {}); } catch {}
+let loadFlight = null, loadFollowUp = null, loadController = null, loadSequence = 0;
+function load(afterCurrent = false) {
+  if (screenOff) return;
   if (!key) return showLogin();
+  if (loadFlight) {
+    if (!afterCurrent) return loadFlight;
+    return loadFollowUp ??= loadFlight.then(() => {
+      loadFollowUp = null;
+      return load();
+    });
+  }
+  const controller = loadController = new AbortController();
+  loadFlight = loadSnapshot(++loadSequence, controller).finally(() => {
+    loadFlight = null;
+    loadController = null;
+  });
+  return loadFlight;
+}
+async function loadSnapshot(sequence, controller) {
+  const current = () => sequence === loadSequence && !screenOff;
+  const timer = setTimeout(() => controller.abort(), 30_000);
+  const cancelled = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true }));
   try {
     const b = battInfo();
-    const r = await fetch(b ? `${API}?bat=${b.pct}&ac=${b.ac ? 1 : 0}` : API, { headers: { 'x-nw2-dash': key }, cache: 'no-store' });
+    const r = await Promise.race([fetch(b ? `${API}?bat=${b.pct}&ac=${b.ac ? 1 : 0}` : API,
+      { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: controller.signal }), cancelled]);
+    if (!current()) return;
     if (r.status === 401) { key = null; return showLogin('That key didn\'t work. Please try again.'); }
     if (!r.ok) throw new Error(r.status);
-    const fresh = await r.json();
+    const fresh = await Promise.race([r.json(), cancelled]);
+    if (!current()) return;
     const keys = new Set();
     for (const k of ['today_list', 'follow_today', 'waiting', 'undated', 'tomorrow_list', 'later']) (fresh[k] || []).forEach((t) => keys.add(tKey(t)));
     (fresh.notices?.fyi || []).forEach((f) => keys.add(fKey(f)));
@@ -1911,7 +2117,11 @@ async function load() {
     if (page === 'usage') refreshUsagePage();
     if ($('healthPanel').style.display === 'flex') openHealth();
     if (ritual) renderRitual();
-  } catch (e) { failing = true; }
+  } catch {
+    if (!current()) return;
+    failing = true;
+    if (!data) render();
+  } finally { clearTimeout(timer); }
   tick();
 }
 async function act(action, id, opts = {}) {
@@ -1921,21 +2131,26 @@ async function act(action, id, opts = {}) {
       const result = r.status === 409 ? await r.json().catch(() => null) : null;
       toast(result?.error === 'not_open' ? 'This task is no longer open' : "Didn't go through. Try again in a bit.");
     } else if (action === 'refresh') toast('Asked Notion to resync');
+    else if ((await r.json().catch(() => null))?.mirror === 'pending') toast('Notion updated · board syncing', 4000);
   } catch { toast("Can't reach NW2"); }
-  if (!opts.keepalive) load();
+  if (!opts.keepalive) load(true);
 }
 // Done / Tomorrow are undoable for 5 s: the item leaves the screen at once, the write goes out when the undo window closes.
 const UNDO_MS = 5000;
 const pending = new Map(); // page_id → { action, timer }
+function renderUndo() {
+  $('undoStack').innerHTML = [...pending].map(([id, { action }]) =>
+    `<div class="undoNotice"><span>${action === 'done' ? 'Marked done' : 'Moved to tomorrow'}${findTask(id)?.title ? ` · ${esc(findTask(id).title)}` : ''}</span><button type="button" data-undo="${esc(id)}">Undo</button></div>`).join('');
+}
 function queueAct(action, id) {
   if (pending.has(id)) return;
   pending.set(id, { action, timer: setTimeout(() => commitAct(id), UNDO_MS) });
   render(); if ($('healthPanel').style.display === 'flex') openHealth(); if (ritual) renderRitual();
-  toast(`${action === 'done' ? 'Marked done' : 'Moved to tomorrow'}<button type="button" data-undo="${id}">Undo</button>`, UNDO_MS);
+  renderUndo();
 }
-function commitAct(id) { const p = pending.get(id); if (!p) return; pending.delete(id); act(p.action, id); }
-function undoAct(id) { const p = pending.get(id); if (!p) return; clearTimeout(p.timer); pending.delete(id); render(); if ($('healthPanel').style.display === 'flex') openHealth(); if (ritual) renderRitual(); toast('Undone'); }
-addEventListener('pagehide', () => { for (const [id, p] of pending) { clearTimeout(p.timer); act(p.action, id, { keepalive: true }); } pending.clear(); });
+function commitAct(id) { const p = pending.get(id); if (!p) return; pending.delete(id); renderUndo(); act(p.action, id); }
+function undoAct(id) { const p = pending.get(id); if (!p) return; clearTimeout(p.timer); pending.delete(id); renderUndo(); render(); if ($('healthPanel').style.display === 'flex') openHealth(); if (ritual) renderRitual(); toast('Undone'); }
+addEventListener('pagehide', () => { for (const [id, p] of pending) { clearTimeout(p.timer); act(p.action, id, { keepalive: true }); } pending.clear(); renderUndo(); });
 // A tapped (or swiped) row slides out (right = done, left = tomorrow), then the action is queued.
 function leaveRow(b, action, id) {
   const row = b.closest('.row,.k,.tl');
@@ -1952,27 +2167,46 @@ function leaveRowEl(row, action, id, delay = 0) {
 // ── Swipe a task row: right = Done, left = Tomorrow (Ben 2026-10-28). Hold still for half a second = details. ──
 const SWIPE = 90;
 let sw = null;
+let holdRelease = false;
 document.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  holdRelease = false;
+  if (sw || e.isPrimary === false || e.button !== 0) return;
   if (drawerSwipe && drawerSwipe.id === e.pointerId) return;
   const row = e.target.closest('[data-key^="t:"]'); if (!row || e.target.closest('button')) return;
   const id = row.dataset.key.slice(2);
-  sw = { row, id, x0: e.clientX, y0: e.clientY, dx: 0, moved: false, lp: setTimeout(() => { if (sw && !sw.moved) { sw = null; openDetail(id); } }, 550) };
+  const gesture = { row, id, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, axis: null, held: false };
+  sw = gesture;
+  gesture.lp = setTimeout(() => {
+    if (sw !== gesture || gesture.axis) return;
+    gesture.held = true;
+    openDetail(id);
+  }, 550);
 });
 document.addEventListener('pointermove', (e) => {
-  if (!sw) return;
+  if (!sw || sw.pointerId !== e.pointerId || sw.held || sw.axis === 'y') return;
   const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
-  if (!sw.moved) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; sw.moved = true; clearTimeout(sw.lp); if (Math.abs(dy) > Math.abs(dx)) { sw = null; return; } }
+  if (!sw.axis) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    clearTimeout(sw.lp);
+    sw.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+    if (sw.axis === 'y') return;
+  }
   sw.dx = dx; sw.row.style.transition = 'none'; sw.row.style.transform = `translateX(${Math.round(dx * 0.8)}px)`;
   sw.row.classList.toggle('sw-r', dx > SWIPE && !inWaitingList(sw.id)); sw.row.classList.toggle('sw-l', dx < -SWIPE);
 });
-function endSwipe() {
-  if (!sw) return; clearTimeout(sw.lp);
-  const { row, id, dx } = sw; sw = null;
+function endSwipe(e) {
+  if (!sw || sw.pointerId !== e.pointerId) return;
+  clearTimeout(sw.lp);
+  const { row, id, dx, axis, held } = sw;
+  sw = null;
   row.classList.remove('sw-r', 'sw-l');
+  row.style.transition = '';
+  row.style.transform = '';
+  if (e.type !== 'pointerup') return;
+  if (held) { holdRelease = true; return; }
+  if (axis !== 'x' || !row.isConnected) return;
   if (dx > SWIPE && !inWaitingList(id)) leaveRowEl(row, 'done', id);
   else if (dx < -SWIPE) leaveRowEl(row, 'tomorrow', id);
-  else { row.style.transition = ''; row.style.transform = ''; }
 }
 document.addEventListener('pointerup', endSwipe); document.addEventListener('pointercancel', endSwipe);
 // ── Task details + QR code to open the Notion page on the phone ──
@@ -2070,12 +2304,12 @@ function setVoice(state, msg) {
   st.querySelector('.vdot').style.visibility = state === 'listening' ? 'visible' : 'hidden';
   $('vStateText').textContent = msg ?? ({ listening: 'Listening… speak now, then tap Stop (or just pause).', review: 'Check the text, fix anything, then send.', sending: 'Sending…', idle: '' }[state] || '');
   $('vStop').style.display = state === 'listening' ? '' : 'none';
-  $('vAgain').style.display = state === 'listening' || !(SR || window.MediaRecorder) ? 'none' : '';
+  $('vAgain').style.display = state === 'listening' || state === 'sending' || !(SR || window.MediaRecorder) ? 'none' : '';
   $('vSend').disabled = state === 'sending' || !$('vText').value.trim();
 }
 function openVoice() {
   if (!data) return;
-  $('vText').value = ''; vFinal = '';
+  $('vText').value = ''; vFinal = ''; vEdited = false; vReq++;
   showBoardOverlay('voice');
   if (!SR && !(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)) { setVoice('review', 'Voice needs Chrome. You can type instead.'); $('vText').focus(); return; }
   startRec();
@@ -2127,6 +2361,7 @@ async function transcribe(blob) {
   finally { if (id === vReq) vPending = false; }
 }
 function startRec() {
+  if (vState === 'sending') return;
   stopRec(false); vFinal = ''; $('vText').value = ''; vEdited = false; vReq++; vSendAfter = false; vPending = false;
   if (!SR) { // no Web Speech (not Chrome): record for nw2-voice only
     setVoice('listening', 'Recording… speak now, then tap Stop.'); startMedia();
@@ -2144,6 +2379,7 @@ function startRec() {
 function stopRec(toReview) { clearTimeout(vTimer); if (rec) { try { rec.onend = rec.onresult = rec.onerror = null; rec.stop(); } catch {} rec = null; } if (toReview) setVoice('review'); stopMedia(toReview); }
 function closeVoice() { stopRec(false); vReq++; vSendAfter = false; vPending = false; $('voice').style.display = 'none'; setVoice('idle'); }
 async function sendVoice() {
+  if (vState === 'sending' || $('voice').style.display !== 'flex') return;
   // Still recording (or nw2-voice still working) and Ben hasn't typed: finish recognition first, then send its text.
   if (!vEdited && ((vState === 'listening' && mrec) || (vState === 'review' && vPending))) {
     vSendAfter = true;
@@ -2151,15 +2387,24 @@ async function sendVoice() {
     return;
   }
   const text = $('vText').value.trim().slice(0, 500); if (!text) return;
-  stopRec(false); vReq++; setVoice('sending');
+  stopRec(false);
+  const id = ++vReq;
+  vSendAfter = false; vPending = false;
+  setVoice('sending');
+  const signal = AbortSignal.timeout(30_000);
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'x-nw2-dash': key, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'inbox', text }) });
+    const r = await fetch(API, { method: 'POST', headers: { 'x-nw2-dash': key, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'inbox', text }), signal });
     const out = await r.json().catch(() => ({}));
+    if (id !== vReq) return;
+    signal.throwIfAborted();
     if (r.ok && out.ok) { closeVoice(); toast("Sent to NW2 · it'll show up in your tasks within about an hour.", 4500); return; }
     setVoice('review', { bad_text: 'Nothing to send — 1 to 500 characters.', daily_limit: "Daily limit reached (30 a day). Try again tomorrow.", save_failed: "Couldn't save. Try again in a bit." }[out.error] || "Didn't go through. Try again in a bit.");
-  } catch { setVoice('review', "Can't reach NW2 right now. Try again in a bit."); }
+  } catch {
+    if (id !== vReq) return;
+    setVoice('review', signal.aborted ? 'Timed out · it may have been saved. Check Inbox to confirm.' : "Can't reach NW2 right now. Try again in a bit.");
+  }
 }
-$('vText').addEventListener('input', () => { vEdited = true; $('vSend').disabled = !$('vText').value.trim(); });
+$('vText').addEventListener('input', () => { vEdited = true; $('vSend').disabled = vState === 'sending' || !$('vText').value.trim(); });
 $('voice').addEventListener('click', (e) => { if (e.target.id === 'voice') closeVoice(); });
 let panelKind = 'health';
 let codexCache, codexBusy = false, codexTimer = null;
@@ -2267,7 +2512,7 @@ async function refreshCodex() {
   const queued = codexCache?.queue?.length;
   const suffix = n?.level === 'bad' && n.stale_min != null ? ` ${n.stale_min}m` : queued ? ` · ${queued} queued` : '';
   chip.title = `Codex · ${label}${suffix}`;
-  chip.textContent = queued && n?.level !== 'bad' && ['compact', 'narrow'].includes(detectLayout()) ? `Codex · ${label} · Q${queued}` : chip.title;
+  chip.textContent = queued && n?.level !== 'bad' && (denseLayout() || detectLayout() === 'narrow') ? `Codex · ${label} · Q${queued}` : chip.title;
   $('nav-codex').textContent = label + suffix;
   chip.classList.toggle('lv-bad', n?.level === 'bad');
   if (page === 'codex' && !screenOff) render();
@@ -2288,7 +2533,7 @@ function checksPage(health) {
   const writerLevel = writer ? (writer.level === 'bad' || writer.level === 'warn' ? writer.level : 'ok') : 'stale';
   const footer = `<div class="card checks-writer checks-line lv-${writerLevel}"><div>${shortCopy('Task Hub writer', 'Task Hub', true)} · ${esc(writer?.note ?? 'Status unavailable')}</div></div>`;
   if (!c) {
-    return `<div class="checks-body"><div class="card checks-summary page-message${c === null ? ' error' : ''}" role="status">${c === undefined ? 'Loading…' : 'Checks unavailable'}</div>${footer}</div>`;
+    return `<div class="checks-body"><div class="card checks-summary page-message${c === null ? ' error' : ''}" role="status">${c === undefined ? 'Loading…' : 'Checks unavailable · couldn’t load alerts'}</div>${footer}</div>`;
   }
   const title = { ok: 'All systems ok', warn: 'Needs you', stale: "Health check hasn't run" }[c.level];
   const section = (area, name, rows) => `<section class="card checks-${area}"><h2>${name}</h2>${rows || '<div class="checks-muted">None</div>'}</section>`;
@@ -2296,7 +2541,11 @@ function checksPage(health) {
   const itemLine = x => esc([x.status === 'error' ? 'Check error' : '', x.item, x.detail].filter(Boolean).join(' · '));
   const alerts = c.items.filter(x => x.status === 'alert').map(x => line(itemLine(x), 'bad')).join('');
   const hints = c.items.filter(x => x.status !== 'alert').map(x => line(itemLine(x), x.status === 'error' || x.ben_action ? 'warn' : 'stale')).join('');
-  const open = c.open_alerts.map(x => line(esc([x.item, x.since, x.source].filter(Boolean).join(' · ')), 'stale')).join('');
+  const open = !Array.isArray(health?.alerts) || !Array.isArray(c.open_alerts)
+    ? '<div class="checks-muted">Couldn’t load alerts</div>'
+    : c.open_alerts.length
+      ? c.open_alerts.map(x => line(esc([x.item, x.since, x.source].filter(Boolean).join(' · ')), 'stale')).join('') + '<div class="checks-muted">Up to 30 open alerts shown</div>'
+      : '<div class="checks-muted">No open alerts</div>';
   const skipped = c.counts.skipped ? ` · ${esc(c.counts.skipped)} skipped` : '';
   const last = c.run ? `Last run ${esc(c.run.ran_at)} · ${shortCopy(`${c.run.age_min} min ago`, `${c.run.age_min}m ago`, true)} · ${esc(plural(c.counts.total, 'check'))}${skipped}` : 'Not run yet';
   const count = c.counts.alert;
@@ -2350,7 +2599,7 @@ function openHealth(kind = panelKind) {
     ? '<div class="defn">Tasks whose Do Date or Due Date is before today and aren\'t done yet. Move them to tomorrow or mark them done.</div>'
       + (v.overdue.length ? hintBar() + v.overdue.map((t) => ROWS.both(t)).join('') : '<div class="empty">Nothing overdue</div>')
     : kind === 'questions'
-    ? (v.questions.items.length ? v.questions.items.map((x) => `<div class="halert"><div class="m">${esc(x.topic)}</div><div class="t" style="font-size:16px;font-weight:400">${esc(x.question)}</div></div>`).join('') + `<div class="m" style="padding-top:10px">${v.questions.total > v.questions.items.length ? `+${v.questions.total - v.questions.items.length} more · ` : ''}Answer in NW2-Ask (posted daily at 12:10 and 20:30)</div>` : '<div class="empty">No open questions</div>')
+    ? (!v.questions ? '<div class="empty">Questions unknown</div>' : v.questions.items.length ? v.questions.items.map((x) => `<div class="halert"><div class="m">${esc(x.topic)}</div><div class="t" style="font-size:16px;font-weight:400">${esc(x.question)}</div></div>`).join('') + `<div class="m" style="padding-top:10px">${v.questions.total > v.questions.items.length ? `+${v.questions.total - v.questions.items.length} more · ` : ''}Answer in NW2-Ask (posted daily at 12:10 and 20:30)</div>` : '<div class="empty">No open questions</div>')
     : BLOCKS.health(v) + '<div class="detailsRow"><button class="btn primary" id="healthDetails" type="button">Details</button><span class="m">Spending, 7:45 acceptance, run history, alerts</span></div>';
   showBoardOverlay('healthPanel');
 }
@@ -2378,23 +2627,34 @@ function mealsPanel() {
 // Immediate (no undo window): the pantry side keeps the latest report per meal, so a wrong tap is fixed by reporting again
 // from the panel in Pantry-Ask. After a 200 the feed is re-fetched so the row shows ✓.
 let mealEdit = null; // "<date>|<meal>" of the row whose text box is open
+const mealsSending = new Set();
 async function reportMeal(meal, ate, text) {
   if (!data) return;
-  const date = data.today; const label = `${meal} ${ate ? '✓' : text ? '≠' : 'skipped'}`;
+  const date = data.today, k = `${date}|${meal}`;
+  if (mealsSending.has(k)) return;
+  mealsSending.add(k);
+  render();
+  const label = `${meal} ${ate ? text ? '≠' : '✓' : 'skipped'}`;
   try {
     const r = await fetch(API, { method: 'POST', headers: { 'x-nw2-dash': key, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'pantry_report', date, meal, ate, text: text || null }) });
     const out = await r.json().catch(() => ({}));
-    if (r.ok && out.ok) { mealEdit = null; toast(`Logged · ${label}${out.status === 'Changed' ? ' · noted for tonight' : ''}`, 3000); load(); return; }
+    if (r.ok && out.ok) {
+      if (mealEdit === k) mealEdit = null;
+      toast(`Logged · ${label}${out.status === 'Changed' ? ' · noted for tonight' : ''}${out.log_ok === false ? ' · operation log unavailable' : ''}`, 3000);
+      await load(true);
+      return;
+    }
     toast(out.error === 'bad_report' ? "Can't log that one (today's meals only)." : `Didn't go through${out.error ? ` (${esc(String(out.error)).slice(0, 60)})` : ''}. Try again in a bit.`, 4000);
   } catch { toast("Can't reach NW2"); }
+  finally { mealsSending.delete(k); if (!screenOff) render(); }
 }
 document.addEventListener('submit', (e) => {
   const f = e.target.closest('form.mrf'); if (!f) return; e.preventDefault();
   const t = f.querySelector('input').value.trim(); if (!t) return; reportMeal(f.dataset.meal, true, t);
 });
 // Shopping list (dash-d14): read-only, grouped by store, urgent first. Routes / lanes come later (Pantry × NW2 step 3).
-function shoppingPanel({ emptyFooter = false } = {}) {
-  const pantry = data.notices?.pantry, sh = pantry?.shopping || [];
+function shoppingPanel({ emptyFooter = false, pantry = data.notices?.pantry } = {}) {
+  const sh = pantry?.shopping || [];
   const empty = '<div class="empty">Nothing on the list</div>';
   if (!sh.length && !emptyFooter) return empty;
   const by = new Map(); sh.forEach((x) => { if (!by.has(x.store)) by.set(x.store, []); by.get(x.store).push(x); });
@@ -2482,8 +2742,9 @@ function usageAPI(meter, budget, days) {
   const projection = usageStatus(meter) !== 'unknown' && Number.isFinite(meter.projected_at_reset) && Number.isFinite(cap)
     ? meter.projected_at_reset / 100 * cap : null;
   const reached = Number.isFinite(actual) && Number.isFinite(cap) && cap > 0 && actual >= cap;
-  const oldDays = days === undefined ? 'Loading…' : days?.length
-    ? days.map(d => `<span>${esc(shortDay(d.day).split(' ')[1])} <b>${usageDollars(d.usd)}</b></span>`).join(' · ') : 'Unavailable';
+  const oldDays = days === undefined ? 'Loading…' : days === null
+    ? '<button class="btn" id="bud3Retry" type="button">Unavailable · tap to retry</button>'
+    : days.map(d => `<span>${esc(shortDay(d.day).split(' ')[1])} <b>${usageDollars(d.usd)}</b></span>`).join(' · ');
   const sources = meter?.by_source;
   return `<div class="usage-breakdown"><h3>Monthly spend</h3>
     <div class="usage-api-spend"><span>Spent <b>${usageDollars(actual)}</b></span><span>Cap <b>${usageDollars(cap)}</b></span>
@@ -2536,8 +2797,10 @@ async function refreshUsagePage() {
   if (page === 'usage' && !screenOff) render();
 }
 async function loadBud3() {
-  if (bud3Busy || Date.now() - bud3ReadAt < 10 * 60_000) return;
+  if (!key || screenOff || bud3Busy || (bud3 && Date.now() - bud3ReadAt < 10 * 60_000)) return;
   bud3Busy = true;
+  bud3 = undefined;
+  if (page === 'usage') render();
   try {
     const r = await fetch(API + '?section=health_detail', { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
     if (!r.ok) throw new Error();
@@ -2550,12 +2813,16 @@ async function loadBud3() {
       const date = new Date(Date.UTC(y, mon - 1, day + offset)).toISOString().slice(0, 10);
       return { day: date, usd: by.get(date) || 0 };
     });
+    bud3ReadAt = Date.now();
   } catch { bud3 = null; }
-  finally { bud3Busy = false; bud3ReadAt = Date.now(); }
+  finally { bud3Busy = false; }
   if (page === 'usage' && !screenOff) render();
 }
-$('healthPanel').addEventListener('click', (e) => { if (e.target.id === 'healthPanel') closeHealth(); });
-function toast(html, ms = 2500) { const t = $('toast'); t.innerHTML = html; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
+$('healthPanel').addEventListener('click', (e) => {
+  if (e.target.id === 'healthPanel' && !(holdRelease && e.detail)) closeHealth();
+  holdRelease = false;
+});
+function toast(html, ms = 2500) { const t = $('toastMessage'); t.innerHTML = html; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, ms); }
 function showLogin(msg) { showBoardOverlay('login'); if (msg) toast(msg); $('key').focus(); }
 $('loginForm').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value.trim(); store.set('nw2.key', key); $('login').style.display = 'none'; load(); });
 $('loginForm').addEventListener('submit', refreshCodex);
@@ -2563,13 +2830,14 @@ $('loginForm').addEventListener('submit', refreshChecks);
 document.addEventListener('click', (e) => {
   if (e.target.closest('.cds')) { openHealth('countdowns'); return; }
   const mb = e.target.closest('[data-mrep]');
-  if (mb) { const meal = mb.dataset.meal; if (mb.dataset.mrep === 'ate') reportMeal(meal, true, null); else if (mb.dataset.mrep === 'skip') reportMeal(meal, false, null);
+  if (mb) { if (mb.disabled) return; const meal = mb.dataset.meal; if (mb.dataset.mrep === 'ate') reportMeal(meal, true, null); else if (mb.dataset.mrep === 'skip') reportMeal(meal, false, null);
     else { mealEdit = `${data.today}|${meal}`; render(); setTimeout(() => document.querySelector('form.mrf input')?.focus(), 50); } return; }
   if (e.target.closest('[data-mcancel]')) { mealEdit = null; render(); return; }
   const mc = e.target.closest('.meals'); if (mc && !e.target.closest('button,form,input')) { mealsDay = +mc.dataset.day || 0; openHealth('meals'); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.closest('#navbar')) closeDrawer(!b.dataset.panel);
   if (b.dataset.page) { setPage(b.dataset.page); return; }
+  if ('casesRetry' in b.dataset) { refreshCases(); return; }
   if (b.dataset.case) { if (Date.now() - caseSwipeAt > 350) chooseCase(b.dataset.case, true); return; }
   if (b.dataset.panel) { openHealth(b.dataset.panel); return; }
   if (b.dataset.mode) { mode = b.dataset.mode; store.set('nw2.mode', mode); render(); return; }
@@ -2592,7 +2860,9 @@ document.addEventListener('click', (e) => {
   if (b.id === 'healthDetails') { const q = new URLSearchParams(location.search); q.delete('v'); location.href = 'health.html' + (q.toString() ? '?' + q : ''); return; }
   if (b.id === 'healthClose') { closeHealth(); return; }
   if (b.id === 'refresh') { act('refresh'); setTimeout(load, 8000); return; }
-  if (b.dataset.undo) { undoAct(b.dataset.undo); $('toast').style.display = 'none'; return; }
+  if (b.id === 'boardRetry') { load(); return; }
+  if (b.id === 'bud3Retry') { loadBud3(); return; }
+  if (b.dataset.undo) { undoAct(b.dataset.undo); return; }
   if (b.dataset.act && b.dataset.id) {
     if (panelKind === 'detail' && b.closest('#healthPanel')) { $('healthPanel').style.display = 'none'; queueAct(b.dataset.act, b.dataset.id); return; }
     leaveRow(b, b.dataset.act, b.dataset.id);
@@ -2603,18 +2873,25 @@ let curT; const hideCursor = () => document.body.classList.add('nocursor');
 document.addEventListener('mousemove', () => { document.body.classList.remove('nocursor'); clearTimeout(curT); curT = setTimeout(hideCursor, 3000); });
 curT = setTimeout(hideCursor, 3000);
 // Keep the screen on while the page is visible.
-let wakeSentinel = null, screenOff = store.get('nw2.screenoff') === '1';
+let wakeSentinel = null, screenOff = store.get('nw2.screenoff') === '1', brightnessOffTimer = null;
 // Ben 2026-11-06: the Surface shuts down at 04:00 every night (surface/NW2 Nightly Shutdown.cmd). A screen-off from before
 // the last 05:00 Houston time does not carry over to the morning start-up: the board comes up awake. (The 04:00 version
 // reload is before 05:00, so it still stays black.)
 if (screenOff) {
   const at = Number(store.get('nw2.screenoff.at') || 0), c = chi();
-  const last5 = Date.now() - (((c.h - 5 + 24) % 24) * 60 + c.m) * 60e3; // the most recent 05:00 (Houston)
+  const last5 = houstonHourOn(c, 5, c.h < 5 ? -1 : 0);
   if (at < last5) { screenOff = false; store.set('nw2.screenoff', '0'); }
 }
-async function wake() { if (screenOff) return; try { wakeSentinel = await navigator.wakeLock?.request('screen'); } catch {} }
-async function unwake() { try { await wakeSentinel?.release(); } catch {} wakeSentinel = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(); load(); } });
+async function wake() {
+  if (screenOff || wakeSentinel?.released === false) return;
+  try {
+    const lock = await navigator.wakeLock?.request('screen');
+    if (screenOff || wakeSentinel?.released === false) await lock?.release();
+    else wakeSentinel = lock;
+  } catch {}
+}
+async function unwake() { const lock = wakeSentinel; wakeSentinel = null; try { await lock?.release(); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!screenOff && document.visibilityState === 'visible') { wake(); load(); } });
 // Screen off: the page goes black and lets go of the wake lock, so Windows' screen timeout (Ben sets 1 minute) switches the
 // backlight off without leaving full screen. A tap wakes the display (Windows), the next tap brings the board back.
 // Ben 2026-10-30, "right away please": after going black the page also opens nw2screen:off — a link protocol the Surface
@@ -2623,19 +2900,26 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // button wakes to the sign-in screen. Waking the board opens nw2screen:on, which puts the old brightness back.
 // Where the protocol isn't registered nothing happens.
 function setScreenOff(on) {
+  clearTimeout(brightnessOffTimer);
+  brightnessOffTimer = null;
   screenOff = on; store.set('nw2.screenoff', on ? '1' : '0'); if (on) store.set('nw2.screenoff.at', String(Date.now()));
   const el = $('off'); el.style.display = on ? 'block' : 'none';
   document.body.classList.toggle('resting', on);
   if (on) {
+    loadSequence++;
+    loadController?.abort();
     closeDrawer(false);
     setPage('board');
     clearTimeout(paintTimer);
-    closeVoice(); closeRitual(false); closeHealth(); $('toast').style.display = 'none';
+    closeVoice(); closeRitual(false); closeHealth(); $('toastMessage').hidden = true;
     el.querySelector('.offhint').style.animation = 'none'; void el.offsetWidth; el.querySelector('.offhint').style.animation = '';
     unwake();
-    setTimeout(() => { try { location.assign('nw2screen:off'); } catch {} }, 600);
+    brightnessOffTimer = setTimeout(() => {
+      brightnessOffTimer = null;
+      if (screenOff) { try { location.assign('nw2screen:off'); } catch {} }
+    }, 600);
   } else {
-    wake(); tick(); lastMode = curMode(); render(); load();
+    wake(); tick(); lastMode = curMode(); render(); load(true);
     if (Date.now() - wxAt > 30 * 60e3) loadWxNow();
     try { location.assign('nw2screen:on'); } catch {}
   }
@@ -2666,12 +2950,12 @@ document.addEventListener('keydown', (e) => { if (!firstTap || e.key === 'Escape
 if (screenOff) { $('off').style.display = 'block'; document.body.classList.add('resting'); }
 // While the screen is off nothing is fetched; waking catches up at once (setScreenOff(false)).
 let wxAt = 0;
+function loadWxNow() { if (!screenOff) { wxAt = Date.now(); loadWx(); } }
 wake(); tick(); render(); load(); fsLabel(); setInterval(() => { if (!screenOff) load(); }, POLL_MS);
 refreshCodex();
 setInterval(() => { if (codexTimer === null) refreshCodex(); }, 5 * 60_000);
 refreshChecks();
 setInterval(() => { if (checksTimer === null) refreshChecks(); }, 5 * 60_000);
-const loadWxNow = () => { wxAt = Date.now(); loadWx(); };
 loadWxNow(); setInterval(() => { if (!screenOff) loadWxNow(); }, 30 * 60e3);
 // Once a day (04:00) reload to pick up a new version of this page, but only when there is one
 // (compares the HTML on the server with the copy fetched at start-up; inside the shell only this board reloads).
