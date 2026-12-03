@@ -12,7 +12,8 @@
      v6（0284）：依現任連結顯示入口狀態及複製失敗回饋。
      v7（0287）：新增功能入口，Output 討論按案件、區顯示對話版次與換代提醒。
      v8（NW2-Build V41 2026-12-03，工作單 5211b8c4，Ben：「Launchpad 上面也要把 Inbox 拿去置顶，这样我可以快速的寄东西进来」）：
-        最上面一顆 NW2-Inbox 大按鈕，固定入口 hq-go?role=NW2-Inbox（不用看板密碼、換代沿用）。 -->
+        最上面一顆 NW2-Inbox 大按鈕，固定入口 hq-go?role=NW2-Inbox（不用看板密碼、換代沿用）。
+        v8.1（工作單 8ba2cb05，Body-Build V2）：Body 區加 Body-Coach 排序與說明。 -->
 <style>
   :root {
     color-scheme: light dark;
@@ -157,12 +158,12 @@ const GROUPS = [
   { key: "Body",   label: "Body",      cls: "body",   test: (r) => r.role.startsWith("Body-") },
   { key: "Other",  label: "其他",      cls: "hq",     test: () => true },
 ];
-const ORDER = ["HQ","NW2-Build","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Lab","NW2-Board","Pantry-Ask","Pantry-Inbox","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Audit-Build","Body-Build"];
+const ORDER = ["HQ","NW2-Build","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Lab","NW2-Board","Pantry-Ask","Pantry-Inbox","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Audit-Build","Body-Build","Body-Coach"];
 const DESC = {
   "HQ": "跨專案總控、進度與換代", "NW2-Build": "維護、部署、待辦", "NW2-Ask": "每天 12:10／20:30 問你", "NW2-Inbox": "直接輸入：要做的事、提醒、記事",
   "NW2-Lookup": "查證：訊息、會議、錄音", "NW2-Lab": "研發、原型、交接單", "NW2-Board": "Surface 看板",
   "Pantry-Ask": "每天 20:20 確認今天、備明天", "Pantry-Inbox": "吃了什麼、庫存變動", "Pantry-Kitchen": "怎麼煮、怎麼加熱、果昔", "Pantry-Shop": "週六採買", "Pantry-Build": "Pantry 系統",
-  "Audit-Build": "審計系統：案件×階段、AuditReview", "Body-Build": "體態數據系統",
+  "Audit-Build": "審計系統：案件×階段、AuditReview", "Body-Build": "體態數據系統", "Body-Coach": "體態管理：分析與策略（claude.ai 聊天）",
 };
 // v3（11/10，Ben 選「清單上鎖、跳轉不鎖」）：清單要帶看板密碼。和看板同網域，直接用看板存的 localStorage nw2.key；
 // 沒有或 401 → 顯示輸入框（存回同一個 nw2.key，看板也能用）。卡片連結 hq-go?role= 不用密碼。
