@@ -10,7 +10,9 @@
      v4（NW2-Build V34 2026-11-29，Ben：「幫 Audit 做一個固定入口在網頁上」）：加 Audit、Body 兩組。
      v5（0168）：Audit 下方新增 Output 討論與週用量。
      v6（0284）：依現任連結顯示入口狀態及複製失敗回饋。
-     v7（0287）：新增功能入口，Output 討論按案件、區顯示對話版次與換代提醒。 -->
+     v7（0287）：新增功能入口，Output 討論按案件、區顯示對話版次與換代提醒。
+     v8（NW2-Build V41 2026-12-03，工作單 5211b8c4，Ben：「Launchpad 上面也要把 Inbox 拿去置顶，这样我可以快速的寄东西进来」）：
+        最上面一顆 NW2-Inbox 大按鈕，固定入口 hq-go?role=NW2-Inbox（不用看板密碼、換代沿用）。 -->
 <style>
   :root {
     color-scheme: light dark;
@@ -88,6 +90,15 @@
   #output .output-closed summary { min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--muted); cursor:pointer; }
   #output .output-closed[open] summary { margin-bottom:12px; }
   @media (max-width:520px) { #output .output-grid { grid-template-columns:1fr; } }
+  .pin { display:flex; align-items:center; gap:14px; margin:0 0 18px; padding:16px 18px; border-radius:16px;
+         background:#0a5bd3; color:#fff; text-decoration:none; box-shadow:0 2px 10px #0002; }
+  .pin:hover { filter:brightness(1.08); }
+  .pin:active { transform:scale(.99); }
+  .pin:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
+  .pin-icon { font-size:28px; line-height:1; flex:none; }
+  .pin-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .pin-title { font-size:18px; font-weight:700; }
+  .pin-sub { font-size:13px; opacity:.92; overflow-wrap:anywhere; }
   footer { max-width:960px; margin:26px auto 0; color:var(--muted); font-size:12px; line-height:1.6; }
   footer code { font-size:12px; background:var(--card); border:1px solid var(--line); padding:1px 5px; border-radius:5px; }
   @media (max-width:520px) { body { padding:14px 12px 32px; } .grid { grid-template-columns:1fr; } }
@@ -99,6 +110,11 @@
   <div class="hint" id="updated">讀取中…</div>
 </header>
 <main>
+  <a id="inbox-pin" class="pin" href="https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/hq-go?role=NW2-Inbox">
+    <span class="pin-icon" aria-hidden="true">📥</span>
+    <span class="pin-text"><span class="pin-title">丟進 NW2-Inbox</span>
+      <span class="pin-sub">要做的事、提醒、記事、想法——點一下直接開現任對話</span></span>
+  </a>
   <section aria-labelledby="access-heading">
     <h2 id="access-heading">入口</h2>
     <div id="access-cards" class="access-grid"></div>
