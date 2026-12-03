@@ -47,7 +47,7 @@
     overflow-wrap: anywhere;
   }
   .layout { width: min(1240px, 100%); margin: auto; padding: 22px 32px 48px; }
-  nav { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+  nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
   nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 650; text-decoration: none; }
   nav a:hover { text-decoration: underline; }
   h1, h2, h3, p, dl, dd { margin: 0; }
@@ -127,7 +127,10 @@
 </head>
 <body>
 <div class="layout">
-  <nav aria-label="返回入口"><a href="hq.html">← Launchpad</a></nav>
+  <nav aria-label="相關頁面">
+    <a href="hq.html">← Launchpad</a>
+    <a href="audit.html">審計討論線 →</a>
+  </nav>
   <main>
     <h1>案件總覽</h1>
     <form id="password-form" hidden>
