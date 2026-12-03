@@ -9,12 +9,13 @@
 <!-- dash-d36-2026-12-02 · Touch, writes and readback (0268) -->
 <!-- dash-d37-2026-12-02 · Dense Morning, Evening, Tasks and Pantry cards (0271) -->
 <!-- dash-d37.1-2026-12-02 · First-tap full screen retries until it really is full screen (work order a60f18d5) -->
+<!-- dash-d39-2026-12-03 · FYI and Coming Up details (0299) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d37.1-2026-12-02">
+<meta name="nw2-board" content="dash-d39-2026-12-03">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -307,6 +308,21 @@ body.night #toast button{color:#2457D6}
 .dt .dv{font-weight:500;min-width:0;overflow-wrap:anywhere}
 .dt-actions{display:flex;gap:10px;padding:12px 0}
 .dt-qr{display:flex;gap:20px;align-items:center;padding-top:14px;border-top:1px solid var(--line)}
+.dt-qr a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent)}
+[data-fyi],[data-task-tap]{cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+[data-fyi]{min-height:44px}
+[data-fyi]:focus-visible,[data-task-tap]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+#fyiDetail{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:6;background:rgba(10,14,20,.5)}
+#fyiDetail .sheet{display:flex;flex-direction:column;gap:12px;width:min(640px,calc(100vw - 32px));max-height:calc(100dvh - 40px);padding:20px 24px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);animation:riseIn .28s ease-out}
+.fyi-head{display:flex;gap:12px;align-items:flex-start}
+.fyi-head h2{flex:1;margin:0;font-size:22px;line-height:1.3;overflow-wrap:anywhere}
+#fyiClose{min-height:44px}
+#fyiBody{min-height:0;overflow:auto}
+.fyi-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:8px;color:var(--sub);font-size:14px}
+.fyi-section{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
+.fyi-section h3{margin:0 0 4px;font-size:14px;color:var(--sub)}
+.fyi-section p{margin:0;white-space:pre-wrap}
+.fyi-snippet{margin-top:6px;max-height:6lh;line-height:1.4;overflow:auto;white-space:pre-wrap;scrollbar-width:thin;color:var(--ink)}
 .qrbox{background:#fff;border-radius:12px;padding:8px;flex:none;width:168px;height:168px;display:flex;align-items:center;justify-content:center;color:#14181F;font-size:12px;text-align:center}
 .qrbox svg{width:152px;height:152px;display:block}
 /* ── Rituals: Plan my day / Wrap up (batch 4; Ben 2026-10-28: they must leave by themselves) ── */
@@ -561,7 +577,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) :is(.usage-grid,.usage-note
 body.drawer-open #nav-shade{opacity:1;pointer-events:auto}
 body.drawer-open #nav-drawer{transform:translateX(0);visibility:visible;transition-delay:0s}
 body.drawer-open #nav-handle,
-body:is(.resting,:has(> :is(#login,#healthPanel,#ritual,#voice)[style*="display: flex"], > #off[style*="display: block"])) :is(#nav-edge,#nav-handle){visibility:hidden}
+body:is(.resting,:has(> :is(#login,#healthPanel,#fyiDetail,#ritual,#voice)[style*="display: flex"], > #off[style*="display: block"])) :is(#nav-edge,#nav-handle){visibility:hidden}
 #navbar{display:grid;align-content:safe center;gap:10px;padding:16px;flex:1;min-height:0;overflow:auto;touch-action:pan-y}
 #navbar button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;min-height:64px;
   min-width:0;display:grid;align-content:center;justify-items:start;text-align:left;gap:2px;padding:8px 16px}
@@ -911,6 +927,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
   <button class="btn primary big" type="submit">Start</button>
 </form></div>
 <div id="healthPanel"><div class="sheet" id="panel"><div style="display:flex;align-items:center;gap:12px"><h2 style="margin:0;font-size:22px;flex:1" id="panelTitle">System Health</h2><button class="btn" id="healthClose" type="button">Close</button></div><div class="list" id="healthBody"></div></div></div>
+<div id="fyiDetail"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="fyiTitle"><div class="fyi-head"><h2 id="fyiTitle"></h2><button class="btn" id="fyiClose" type="button">Close</button></div><div id="fyiBody"></div></section></div>
 <div id="ritual"><div class="rsheet"><div class="rhead"><div style="flex:1;min-width:0"><div class="rkick" id="rKick"></div><h2 id="rTitle"></h2></div><button class="btn" id="rClose" type="button">Close</button></div><div class="list" id="rBody"></div><div class="rfoot"><span class="m" id="rCount"></span><button class="btn primary" id="rDone" type="button">Looks good</button></div></div></div>
 <div id="voice"><div class="vsheet">
   <div class="rhead"><div style="flex:1;min-width:0"><div class="rkick">ADD TO NW2</div><h2 id="vTitle" style="margin:0;font-size:26px">Say it</h2></div><button class="btn" id="vClose" type="button">Cancel</button></div>
@@ -1239,6 +1256,9 @@ function deriveNotices(d) {
     todayPlain: d.today_list.filter((t) => !timed.has(t.page_id)) };
 }
 const FYG = { today: 'Today', new: 'New', upcoming: 'Coming Up' };
+const fyiAttrs = (f) => `role="button" tabindex="0" aria-haspopup="dialog" data-fyi="${esc(fKey(f))}"${f.id ? ` data-id="${esc(f.id)}"` : ''}`;
+const taskTapAttrs = (t, swipe = false) => t.page_id
+  ? ` data-key="${esc(tKey(t))}" data-task-tap="${swipe ? 'swipe' : 'detail'}" role="button" tabindex="0" aria-haspopup="dialog"` : '';
 const fyBadge = (f) => f.group === 'today' ? '<span class="badge today">Today</span>' : f.group === 'new' ? '<span class="badge new">New</span>'
   : `<span class="badge">${f.due_date ? shortDay(f.due_date) : 'Later'}</span>`;
 const schedTime = (s) => s.all_day ? 'All day' : s.start;
@@ -1363,8 +1383,8 @@ Object.assign(BLOCKS, {
     const sec = (title, n, body) => `<div class="fy-g">${title}${n ? ` · ${n}` : ''}</div>${body}`;
     const sched = v.tmrSched.map((s) => `<div class="tl ${s.kind}"><div class="tl-time">${schedTime(s)}${s.end ? `<span class="e">${s.end}</span>` : ''}</div><div class="tl-bar"></div>
       <div style="min-width:0;flex:1"><div class="t">${esc(s.title)}</div>${s.sub ? `<div class="m">${esc(s.sub)}</div>` : ''}</div></div>`).join('');
-    const tasks = v.tmrTasks.map((t) => `<div class="prow">${t.state === 'Waiting' ? '<span class="badge">Follow up</span>' : '<span class="badge">To-Do</span>'}<div style="min-width:0"><div class="t">${o.dense ? esc(t.title) : cleanTitle(t.title)}</div>${meta(t, o)}</div></div>`).join('');
-    const heads = v.fyiTmr.map((f) => `<div class="fy">${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
+    const tasks = v.tmrTasks.map((t) => `<div class="prow"${taskTapAttrs(t)}>${t.state === 'Waiting' ? '<span class="badge">Follow up</span>' : '<span class="badge">To-Do</span>'}<div style="min-width:0"><div class="t">${o.dense ? esc(t.title) : cleanTitle(t.title)}</div>${meta(t, o)}</div></div>`).join('');
+    const heads = v.fyiTmr.map((f) => `<div class="fy" ${fyiAttrs(f)}>${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
     const body = (v.tmrSched.length ? sec('Schedule', v.tmrSched.length, sched) : o.hideEmpty ? '' : sec('Schedule', 0, '<div class="empty" style="padding:4px 0 8px">No meetings</div>'))
       + (v.tmrTasks.length ? sec('To-Do', v.tmrTasks.length, tasks) : '') + (v.fyiTmr.length ? sec('Heads-up', v.fyiTmr.length, heads) : '');
     return `<section class="card${o.dense ? ' tomorrow-plan' : ''}"><h2>Tomorrow · ${shortDay(v.tomorrow)} <span class="n">${v.tmrSched.length + v.tmrTasks.length}</span></h2><div class="list">${body}</div>${moves}</section>`;
@@ -1376,17 +1396,17 @@ Object.assign(BLOCKS, {
     const upc = v.upcoming || []; const byDay = new Map();
     if (o.hideEmpty && !upc.length && !(v.later || []).length) return '';
     upc.forEach((t) => { const d = t.do_date || t.due_date; if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(t); });
-    const row = (t) => `<div class="prow"${t.page_id ? ` data-key="t:${t.page_id}"` : ''}><span class="badge" style="min-width:0;padding:3px 7px">${t.time || (t.state === 'Waiting' ? 'Follow up' : 'To-Do')}</span><div style="min-width:0"><div class="t c1">${o.dense ? esc(t.title) : cleanTitle(t.title)}</div>${t.project ? `<div class="m c1">${o.dense ? shortCopy(t.project, projectShort(t.project), true) : esc(projectShort(t.project))}</div>` : ''}</div></div>`;
+    const row = (t) => `<div class="prow"${taskTapAttrs(t, true)}><span class="badge" style="min-width:0;padding:3px 7px">${t.time || (t.state === 'Waiting' ? 'Follow up' : 'To-Do')}</span><div style="min-width:0"><div class="t c1">${o.dense ? esc(t.title) : cleanTitle(t.title)}</div>${t.project ? `<div class="m c1">${o.dense ? shortCopy(t.project, projectShort(t.project), true) : esc(projectShort(t.project))}</div>` : ''}</div></div>`;
     const days = [...byDay.entries()].map(([d, ts]) => `<div class="fy-g">${shortDay(d)} · ${ts.length}</div>${ts.map(row).join('')}`).join('');
     const strip = `<div class="wkstrip">${v.week.map((w) => `<span class="${w.n ? '' : 'z'}">${shortDay(w.date).slice(0, 3)}<b>${w.n}</b></span>`).join('')}</div>`;
-    const later = v.later.map((t) => `<div class="prow"><span class="badge">${shortDay(t.do_date || t.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(t.title)}</div>${t.project ? `<div class="m c1">${shortCopy(t.project, projectShort(t.project), o.dense)}</div>` : ''}</div></div>`).join('');
+    const later = v.later.map((t) => `<div class="prow"${taskTapAttrs(t)}><span class="badge">${shortDay(t.do_date || t.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(t.title)}</div>${t.project ? `<div class="m c1">${shortCopy(t.project, projectShort(t.project), o.dense)}</div>` : ''}</div></div>`).join('');
     return `<section class="card${o.cls ? ' ' + o.cls : ''}"><h2>Coming Up <span class="n">${upc.length}</span></h2>${strip}<div class="list">${days || (o.hideEmpty ? '' : '<div class="empty" style="padding:6px 0 10px">Nothing else this week</div>')}
       ${later ? `<div class="fy-g">Later</div>${later}` : ''}</div></section>`;
   },
   // Heads-up (dash-d20, Ben 11/22: keep it apart from the schedule, pinned at the top): evening = FYI dated tomorrow or later.
   headsUp: (v, o = {}) => {
     const items = [...v.fyiTmr, ...v.fyiLater]; if (!items.length) return '';
-    const rows = items.slice(0, 5).map((f) => `<div class="prow"><span class="badge">${f.due_date === v.tomorrow ? shortCopy('Tomorrow', 'Tmrw', o.dense) : shortDay(f.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
+    const rows = items.slice(0, 5).map((f) => `<div class="prow" ${fyiAttrs(f)}><span class="badge">${f.due_date === v.tomorrow ? shortCopy('Tomorrow', 'Tmrw', o.dense) : shortDay(f.due_date)}</span><div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
     return `<section class="card fixed"${o.dense ? '' : ' style="padding:16px 20px 10px"'}><h2 style="font-size:17px;margin-bottom:4px">Heads-up <span class="n">${items.length}</span></h2>${rows}${items.length > 5 ? `<div class="m" style="padding-top:6px">+${items.length - 5} more</div>` : ''}</section>`;
   },
   // Up next (dash-d20, Ben 11/22): standalone card version of the Schedule footer lines (kept for layouts without a Schedule).
@@ -1450,7 +1470,7 @@ Object.assign(BLOCKS, {
     for (const g of ['today', 'new', 'upcoming']) {
       const items = v.fyi.filter((f) => f.group === g).slice(0, Math.max(0, max - shown));
       if (!items.length) continue; shown += items.length;
-      parts.push(`<div class="fy-g">${FYG[g]}</div>` + items.map((f) => `<div class="fy${fr(fKey(f))}" data-key="${fKey(f)}">${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join(''));
+      parts.push(`<div class="fy-g">${FYG[g]}</div>` + items.map((f) => `<div class="fy${fr(fKey(f))}" data-key="${esc(fKey(f))}" ${fyiAttrs(f)}>${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join(''));
     }
     const rest = v.fyi.length - shown;
     return `<section class="card${o.dense && o.max ? ' work-fyi' : ''}"><h2>FYI <span class="n">${v.fyi.length}</span></h2><div class="list">${parts.join('') || '<div class="empty">Nothing new</div>'}${rest > 0 ? `<div class="m" style="padding-top:8px">+${rest} more</div>` : ''}</div></section>`;
@@ -1819,6 +1839,7 @@ function closeDrawer(restoreFocus = true) {
 }
 function showBoardOverlay(id) {
   closeDrawer(false);
+  if (id !== 'fyiDetail') closeFyiDetail(false);
   $(id).style.display = 'flex';
 }
 $('nav-handle').addEventListener('click', openDrawer);
@@ -1873,6 +1894,7 @@ function resetPageIdle() {
 }
 function setPage(next) {
   if (page === next) return;
+  closeFyiDetail(false);
   if (page === 'codex') {
     clearInterval(codexTimer);
     codexTimer = null;
@@ -1911,11 +1933,13 @@ function setPage(next) {
 for (const event of ['pointerdown', 'keydown', 'wheel']) {
   document.addEventListener(event, resetPageIdle, { capture: true, passive: true });
   document.addEventListener(event, resetDrawerIdle, { capture: true, passive: true });
+  document.addEventListener(event, resetFyiIdle, { capture: true, passive: true });
 }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.repeat) return;
   // Board V4 12/1 merge (0167 + 0180): Groups panel first, then the drawer, then back to the board.
-  if (panelKind === 'groups' && $('healthPanel').style.display === 'flex') closeHealth();
+  if (fyiDetailState) closeFyiDetail();
+  else if ((panelKind === 'groups' || panelKind === 'detail') && $('healthPanel').style.display === 'flex') closeHealth();
   else if (drawerOpen) closeDrawer();
   else if (page !== 'board') setPage('board');
 });
@@ -1989,7 +2013,7 @@ function render() {
     if (keepTyped) { const i = main.querySelector('form.mrf input'); if (i) i.value = keepTyped; }
     // First time a mode is shown after loading: the first row of each list peeks right (shows the Done colour) and settles back.
     // (Delayed a bit so the weather/AQI re-renders that follow the first paint don't cut it short.)
-    if (!peeked.has(m)) { peeked.add(m); setTimeout(() => { if (curMode() === m) main.querySelectorAll('.list').forEach((l) => l.querySelector('[data-key^="t:"]')?.classList.add('peek')); }, 1500); }
+    if (!peeked.has(m)) { peeked.add(m); setTimeout(() => { if (curMode() === m) main.querySelectorAll('.list').forEach((l) => l.querySelector('[data-key^="t:"]:not([data-task-tap="detail"])')?.classList.add('peek')); }, 1500); }
   };
   clearTimeout(paintTimer);
   if (paintedMode !== null && (paintedMode !== m || paintedPage !== page) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -2167,25 +2191,34 @@ function leaveRowEl(row, action, id, delay = 0) {
 }
 // ── Swipe a task row: right = Done, left = Tomorrow (Ben 2026-10-28). Hold still for half a second = details. ──
 const SWIPE = 90;
+const TASK_TAP_DIST = 10, TASK_HOLD_MS = 500;
+const ROW_CONTROL = 'button, input, .btn';
 let sw = null;
 let holdRelease = false;
 document.addEventListener('pointerdown', (e) => {
   holdRelease = false;
   if (sw || e.isPrimary === false || e.button !== 0) return;
   if (drawerSwipe && drawerSwipe.id === e.pointerId) return;
-  const row = e.target.closest('[data-key^="t:"]'); if (!row || e.target.closest('button')) return;
+  const row = e.target.closest('[data-key^="t:"]'); if (!row || e.target.closest(ROW_CONTROL)) return;
   const id = row.dataset.key.slice(2);
-  const gesture = { row, id, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, axis: null, held: false };
+  const tap = Boolean(row.dataset.taskTap);
+  const gesture = { row, id, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, axis: null, held: false,
+    tap, swipe: row.dataset.taskTap !== 'detail', startedAt: Date.now(), moved: 0 };
   sw = gesture;
   gesture.lp = setTimeout(() => {
     if (sw !== gesture || gesture.axis) return;
     gesture.held = true;
     openDetail(id);
-  }, 550);
+  }, tap ? TASK_HOLD_MS : 550);
 });
 document.addEventListener('pointermove', (e) => {
-  if (!sw || sw.pointerId !== e.pointerId || sw.held || sw.axis === 'y') return;
+  if (!sw || sw.pointerId !== e.pointerId || sw.held) return;
   const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
+  if (sw.tap) {
+    sw.moved = Math.max(sw.moved, Math.hypot(dx, dy));
+    if (sw.moved >= TASK_TAP_DIST) clearTimeout(sw.lp);
+  }
+  if (!sw.swipe || sw.axis === 'y') return;
   if (!sw.axis) {
     if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
     clearTimeout(sw.lp);
@@ -2198,16 +2231,26 @@ document.addEventListener('pointermove', (e) => {
 function endSwipe(e) {
   if (!sw || sw.pointerId !== e.pointerId) return;
   clearTimeout(sw.lp);
-  const { row, id, dx, axis, held } = sw;
+  const { row, id, dx, axis, held, tap, startedAt, moved, x0, y0 } = sw;
   sw = null;
   row.classList.remove('sw-r', 'sw-l');
   row.style.transition = '';
   row.style.transform = '';
   if (e.type !== 'pointerup') return;
   if (held) { holdRelease = true; return; }
+  if (tap && row.isConnected && moved < TASK_TAP_DIST && Math.hypot(e.clientX - x0, e.clientY - y0) < TASK_TAP_DIST
+      && !e.target.closest(ROW_CONTROL)) {
+    const heldFor = Date.now() - startedAt;
+    // A queued timer may lose the race to pointerup. Preserve a stationary hold in that case.
+    if (heldFor < TASK_HOLD_MS || !axis) {
+      holdRelease = true;
+      openDetail(id);
+      return;
+    }
+  }
   if (axis !== 'x' || !row.isConnected) return;
-  if (dx > SWIPE && !inWaitingList(id)) leaveRowEl(row, 'done', id);
-  else if (dx < -SWIPE) leaveRowEl(row, 'tomorrow', id);
+  if ((dx > SWIPE || (tap && dx === SWIPE)) && !inWaitingList(id)) leaveRowEl(row, 'done', id);
+  else if (dx < -SWIPE || (tap && dx === -SWIPE)) leaveRowEl(row, 'tomorrow', id);
 }
 document.addEventListener('pointerup', endSwipe); document.addEventListener('pointercancel', endSwipe);
 // ── Task details + QR code to open the Notion page on the phone ──
@@ -2226,14 +2269,120 @@ function openDetail(id) {
   const od = odDays(t);
   const row = (k, v) => `<div class="dk">${k}</div><div class="dv">${v}</div>`;
   $('panelTitle').textContent = 'Task';
+  const link = /^https:\/\/(?:www\.)?notion\.so\//i.test(t.url || '') || /^https:\/\/[a-z0-9-]+\.notion\.site\//i.test(t.url || '')
+    ? `<a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Open in Notion</a>` : '';
   $('healthBody').innerHTML = `<div class="dt-title">${esc(t.title)}</div>
     <div class="dt">${row('Project', esc(t.project || '—'))}${row('When', `${when}${od ? ` <span class="odpill">Overdue · ${plural(od, 'day')}</span>` : ''}`)}${row('Priority', esc(t.priority || '—'))}${row('Type', esc(t.type || '—'))}${row('Status', inWaitingList(id) ? 'Waiting on someone' : esc(t.state || 'Open'))}${row('Added by', t.mine ? 'You' : 'NW2')}</div>
     <div class="dt-actions"><button class="btn" type="button" data-act="tomorrow" data-id="${t.page_id}">Tomorrow</button>${inWaitingList(id) ? '' : `<button class="btn primary" type="button" data-act="done" data-id="${t.page_id}">Done</button>`}</div>
-    ${t.url ? `<div class="dt-qr"><div class="qrbox" id="qr">…</div><div class="m" style="font-size:15px">Scan with your phone to open this task in Notion.</div></div>` : ''}`;
+    ${t.url ? `<div class="dt-qr"><div class="qrbox" id="qr">…</div><div class="m" style="font-size:15px">Scan with your phone to open this task in Notion.${link ? `<br>${link}` : ''}</div></div>` : ''}`;
   showBoardOverlay('healthPanel');
   if (t.url) loadQR().then((qrcode) => { const q = qrcode(0, 'M'); q.addData(t.url); q.make(); const box = $('qr'); if (box) box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); })
     .catch(() => { const box = $('qr'); if (box) box.textContent = 'QR unavailable right now'; });
 }
+// ── FYI detail. The board snapshot is available immediately while the source loads. ──
+let fyiDetailState = null, fyiIdle = null;
+function closeFyiDetail(restoreFocus = true) {
+  if (!fyiDetailState) return;
+  const { controller, origin } = fyiDetailState;
+  fyiDetailState = null;
+  controller?.abort();
+  clearTimeout(fyiIdle);
+  $('fyiDetail').style.display = 'none';
+  $('fyiBody').innerHTML = '';
+  if (restoreFocus && origin.isConnected) origin.focus();
+}
+function resetFyiIdle() {
+  if (!fyiDetailState) return;
+  clearTimeout(fyiIdle);
+  fyiIdle = setTimeout(() => {
+    closeFyiDetail(false);
+    if (page !== 'board') setPage('board');
+  }, PAGE_IDLE_MS);
+}
+function fyiSource(source) {
+  if (source === undefined) return '<div class="m" role="status">Loading source…</div>';
+  const { thread, latest } = source || {};
+  if (!thread && !latest) return '<div class="m" role="status">Source unavailable</div>';
+  const channel = { outlook: 'Email', email: 'Email', gmail: 'Email', teams: 'Teams', line: 'LINE', wechat: 'WeChat',
+    imessage: 'iMessage', sms: 'SMS', pocket: 'Pocket' };
+  const date = new Date(latest?.received_at || thread?.last_at || '');
+  let time = '';
+  if (Number.isFinite(date.valueOf())) {
+    const { mon, day, h, m } = chi(date);
+    const pad = (n) => String(n).padStart(2, '0');
+    time = `${pad(mon)}/${pad(day)} ${pad(h)}:${pad(m)}`;
+  }
+  const label = thread?.source ? `[${Object.hasOwn(channel, thread.source) ? channel[thread.source] : thread.source}]` : '';
+  const header = [[label, thread?.subject].filter(Boolean).join(' '), latest?.sender_name, time].filter(Boolean).join(' · ');
+  return `<div>${esc(header)}</div>${latest?.snippet ? `<div class="fyi-snippet" tabindex="0" aria-label="Message excerpt">${esc(latest.snippet)}</div>` : ''}`;
+}
+function renderFyiDetail(item, source) {
+  const f = source?.judgment ? { ...item, ...source.judgment, group: item.group } : item;
+  $('fyiTitle').textContent = f.title;
+  const meta = [FYG[f.group] ? `<span class="badge${f.group === 'today' || f.group === 'new' ? ' ' + f.group : ''}">${FYG[f.group]}</span>` : '',
+    f.due_date && `<span>Due ${esc(shortDay(f.due_date))}</span>`, f.project && `<span>${esc(f.project)}</span>`].filter(Boolean).join('');
+  const section = (label, value) => value ? `<section class="fyi-section"><h3>${label}</h3><p>${esc(value)}</p></section>` : '';
+  const actor = { me: 'You', other: 'Other', staff: 'Staff' };
+  const nextActor = Object.hasOwn(actor, f.next_actor) ? actor[f.next_actor] : f.next_actor;
+  const next = [f.next_step, nextActor === 'none' ? '' : nextActor].filter(Boolean).join(' · ');
+  const appointment = f.appointment;
+  const body = $('fyiBody');
+  const scroll = body.scrollTop;
+  body.innerHTML = `<div class="fyi-meta">${meta}</div>${section('Why', f.reason)}${section('Next', next)}
+    ${section('Evidence', f.evidence)}${!f.reason && !f.next_step ? section('Details', f.detail) : ''}
+    ${appointment ? section('Appointment', [appointment.start, appointment.minutes ? `${appointment.minutes} min` : '', appointment.with].filter(Boolean).join(' · ')) : ''}
+    ${item.id ? `<section class="fyi-section"><h3>Source</h3>${fyiSource(source)}</section>` : ''}`;
+  body.scrollTop = scroll;
+}
+async function openFyiDetail(origin) {
+  const item = data?.notices?.fyi?.find(f => origin.dataset.id ? f.id === origin.dataset.id : fKey(f) === origin.dataset.fyi);
+  if (!item) return;
+  closeFyiDetail(false);
+  const controller = item.id ? new AbortController() : null;
+  const state = { origin, controller };
+  fyiDetailState = state;
+  renderFyiDetail(item);
+  showBoardOverlay('fyiDetail');
+  $('fyiClose').focus();
+  resetFyiIdle();
+  if (!controller) return;
+  const requestKey = key;
+  const timeout = setTimeout(() => controller.abort(), 30_000);
+  let source = null;
+  try {
+    const response = await fetch(API + '?section=fyi_detail&id=' + encodeURIComponent(item.id), {
+      headers: { 'x-nw2-dash': requestKey }, cache: 'no-store', signal: controller.signal,
+    });
+    if (response.ok) source = await response.json();
+    controller.signal.throwIfAborted();
+    if (source?.judgment?.id !== item.id) source = null;
+  } catch {
+    source = null;
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (fyiDetailState === state && requestKey === key) renderFyiDetail(item, source);
+}
+$('fyiDetail').addEventListener('click', (e) => {
+  if (e.target.id === 'fyiDetail' || e.target.id === 'fyiClose') closeFyiDetail();
+});
+document.addEventListener('keydown', (e) => {
+  if (fyiDetailState && e.key === 'Tab') {
+    const controls = [$('fyiClose'), $('fyiBody').querySelector('.fyi-snippet')].filter(Boolean);
+    const index = controls.indexOf(document.activeElement);
+    if (index === -1 || (e.shiftKey ? index === 0 : index === controls.length - 1)) {
+      e.preventDefault();
+      controls[e.shiftKey ? controls.length - 1 : 0].focus();
+    }
+    return;
+  }
+  if (e.repeat || (e.key !== 'Enter' && e.key !== ' ') || e.target.closest?.(ROW_CONTROL)) return;
+  const row = e.target.closest?.('[data-fyi], [data-task-tap]');
+  if (!row) return;
+  e.preventDefault();
+  if ('fyi' in row.dataset) openFyiDetail(row);
+  else openDetail(row.dataset.key.slice(2));
+});
 // ── Rituals (Ben 2026-10-28): "Plan my day" when the morning starts, "Wrap up" when the evening starts.
 // Each pops once a day, closes by itself after 4 minutes of no touch, and can be reopened from the header chip.
 let RITUAL_MS = 4 * 60e3;
@@ -2820,8 +2969,14 @@ async function loadBud3() {
   if (page === 'usage' && !screenOff) render();
 }
 $('healthPanel').addEventListener('click', (e) => {
-  if (e.target.id === 'healthPanel' && !(holdRelease && e.detail)) closeHealth();
+  const openingClick = holdRelease && e.detail;
   holdRelease = false;
+  if (openingClick) {
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
+  if (e.target.id === 'healthPanel') closeHealth();
 });
 function toast(html, ms = 2500) { const t = $('toastMessage'); t.innerHTML = html; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, ms); }
 function showLogin(msg) { showBoardOverlay('login'); if (msg) toast(msg); $('key').focus(); }
@@ -2835,6 +2990,8 @@ document.addEventListener('click', (e) => {
     else { mealEdit = `${data.today}|${meal}`; render(); setTimeout(() => document.querySelector('form.mrf input')?.focus(), 50); } return; }
   if (e.target.closest('[data-mcancel]')) { mealEdit = null; render(); return; }
   const mc = e.target.closest('.meals'); if (mc && !e.target.closest('button,form,input')) { mealsDay = +mc.dataset.day || 0; openHealth('meals'); return; }
+  const fyiRow = e.target.closest('[data-fyi]');
+  if (fyiRow) { openFyiDetail(fyiRow); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.closest('#navbar')) closeDrawer(!b.dataset.panel);
   if (b.dataset.page) { setPage(b.dataset.page); return; }
@@ -2912,7 +3069,7 @@ function setScreenOff(on) {
     closeDrawer(false);
     setPage('board');
     clearTimeout(paintTimer);
-    closeVoice(); closeRitual(false); closeHealth(); $('toastMessage').hidden = true;
+    closeVoice(); closeRitual(false); closeHealth(); closeFyiDetail(false); $('toastMessage').hidden = true;
     el.querySelector('.offhint').style.animation = 'none'; void el.offsetWidth; el.querySelector('.offhint').style.animation = '';
     unwake();
     brightnessOffTimer = setTimeout(() => {
