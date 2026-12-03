@@ -8,12 +8,13 @@
 <!-- dash-d35.1-2026-12-02 · Hotfix: 00:00–03:00 day note no longer wraps over the clock (Ben 12/2 00:2x) -->
 <!-- dash-d36-2026-12-02 · Touch, writes and readback (0268) -->
 <!-- dash-d37-2026-12-02 · Dense Morning, Evening, Tasks and Pantry cards (0271) -->
+<!-- dash-d37.1-2026-12-02 · First-tap full screen retries until it really is full screen (work order a60f18d5) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d37-2026-12-02">
+<meta name="nw2-board" content="dash-d37.1-2026-12-02">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -2943,10 +2944,21 @@ document.addEventListener('keydown', (e) => {
 }, { capture: true });
 // After an automatic start the window is only maximized (browsers allow full screen only after a tap): the first tap anywhere enters it.
 let firstTap = true;
-document.addEventListener('pointerdown', (e) => { if (!firstTap) return; firstTap = false; if (!fsOn() && !e.target.closest('#fs, #login')) toggleFs(); }, { capture: true });
+// dash-d37.1 (Ben 12/2 20:3x, work order a60f18d5): keep trying until full screen really is on — the start-up script clicks up to
+// 10 times, and the first requestFullscreen after boot can fail; once we are in full screen (any way) the first-tap rule retires.
+document.addEventListener('pointerdown', (e) => {
+  if (!firstTap) return;
+  if (fsOn()) { firstTap = false; return; }
+  if (e.target.closest('#fs, #login')) return;
+  toggleFs().then(() => { if (fsOn()) firstTap = false; });
+}, { capture: true });
 // Ben 2026-10-27: the Surface start-up script sends one harmless key (F13) after opening the board, so it goes full screen
 // by itself. Any first key except Escape counts; never while the key-entry box is showing.
-document.addEventListener('keydown', (e) => { if (!firstTap || e.key === 'Escape' || $('login').style.display === 'flex') return; firstTap = false; if (!fsOn()) toggleFs(); }, { capture: true });
+document.addEventListener('keydown', (e) => {
+  if (!firstTap || e.key === 'Escape' || $('login').style.display === 'flex') return;
+  if (fsOn()) { firstTap = false; return; }
+  toggleFs().then(() => { if (fsOn()) firstTap = false; });
+}, { capture: true });
 if (screenOff) { $('off').style.display = 'block'; document.body.classList.add('resting'); }
 // While the screen is off nothing is fetched; waking catches up at once (setScreenOff(false)).
 let wxAt = 0;
