@@ -9,13 +9,14 @@
 <!-- dash-d36-2026-12-02 · Touch, writes and readback (0268) -->
 <!-- dash-d37-2026-12-02 · Dense Morning, Evening, Tasks and Pantry cards (0271) -->
 <!-- dash-d37.1-2026-12-02 · First-tap full screen retries until it really is full screen (work order a60f18d5) -->
+<!-- dash-d39.1-2026-12-03 · Evening right column adds Waiting On below Countdown (work order dd29d265) -->
 <!-- dash-d39-2026-12-03 · FYI and Coming Up details (0299) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d39-2026-12-03">
+<meta name="nw2-board" content="dash-d39.1-2026-12-03">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -1161,6 +1162,8 @@ const T = { // 常用的積木設定，各版面共用
   todayRest:  { block: 'tasks', title: 'To-Do', items: 'rest', row: 'check', empty: 'All clear' },
   todayPlain: { block: 'tasks', title: 'To-Do', items: 'todayPlain', row: 'check', empty: 'All clear' },
   followRows: { block: 'tasks', title: 'Follow-Ups', items: 'follow_today', row: 'who', empty: 'No follow-ups today' },
+  // dash-d39.1 (Ben 12/3 20:3x, work order dd29d265): evening right column keeps going after Heads-up / Groups / Countdown
+  waitingRows: { block: 'tasks', title: 'Waiting On', items: 'waiting', row: 'who', empty: 'Not waiting on anyone', opts: { showDate: true } },
   colToday:   { block: 'column', title: 'Today', items: 'today_list', cls: 'today', empty: 'All done for today' },
   colFollow:  { block: 'column', title: 'Follow-Ups', items: 'follow_today', row: 'who', empty: 'No follow-ups today' },
   colWaiting: { block: 'column', title: 'Waiting On', items: 'waiting', row: 'who', empty: 'Not waiting on anyone', opts: { showDate: true } },
@@ -1485,7 +1488,7 @@ function eveningLayout(comingInMiddle) {
     { cls: 'stack evening-middle', items: [denseBlock('weather', { day: 1 }), denseBlock('nextMeal', { day: 1 }),
       denseBlock('tmrPlan'), ...(comingInMiddle ? [comingUp] : [])] },
     { cls: 'stack evening-right', items: ['headsUp', 'groups', 'countdowns'].map(block => denseBlock(block))
-      .concat(comingInMiddle ? [] : [comingUp]) },
+      .concat(comingInMiddle ? [] : [comingUp]).concat([denseTask(T.waitingRows)]) }, // fill the column (dash-d39.1)
   ] };
 }
 const horizontalLayouts = {
