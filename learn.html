@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>學習歷程 · NW2</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f1f5f3;
+    --surface: #fff;
+    --ink: #152c26;
+    --muted: #4d625a;
+    --line: #d9e4df;
+    --accent: #117159;
+    --soft: #e5f4ed;
+    --on-accent: #fff;
+    --tag-ink: #145845;
+    --attention-line: #acd5c5;
+    --field-line: #a3b9ae;
+    font: 100%/1.5 system-ui, "Microsoft JhengHei", sans-serif;
+  }
+  /* 審查 0321：深色——自己開時跟系統設定；從看板進入時跟看板模式（只有 Evening 深色，同 body.html／health.html）。 */
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) {
+      color-scheme: dark;
+      --paper: #0f1318; --surface: #1a2028; --ink: #e8ecf1; --muted: #9aa5b3; --line: #2a323d;
+      --accent: #5fc9a8; --soft: #173226; --on-accent: #0f1318; --tag-ink: #9fe0c6;
+      --attention-line: #2f5c4a; --field-line: #3c4754;
+    }
+  }
+  :root.night {
+    color-scheme: dark;
+    --paper: #0f1318; --surface: #1a2028; --ink: #e8ecf1; --muted: #9aa5b3; --line: #2a323d;
+    --accent: #5fc9a8; --soft: #173226; --on-accent: #0f1318; --tag-ink: #9fe0c6;
+    --attention-line: #2f5c4a; --field-line: #3c4754;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); overflow-wrap: anywhere; }
+  h1, h2, h3, p, dl, dd, ul, ol { margin: 0; }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.2; letter-spacing: -.04em; }
+  h2 { font-size: 1.25rem; line-height: 1.35; }
+  h3 { font-size: 1rem; }
+  ul, ol { list-style: none; padding: 0; }
+  a { color: var(--accent); text-underline-offset: .2em; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .shell { max-width: 78rem; margin: auto; padding: 0 2rem 2.5rem; }
+  nav { display: flex; align-items: center; min-height: 4rem; }
+  nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 680; }
+  .from-board nav { justify-content: end; }
+  .from-board nav a { white-space: nowrap; }
+  .heading { margin: 1rem 0 1.2rem; }
+  .heading p { margin-top: .4rem; }
+  .muted, .empty, .meta, footer { color: var(--muted); font-size: .875rem; }
+  .metrics, .grid { display: grid; gap: 1rem; }
+  .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 1rem; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .panel, .metric { min-width: 0; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface); }
+  .panel { padding: 1.2rem; }
+  .metric { padding: .8rem 1.15rem; }
+  .metric.attention { background: var(--soft); border-color: var(--attention-line); }
+  .metric dt { color: var(--muted); font-weight: 600; font-size: .9rem; }
+  .metric dd { font-weight: 750; font-size: 2rem; line-height: 1.25; }
+  .metric dd, time, table { font-variant-numeric: tabular-nums; }
+  .cards { display: grid; gap: .6rem; margin-top: .8rem; }
+  .card { border: 1px solid var(--line); border-radius: .65rem; padding: .7rem .85rem; }
+  .card p { margin-top: .3rem; }
+  .meta { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .6rem; }
+  .tag { border-radius: .35rem; padding: .05rem .4rem; background: var(--soft); color: var(--tag-ink); font-weight: 650; }
+  .empty, .hint { margin-top: .65rem; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: .55rem; font-size: .875rem; }
+  th, td { padding: .36rem .25rem; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+  thead th { color: var(--muted); font-weight: 650; }
+  th:first-child { text-align: left; width: 26%; padding-left: 0; }
+  th:last-child, td:last-child { padding-right: 0; }
+  tr:last-child > * { border-bottom: 0; }
+  thead tr:last-child th { border-bottom: 1px solid var(--line); }
+  .domains th:last-child { width: 24%; }
+  .timeline { grid-column: 1 / -1; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
+  .chip, .button, input { min-height: 2.75rem; border: 1px solid var(--field-line); background: var(--surface); color: var(--ink); }
+  .chip { border-radius: 2rem; padding: .3rem .75rem; font-size: .875rem; }
+  .chip[aria-pressed="true"], .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .events li { border-top: 1px solid var(--line); padding: .65rem 0; }
+  .events li p { margin-top: .3rem; }
+  footer { padding: .9rem .1rem 0; }
+  footer li { margin-bottom: .25rem; }
+  .gate { max-width: 30rem; margin: 1rem auto; }
+  .gate p, .gate form, .gate button { margin-top: .75rem; }
+  .gate label, .gate input { display: block; width: 100%; }
+  .button, input { border-radius: .5rem; padding: .4rem .75rem; }
+  .gate input { margin-top: .3rem; }
+  .from-board .gate { margin-top: 5.5rem; }
+  @media (max-width: 52rem) {
+    .shell { padding: 0 1rem 2rem; }
+    .grid, .metrics { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .metric { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .42rem .9rem; }
+    .metric dd { font-size: 1.6rem; }
+    .panel { padding: .95rem; }
+    .from-board nav a { font-size: .875rem; }
+  }
+  @media (max-width: 368px) {
+    .from-board nav { padding-top: 150px; }
+    .from-board .gate { margin-top: 1rem; }
+  }
+</style>
+</head>
+<body>
+<main class="shell">
+  <nav aria-label="返回"><a id="back" href="hq.html">← Launchpad</a></nav>
+  <section class="gate panel" id="gate" aria-labelledby="gate-title">
+    <h1 id="gate-title">學習歷程</h1>
+    <p id="message" role="status"></p>
+    <form id="login" hidden>
+      <label for="dashboard-key">看板密鑰</label>
+      <input id="dashboard-key" type="password" autocomplete="current-password" required>
+      <button class="button primary" type="submit">解鎖</button>
+    </form>
+    <button class="button" id="retry" type="button" hidden>重試</button>
+  </section>
+  <div id="view" hidden></div>
+  <template id="dashboard">
+    <header class="heading"><h1>學習歷程</h1><p class="muted" id="feedback-summary"></p></header>
+    <dl class="metrics" id="metrics" aria-label="學習概況"></dl>
+    <div class="grid">
+      <section class="panel" aria-labelledby="pending-title">
+        <h2 id="pending-title">待你確認</h2>
+        <div id="pending"></div>
+        <p class="hint muted" id="ask-hint" hidden>到 NW2-Ask 回答『對／不對／要改』</p>
+      </section>
+      <section class="panel" aria-labelledby="applied-title">
+        <h2 id="applied-title">最近學會</h2>
+        <div id="applied"></div>
+      </section>
+      <section class="panel" aria-labelledby="domains-title">
+        <h2 id="domains-title">各領域</h2>
+        <div id="domains" class="domains"></div>
+      </section>
+      <section class="panel" aria-labelledby="weeks-title">
+        <h2 id="weeks-title">每週</h2>
+        <div id="weeks"></div>
+      </section>
+      <section class="panel timeline" aria-labelledby="timeline-title">
+        <h2 id="timeline-title">時間線</h2>
+        <div id="sources" class="chips" role="group" aria-label="篩選時間線來源"></div>
+        <div id="timeline"></div>
+      </section>
+    </div>
+    <footer><ul id="notes"></ul><p id="data-time"></p></footer>
+  </template>
+</main>
+<script>
+  const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-learn-view';
+  const STORAGE = 'nw2.key';
+  const $ = (id) => document.getElementById(id);
+  const sources = {
+    chat: '對話', taskhub: 'Task Hub', ask: 'NW2-Ask', rule: '規則', decision: '決策',
+    hq_decision: 'HQ 決策', pantry: 'Pantry', nw1: 'NW1', verdict: '觀察確認',
+  };
+  const stores = { nw2_rules: 'NW2 規則', pantry_rulebook: 'Pantry 規則', prefs: '偏好清單' };
+  const verdicts = { yes: '你回答「對」', amend: '你改過' };
+  const states = { asked: '等你回覆', proposed: '等待提問', draft: '整理中' };
+  const localTime = new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short',
+  });
+  const localDate = new Intl.DateTimeFormat('zh-TW', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric' });
+  const number = new Intl.NumberFormat('zh-TW');
+  const count = (value) => Number.isFinite(value) ? number.format(value) : '—';
+  const list = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
+  const lookup = (dictionary, key, fallback) => Object.hasOwn(dictionary, key) ? dictionary[key] : fallback;
+  const getKey = () => {
+    try { return localStorage.getItem(STORAGE) || ''; } catch { return ''; }
+  };
+  function saveKey(key) {
+    try { if (key) localStorage.setItem(STORAGE, key); else localStorage.removeItem(STORAGE); } catch {}
+  }
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function timestamp(value, formatter, fallback = '—') {
+    const at = Date.parse(value);
+    if (!Number.isFinite(at)) return element('span', fallback);
+    const time = element('time', formatter.format(at));
+    time.dateTime = value;
+    return time;
+  }
+  // 審查 0321：週一顯示成 M/D（手機上 YYYY-MM-DD 會折行）；直接拆字串，不經 Date 以免時區把日期往前推一天。
+  function weekLabel(value) {
+    const match = /^\d{4}-(\d{2})-(\d{2})$/.exec(value ?? '');
+    return match ? Number(match[1]) + '/' + Number(match[2]) : '—';
+  }
+  function empty(target, text) {
+    target.replaceChildren(element('p', text, 'empty'));
+  }
+  function renderMetrics(summary, currentWeek) {
+    const metrics = [
+      ['本週對話回饋', currentWeek?.feedback],
+      ['本週 Task Hub 修改', currentWeek?.taskhub],
+      ['待你確認', summary.pending, 'attention'],
+      ['30 天學會', summary.applied_30d],
+    ];
+    for (const [label, value, style] of metrics) {
+      const tile = element('div', null, style ? 'metric ' + style : 'metric');
+      tile.append(element('dt', label), element('dd', count(value)));
+      $('metrics').append(tile);
+    }
+    $('feedback-summary').textContent = summary.feedback_30d === 0
+      ? '還沒有記下最近 30 天的對話回饋。'
+      : '休士頓時間 · 每週從週一開始';
+  }
+  function renderCards(target, rows, emptyText, buildCard) {
+    if (!rows.length) { empty(target, emptyText); return; }
+    const cards = element('ul', null, 'cards');
+    for (const item of rows) {
+      const card = element('li', null, 'card');
+      card.append(...buildCard(item));
+      cards.append(card);
+    }
+    target.replaceChildren(cards);
+  }
+  function renderPending(rows, asOf) {
+    const now = Date.parse(asOf);
+    renderCards($('pending'), rows, '目前沒有等你確認的觀察。', (item) => {
+      const meta = element('div', null, 'meta');
+      meta.append(element('span', item.label || '未分類', 'tag'), element('span', '依據 ' + count(item.evidence_n) + ' 筆'));
+      const since = Date.parse(item.since);
+      if (Number.isFinite(now) && Number.isFinite(since)) {
+        meta.append(element('span', '第 ' + (Math.max(0, Math.floor((now - since) / 86400000)) + 1) + ' 天'));
+      }
+      const state = lookup(states, item.status, '待確認');
+      if (item.status === 'draft') return [meta, element('h3', state)];
+      meta.append(element('span', state));
+      return [meta, element('h3', item.title || '學習觀察'), element('p', item.statement || '觀察內容尚未提供。')];
+    });
+    $('ask-hint').hidden = !rows.some((item) => item.status === 'asked');
+  }
+  function renderApplied(rows) {
+    renderCards($('applied'), rows, '最近 30 天沒有新學會的規則。', (item) => {
+      const meta = element('div', null, 'meta');
+      meta.append(element('span', item.label || '未分類', 'tag'),
+        element('span', lookup(stores, item.store, '落點未提供')),
+        element('span', lookup(verdicts, item.verdict, '確認方式未提供')));
+      return [meta, element('h3', item.title || '學會的規則'), element('p', item.rule || '規則內容尚未提供。')];
+    });
+  }
+  function renderTable(target, rows, columns, rowCells, emptyText, labelId) {
+    if (!rows.length) { empty(target, emptyText); return; }
+    const table = element('table');
+    table.setAttribute('aria-labelledby', labelId);
+    const heading = table.createTHead().insertRow();
+    for (const label of columns) {
+      const th = element('th', label);
+      th.scope = 'col';
+      heading.append(th);
+    }
+    const tbody = table.createTBody();
+    for (const item of rows) {
+      const [label, ...cells] = rowCells(item);
+      const row = tbody.insertRow();
+      const th = element('th', label);
+      th.scope = 'row';
+      row.append(th);
+      for (const value of cells) row.insertCell().append(value);
+    }
+    target.replaceChildren(table);
+  }
+  function renderEvents(rows, source) {
+    const selected = source ? rows.filter((item) => item.source === source) : rows;
+    if (!selected.length) {
+      empty($('timeline'), source ? '這個來源最近沒有紀錄。' : '最近 30 天還沒有學習紀錄。');
+      return;
+    }
+    const events = element('ol', null, 'events');
+    for (const item of selected) {
+      const row = element('li');
+      const meta = element('div', null, 'meta');
+      const sourceLabel = lookup(sources, item.source, '其他');
+      meta.append(timestamp(item.at, localTime, '時間未提供'), element('span', sourceLabel, 'tag'));
+      if (item.label !== sourceLabel) meta.append(element('span', item.label || '未分類'));
+      if (item.chat && item.chat !== sourceLabel && item.chat !== item.label) {
+        meta.append(element('span', item.chat));
+      }
+      row.append(meta, element('p', item.summary || '摘要尚未提供。'));
+      events.append(row);
+    }
+    $('timeline').replaceChildren(events);
+  }
+  function renderTimeline(rows) {
+    const filters = $('sources');
+    for (const [source, label] of [['', '全部'], ...Object.entries(sources)]) {
+      const chip = element('button', label, 'chip');
+      chip.type = 'button';
+      chip.dataset.source = source;
+      chip.setAttribute('aria-pressed', String(!source));
+      chip.onclick = () => {
+        for (const button of filters.children) button.setAttribute('aria-pressed', String(button === chip));
+        renderEvents(rows, source);
+      };
+      filters.append(chip);
+    }
+    renderEvents(rows, '');
+  }
+  function render(data) {
+    $('view').replaceChildren($('dashboard').content.cloneNode(true));
+    const weeks = list(data.weeks);
+    renderMetrics(data.summary ?? {}, weeks.at(-1));
+    renderPending(list(data.pending), data.as_of);
+    renderApplied(list(data.applied));
+    renderTable($('domains'), list(data.domains), ['領域', '7 天', '30 天', '學會', '最後一筆'],
+      (item) => [item.label || '未分類', count(item.feedback_7d), count(item.feedback_30d),
+        count(item.applied_30d), timestamp(item.last_at, localDate)], '目前沒有領域資料。', 'domains-title');
+    renderTable($('weeks'), weeks, ['週一', '對話', '改卡', '回答', '學會', '不對'],
+      (item) => [weekLabel(item.week), count(item.feedback), count(item.taskhub), count(item.answers),
+        count(item.applied), count(item.rejected)], '目前沒有每週資料。', 'weeks-title');
+    renderTimeline(list(data.timeline));
+    $('notes').append(...list(data.notes).map((note) => element('li', note)));
+    $('data-time').append('資料時間（休士頓） ', timestamp(data.as_of, localTime, '尚未提供'));
+    $('gate').hidden = true;
+    $('view').hidden = false;
+  }
+  function gate(message, retryKey = '', login = false) {
+    $('view').hidden = true;
+    $('view').replaceChildren();
+    $('gate').hidden = false;
+    $('message').textContent = message;
+    $('login').hidden = !login;
+    $('retry').hidden = !retryKey;
+    $('retry').onclick = retryKey ? () => load(retryKey) : null;
+    if (login) $('dashboard-key').focus();
+  }
+  async function load(key) {
+    gate('正在讀取學習歷程…');
+    try {
+      const response = await fetch(API, {
+        headers: { 'x-nw2-dash': key }, cache: 'no-store', credentials: 'omit',
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (response.status === 401) {
+        if (getKey() === key) saveKey('');
+        gate('密鑰未通過驗證，請重新輸入。', '', true);
+        return;
+      }
+      if (!response.ok) throw new Error('read failed');
+      render(await response.json());
+      saveKey(key);
+    } catch {
+      gate('目前無法讀取學習歷程。', key);
+    }
+  }
+  $('login').onsubmit = (event) => {
+    event.preventDefault();
+    const input = $('dashboard-key');
+    const key = input.value.trim();
+    input.value = '';
+    if (key) load(key);
+  };
+  const params = new URLSearchParams(location.search);
+  if (params.get('from') === 'board') {
+    // 審查 0321：跟看板的主題（同 body.html／health.html：只有 Evening 深色），不跟系統設定。
+    const boardNight = () => {
+      let mode = 'auto';
+      try { mode = localStorage.getItem('nw2.mode') || 'auto'; } catch {}
+      if (mode !== 'auto') return mode === 'evening';
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Chicago', hour12: false, hour: '2-digit',
+      }).formatToParts(new Date()).map((part) => [part.type, part.value]));
+      const hour = +parts.hour % 24;
+      return hour >= 18 || hour < 6;
+    };
+    const theme = () => {
+      const night = boardNight();
+      document.documentElement.classList.toggle('night', night);
+      document.documentElement.classList.toggle('light', !night);
+    };
+    theme();
+    setInterval(theme, 60_000);
+    params.delete('from');
+    params.delete('v');
+    const query = params.toString();
+    const board = 'board.html' + (query ? '?' + query : '');
+    $('back').href = board;
+    $('back').textContent = '← Back';
+    document.body.classList.add('from-board');
+    let idle;
+    const resetIdle = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => location.replace(board), 180_000);
+    };
+    for (const event of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll']) {
+      addEventListener(event, resetIdle, { passive: true, capture: true });
+    }
+    resetIdle();
+  }
+  const stored = getKey();
+  if (stored) load(stored); else gate('請輸入看板密鑰。', '', true);
+</script>
+</body>
+</html>
