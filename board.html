@@ -12,6 +12,7 @@
 <!-- dash-d39-2026-12-03 · FYI and Coming Up details (0299) -->
 <!-- dash-d39.1-2026-12-03 · Evening right column adds Waiting On below Countdown (work order dd29d265) -->
 <!-- dash-d41-2026-12-04 · 早晚看板健康小卡（0317） -->
+<!-- dash-d42-2026-12-04 · Checks 鈕只算 Ben 要動手的（工作單 ad2c8f74） -->
 <!-- dash-d40.2-2026-12-04 · Header date shows the full weekday 星期X (work order 04c200f6) -->
 <!-- dash-d40.1-2026-12-03 · Health panel: system items grey, no count in the nav, no schedule text (work order e8d339f8) -->
 <!-- dash-d40-2026-12-03 · Groups card: A (source stripe + summary) in the morning, B (app badge + key tags) in the evening (0290; Ben 12/3) -->
@@ -20,7 +21,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d41-2026-12-04">
+<meta name="nw2-board" content="dash-d42-2026-12-04">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -2774,14 +2775,20 @@ async function refreshCodex() {
   if (page === 'codex' && !screenOff) render();
 }
 let checksCache, checksBusy = false, checksTimer = null;
+// dash-d42 (work order ad2c8f74, Ben 12/4 15:1x): the chip only counts items Ben has to act on. Alerts without
+// ben_action, check errors and plain hints are system items — Build handles them — so they never colour the chip.
+// Older backends have no alert_ben / system counts: fall back to alert / errors so the chip still reads.
+const checksBenAlerts = c => c.counts.alert_ben ?? c.counts.alert;
+const checksSystem = c => c.counts.system ?? (c.counts.alert - (c.counts.alert_ben ?? c.counts.alert) + c.counts.errors + c.counts.hint);
 function checksLabel(c) {
   if (!c) return 'Unavailable';
   if (c.level === 'stale') return c.run ? `Not run ${Math.floor(c.run.age_min / 60)}h` : 'Not run yet';
-  if (c.level === 'bad') return plural(c.counts.alert, 'alert');
+  if (c.level === 'bad') return plural(checksBenAlerts(c), 'alert');
   if (c.level === 'warn') {
     return c.counts.hint_ben ? `${c.counts.hint_ben} ${c.counts.hint_ben === 1 ? 'needs' : 'need'} you` : plural(c.counts.errors, 'check error');
   }
-  return `All ok · ${c.counts.total}`;
+  const sys = checksSystem(c);
+  return sys ? `Nothing for you · ${sys} system` : `All ok · ${c.counts.total}`;
 }
 function checksPage(health) {
   const c = checksCache;
@@ -2791,12 +2798,15 @@ function checksPage(health) {
   if (!c) {
     return `<div class="checks-body"><div class="card checks-summary page-message${c === null ? ' error' : ''}" role="status">${c === undefined ? 'Loading…' : 'Checks unavailable · couldn’t load alerts'}</div>${footer}</div>`;
   }
-  const title = { ok: 'All systems ok', warn: 'Needs you', stale: "Health check hasn't run" }[c.level];
+  const sys = checksSystem(c);
+  const title = { ok: sys ? 'Nothing for you to do' : 'All systems ok', warn: 'Needs you', stale: "Health check hasn't run" }[c.level];
   const section = (area, name, rows) => `<section class="card checks-${area}"><h2>${name}</h2>${rows || '<div class="checks-muted">None</div>'}</section>`;
   const line = (content, level) => `<div class="checks-line lv-${level}">${content}</div>`;
   const itemLine = x => esc([x.status === 'error' ? 'Check error' : '', x.item, x.detail].filter(Boolean).join(' · '));
-  const alerts = c.items.filter(x => x.status === 'alert').map(x => line(itemLine(x), 'bad')).join('');
-  const hints = c.items.filter(x => x.status !== 'alert').map(x => line(itemLine(x), x.status === 'error' || x.ben_action ? 'warn' : 'stale')).join('');
+  // Ben's alerts red, system alerts grey with a "Build is handling" tag; check errors are system too (grey), only Ben's hints amber.
+  const sysTag = x => x.ben_action ? '' : ' · Build is handling';
+  const alerts = c.items.filter(x => x.status === 'alert').map(x => line(itemLine(x) + sysTag(x), x.ben_action ? 'bad' : 'stale')).join('');
+  const hints = c.items.filter(x => x.status !== 'alert').map(x => line(itemLine(x) + (x.status === 'error' ? sysTag(x) : ''), x.ben_action ? 'warn' : 'stale')).join('');
   const open = !Array.isArray(health?.alerts) || !Array.isArray(c.open_alerts)
     ? '<div class="checks-muted">Couldn’t load alerts</div>'
     : c.open_alerts.length
@@ -2804,9 +2814,10 @@ function checksPage(health) {
       : '<div class="checks-muted">No open alerts</div>';
   const skipped = c.counts.skipped ? ` · ${esc(c.counts.skipped)} skipped` : '';
   const last = c.run ? `Last run ${esc(c.run.ran_at)} · ${shortCopy(`${c.run.age_min} min ago`, `${c.run.age_min}m ago`, true)} · ${esc(plural(c.counts.total, 'check'))}${skipped}` : 'Not run yet';
-  const count = c.counts.alert;
+  const count = checksBenAlerts(c);
   const summary = c.level === 'bad' ? `${esc(count)} <small>${count === 1 ? 'alert' : 'alerts'}</small>` : `<small>${esc(title)}</small>`;
-  return `<div class="checks-body"><div class="card checks-summary"><div class="checks-title lv-${esc(c.level)}">${summary}</div><div class="checks-muted">${last}</div></div>
+  const sysNote = sys ? `<div class="checks-muted">Build is handling ${esc(plural(sys, 'system item'))} · nothing for you to do</div>` : '';
+  return `<div class="checks-body"><div class="card checks-summary"><div class="checks-title lv-${esc(c.level)}">${summary}</div><div><div class="checks-muted">${last}</div>${sysNote}</div></div>
     ${section('alerts', 'Alerts', alerts)}${section('hints', 'Hints', hints)}${section('open', shortCopy('Open alerts (nw2_health_alerts)', 'Open alerts', true), open)}${footer}</div>`;
 }
 async function refreshChecks() {
