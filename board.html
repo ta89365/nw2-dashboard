@@ -11,13 +11,14 @@
 <!-- dash-d37.1-2026-12-02 · First-tap full screen retries until it really is full screen (work order a60f18d5) -->
 <!-- dash-d39-2026-12-03 · FYI and Coming Up details (0299) -->
 <!-- dash-d39.1-2026-12-03 · Evening right column adds Waiting On below Countdown (work order dd29d265) -->
+<!-- dash-d40.1-2026-12-03 · Health panel: system items grey, no count in the nav, no schedule text (work order e8d339f8) -->
 <!-- dash-d40-2026-12-03 · Groups card: A (source stripe + summary) in the morning, B (app badge + key tags) in the evening (0290; Ben 12/3) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d40-2026-12-03">
+<meta name="nw2-board" content="dash-d40.1-2026-12-03">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -124,6 +125,7 @@ body.night .who{background:#24364F;color:#C3D4FF}
 .hname{flex:1;font-size:16px;font-weight:500}
 .hnote{font-size:14px;color:var(--sub);text-align:right}
 .hrow.lv-bad .hnote{color:var(--bad);font-weight:700}
+.hrow.lv-sys .dot,.dot.lv-sys{background:var(--sub);opacity:.5}.hrow.lv-sys .hnote{color:var(--sub);font-weight:400} /* dash-d40.1: system rows stay grey */
 .hrow.lv-warn .hnote{color:var(--warn)}
 .halert{padding:10px 0;border-top:1px solid var(--line)}
 .sysfix{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;color:var(--sub);font-size:14px}
@@ -1206,9 +1208,12 @@ const BLOCKS = {
     const rows = h.checks.filter((c) => c.ben !== false).map(hrow).join('');
     const al = h.alerts.length ? '<h2 style="margin:14px 0 4px;font-size:17px">Needs you</h2>' + h.alerts.map(halert).join('') : '<div class="m">No open alerts needing you</div>';
     const sy = h.system;
+    // dash-d40.1 (Ben 12/3 21:0x, work order e8d339f8): software / system items are never a lamp or a coloured dot —
+    // one neutral grey line, no count in the nav; the list inside is grey too. Only device / account items (above) need Ben.
+    const srow = (c) => `<div class="hrow lv-sys"><span class="dot lv-sys"></span><div class="hname">${esc(c.name)}</div><div class="hnote">${esc(c.note)}</div></div>`;
     const sys = !sy ? '' : sy.n
-      ? `<details class="sysfix"${sysOpen ? ' open' : ''} ontoggle="sysOpen=this.open"><summary>System self-repair · NW2-Build handles these at 13:00 and 22:00</summary>${sy.checks.map(hrow).join('')}${sy.alerts.map(halert).join('')}</details>`
-      : '<div class="sysfix">System self-repair: nothing pending</div>';
+      ? `<details class="sysfix"${sysOpen ? ' open' : ''} ontoggle="sysOpen=this.open"><summary>Build is handling ${plural(sy.n, 'system item')} · nothing for you to do</summary>${sy.checks.map(srow).join('')}${sy.alerts.map(halert).join('')}</details>`
+      : '<div class="sysfix">System: nothing pending</div>';
     return rows + al + sys + '<div class="m">Up to 30 open alerts from the system log</div>';
   },
   // 接下來 7 天（每天件數）＋之後的
@@ -1845,7 +1850,7 @@ function renderNav(v) {
   $('nav-cases').classList.toggle('urgent', decisions > 0);
   renderNavDot();
   const h = v.health, needs = (h?.bad || 0) + (h?.warn || 0);
-  $('nav-health').textContent = !Array.isArray(h?.alerts) ? 'Couldn’t load alerts' : needs ? `${needs} need you` : h.system?.n ? `${h.system.n} self-repair` : 'All normal';
+  $('nav-health').textContent = !Array.isArray(h?.alerts) ? 'Couldn’t load alerts' : needs ? `${needs} need you` : 'All normal'; // dash-d40.1: system items are not counted
 }
 
 function renderHeaderSummaries(v) {
