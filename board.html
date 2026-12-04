@@ -9,14 +9,15 @@
 <!-- dash-d36-2026-12-02 · Touch, writes and readback (0268) -->
 <!-- dash-d37-2026-12-02 · Dense Morning, Evening, Tasks and Pantry cards (0271) -->
 <!-- dash-d37.1-2026-12-02 · First-tap full screen retries until it really is full screen (work order a60f18d5) -->
-<!-- dash-d39.1-2026-12-03 · Evening right column adds Waiting On below Countdown (work order dd29d265) -->
 <!-- dash-d39-2026-12-03 · FYI and Coming Up details (0299) -->
+<!-- dash-d39.1-2026-12-03 · Evening right column adds Waiting On below Countdown (work order dd29d265) -->
+<!-- dash-d40-2026-12-03 · Groups card: A (source stripe + summary) in the morning, B (app badge + key tags) in the evening (0290; Ben 12/3) -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d39.1-2026-12-03">
+<meta name="nw2-board" content="dash-d40-2026-12-03">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -250,26 +251,48 @@ button.stat .l{text-decoration:underline dotted;text-underline-offset:3px}
 body.night .badge.today{background:#3A2A1C}
 body.night .badge.new{background:#1C3A2A}
 .fy .t{font-size:16px}
-.stack>.groups-card{min-height:48px;flex-shrink:0}
+.stack>.groups-card{min-height:48px;flex:0 0 auto}
 /* Keep the existing FYI/Coming Up list reachable when the column runs out of room. */
 body:not([data-layout="narrow"],[data-layout="tall"]) .stack:has(>.groups-card){gap:12px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 body:not([data-layout="narrow"],[data-layout="tall"]) .stack:has(>.groups-card)>.card:not(.fixed,.groups-card){min-height:175px}
-.groups-card{width:100%;padding:8px 14px;gap:2px;border:1px solid var(--line);color:var(--ink);font-size:16px;text-align:left}
+.groups-card{width:100%;padding:10px 14px;gap:0;color:var(--ink);text-align:left;-webkit-tap-highlight-color:transparent}
+.groups-card:active{border-color:var(--accent)}
 .groups-card:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-.groups-head,.groups-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%}
-.groups-head{font-size:18px;font-weight:700;line-height:1.3;margin-bottom:2px}
-.groups-slot,.groups-more,.groups-time{color:var(--sub);font-size:13px}
-.groups-row{font-size:16px;font-weight:500;line-height:1.35}
-.groups-row.mentioned{color:var(--warn)}
-.groups-card .groups-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.groups-head,.groups-row{width:100%}
+.groups-head,.groups-title{display:flex;align-items:baseline;gap:6px}
+.groups-head{justify-content:space-between;font-size:18px;font-weight:700;line-height:1.3;margin-bottom:4px}
+.groups-slot,.groups-more,.groups-time,.groups-count,.groups-preview{color:var(--sub);font-size:12.5px}
+.groups-slot{font-weight:500;text-align:right}
+.groups-more{padding-top:6px}
+.groups-row{--groups-source:#8994A3;--groups-badge:#586575;display:flex;align-items:stretch;gap:8px;font-size:15px;line-height:1.25}
+.groups-card .groups-row{padding-block:4px;border-top:1px solid var(--line)}
+.groups-row[data-source="line"]{--groups-source:#06C755;--groups-badge:#12763C}
+.groups-row[data-source="whatsapp"]{--groups-source:#25D366;--groups-badge:#177249}
+.groups-row[data-source="teams"]{--groups-source:#5B5FC7;--groups-badge:#4F53AB}
+.groups-mark{flex:none}
+.groups-row[data-groups-style="a"] .groups-mark{width:4px;border-radius:4px;background:var(--groups-source)}
+body.night .groups-row[data-groups-style="a"] .groups-mark{background:color-mix(in srgb,var(--groups-source) 60%,var(--sub))}
+.groups-row[data-groups-style="b"] .groups-mark{display:grid;place-items:center;align-self:center;width:28px;height:28px;border-radius:50%;background:var(--groups-badge);color:#FFF;font-size:9px;font-weight:750}
+.groups-copy{flex:1;min-width:0}
+.groups-name{flex:1;min-width:0;font-weight:700}
+.groups-card :is(.groups-name,.groups-preview,.groups-item-text){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .groups-count,.groups-time{flex:none;white-space:nowrap}
-.groups-detail{padding:12px 0;border-top:1px solid var(--line);font-size:16px;overflow-wrap:anywhere}
-.groups-summary{margin:6px 0 0;line-height:1.4;white-space:pre-line}
-.groups-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline;margin-top:6px}
-.groups-kind{border-radius:6px;padding:2px 6px;font-size:13px;font-weight:700;background:color-mix(in srgb,currentColor 12%,transparent)}
-.groups-decision{color:var(--good)}
-.groups-date{color:var(--accent)}
-.groups-reply{color:var(--warn)}
+.groups-count{font-variant-numeric:tabular-nums}
+.groups-preview{margin-top:2px}
+.groups-detail{padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow-wrap:anywhere}
+.groups-detail+.groups-detail{margin-top:6px}
+.groups-detail .groups-row[data-groups-style="b"] .groups-mark{align-self:flex-start}
+.groups-summary{display:block;margin-top:5px;font-size:15px;line-height:1.4;white-space:pre-line}
+.groups-item{display:flex;gap:6px;align-items:baseline;margin-top:2px}
+.groups-detail .groups-item{flex-wrap:wrap;margin-top:5px}
+.groups-item-text{flex:1;min-width:0}
+.groups-card .groups-item-text{font-size:12.5px;color:var(--sub)}
+.groups-kind,.groups-mention{flex:none;border-radius:5px;padding:1px 5px;font-size:12px;font-weight:700;line-height:1.25;white-space:nowrap}
+.groups-mention{color:var(--warn);background:#FFE3C7}
+body.night .groups-mention{background:var(--amberbg)}
+.groups-decision{background:var(--chip);color:var(--accent)}
+.groups-date{background:var(--amberbg);color:var(--warn)}
+.groups-reply{background:var(--bg);color:var(--sub)}
 .c1{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .c2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* ── Motion (Ben 2026-10-28: subtle and functional; CSS transforms/opacity only — the Surface Pro 5 is a 2017 machine) ── */
@@ -766,7 +789,6 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-hei
 .evening-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr)}
 .daily-grid .stack,body[data-dense] .daily-grid .stack:has(>.groups-card){gap:5px;min-width:0;overflow:auto;scrollbar-width:thin}
 .daily-grid .stack>.card,body[data-dense] .daily-grid .stack:has(>.groups-card)>.card:not(.fixed,.groups-card){flex:0 0 auto;min-height:0}
-.daily-grid .stack>.groups-card{min-height:48px}
 .daily-grid .stack>.next-meal{min-height:44px}
 .daily-grid .stack>.tomorrow-plan{flex:1 1 auto;min-height:min-content;max-height:max-content}
 .daily-grid .tomorrow-plan>.list{flex:0 0 auto;overflow:visible}
@@ -774,8 +796,8 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-hei
 .daily-grid .card,.dense .wx2,.page-cols.dense :is(.col,.card){padding:10px 14px}
 .daily-grid .card h2{margin-bottom:4px;font-size:18px}
 .daily-grid .prow,.daily-grid .un{padding-block:4px}
-.daily-grid :is(.tl-time,.groups-row){font-size:15px}
-.daily-grid :is(.tl-time .e,.groups-slot,.groups-more,.move-line){font-size:12.5px}
+.daily-grid .tl-time{font-size:15px}
+.daily-grid :is(.tl-time .e,.move-line){font-size:12.5px}
 .daily-grid .countdown-card .cds{gap:5px}
 .daily-grid .cdt .in{padding-block:4px}
 .daily-grid .cdt :is(.cdl,.cdtitle){line-height:1.15}
@@ -1063,9 +1085,45 @@ function workloadSub(w) {
 // 每塊：(v, o) => HTML。v = derive 過的資料；o = 版面設定裡這塊的選項（items 指定用哪份清單）。
 // Countdown order (dash-d10): Ben's first, AI picks after, each by date.
 const cdSort = (a) => a.slice().sort((x, y) => (x.source === 'ai') - (y.source === 'ai') || x.date.localeCompare(y.date));
-function groupRow(g) {
-  // failed = a gave_up row from the digest retry (0179): grey, "摘要失敗" instead of a count (Board V4 12/1, work order b7c65f21)
-  return `<span class="groups-row${g.mentions_ben ? ' mentioned' : ''}"${g.failed ? ' style="color:var(--sub)"' : ''}><span class="groups-name">${g.mentions_ben ? '📣 ' : ''}[${esc(g.source)}] ${esc(g.chat)}</span><span class="groups-count">${g.failed ? '摘要失敗' : `${esc(g.msg_count)} msgs`}</span></span>`;
+// Ben 2026-12-03: morning shows A (source stripe + one-line summary — "what are they talking about"),
+// evening shows B (app badge + decision / date / reply tags — "what needs me"). The style follows the mode on screen.
+const GROUPS_STYLE = { morning: 'a', evening: 'b', work: 'a' };
+const GROUPS_APPS = { line: 'LINE', whatsapp: 'WA', teams: 'TM' };
+const GROUPS_KINDS = { decision: '決定', date: '日期', reply: '要回' };
+function groupsStyle() { return GROUPS_STYLE[curMode()] || 'a'; }
+function groupsAge(minutes) {
+  if (!Number.isFinite(minutes)) return '';
+  const age = minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+  return ` · ${age} ago`;
+}
+function groupsSnippet(value, limit) {
+  const chars = Array.from(String(value ?? '').replace(/\s+/g, ' ').trim());
+  return chars.length > limit ? chars.slice(0, limit - 1).join('') + '…' : chars.join('');
+}
+function groupsItem(item, detail) {
+  const kind = Object.hasOwn(GROUPS_KINDS, item.kind) ? item.kind : '';
+  const chip = kind ? `<span class="groups-kind groups-${kind}">${GROUPS_KINDS[kind]}</span>` : '';
+  return `<span class="groups-item">${chip}<span class="groups-item-text">${esc(detail ? item.text : groupsSnippet(item.text, 40))}</span>${detail ? `<span class="groups-time">${esc(item.at)}</span>` : ''}</span>`;
+}
+function groupRow(g, style, detail = false) {
+  const source = String(g.source ?? '');
+  const id = source.toLowerCase();
+  const app = Object.hasOwn(GROUPS_APPS, id) ? GROUPS_APPS[id] : source.slice(0, 2).toUpperCase();
+  const mark = `<span class="groups-mark" title="${esc(source)}">${style === 'b' ? esc(app) : ''}</span>`;
+  const mention = g.mentions_ben ? '<span class="groups-mention">@Ben</span>' : '';
+  const heading = `<span class="groups-title">${mention}<span class="groups-name"${detail ? '' : ` title="${esc(g.chat)}"`}>${esc(g.chat)}</span><span class="groups-count" title="${esc(g.msg_count)} msgs">${esc(g.msg_count)}</span></span>`;
+  const summary = g.summary_zh ?? g.summary;
+  const items = g.items ?? [];
+  let body = '';
+  if (detail) {
+    body = `<span class="groups-summary">${esc(summary)}</span>${items.map(item => groupsItem(item, true)).join('')}`;
+  } else if (style === 'a') {
+    const preview = g.failed ? '摘要失敗' : groupsSnippet(summary, 60);
+    if (preview) body = `<span class="groups-preview">${esc(preview)}</span>`;
+  } else {
+    body = items.slice(0, 2).map(item => groupsItem(item, false)).join('');
+  }
+  return `<span class="groups-row" data-groups-style="${style}" data-source="${esc(id)}">${mark}<span class="groups-copy">${heading}${body}</span></span>`;
 }
 
 const USAGE_CARDS = [
@@ -1101,9 +1159,11 @@ const BLOCKS = {
   },
   groups: (v) => {
     const digest = v.group_digest;
-    if (!digest?.groups.length) return '';
-    const more = digest.groups.length - 6;
-    return `<button class="card auto groups-card" type="button" data-panel="groups" aria-controls="healthPanel" aria-labelledby="groupsTitle"><span class="groups-head"><span id="groupsTitle">Groups</span><span class="groups-slot">${esc(digest.window_label)}</span></span>${digest.groups.slice(0, 6).map(groupRow).join('')}${more > 0 ? `<span class="groups-more">+${more} more</span>` : ''}</button>`;
+    if (!digest?.groups?.length) return '';
+    const style = groupsStyle(), limit = style === 'a' ? 5 : 4;
+    const more = digest.groups.length - limit;
+    const label = digest.slot === 'morning' ? 'Morning brief' : (digest.window_label || 'Evening 22:30');
+    return `<button class="card auto groups-card" type="button" data-panel="groups" aria-controls="healthPanel" aria-labelledby="groupsTitle"><span class="groups-head"><span id="groupsTitle">Groups</span><span class="groups-slot">${esc(label)}${groupsAge(digest.age_min)}</span></span>${digest.groups.slice(0, limit).map(g => groupRow(g, style)).join('')}${more > 0 ? `<span class="groups-more">+${more} more</span>` : ''}</button>`;
   },
   // 最上面的大卡：第一個提醒，沒有就今天第一件
   hero: (v) => {
@@ -1980,7 +2040,7 @@ function render() {
     else if (!main.innerHTML) main.innerHTML = '<div class="skel"><div></div><div></div><div></div></div>';
     return;
   }
-  if (panelKind === 'groups' && (m === 'work' || !data.group_digest) && $('healthPanel').style.display === 'flex') closeHealth();
+  if (panelKind === 'groups' && (m === 'work' || !data.group_digest?.groups?.length) && $('healthPanel').style.display === 'flex') closeHealth();
   const v = derive(data);
   renderNav(v);
   renderHeaderSummaries(v);
@@ -2730,7 +2790,7 @@ function closeHealth() {
 function openHealth(kind = panelKind) {
   if (!data) return;
   if (kind === 'groups') {
-    if (!data.group_digest || curMode() === 'work') return;
+    if (!data.group_digest?.groups?.length || curMode() === 'work') return;
     panelKind = kind;
     $('panelTitle').textContent = `Groups · ${data.group_digest.window_label}`;
     $('healthBody').innerHTML = groupsPanel(data.group_digest);
@@ -2757,9 +2817,8 @@ function openHealth(kind = panelKind) {
   showBoardOverlay('healthPanel');
 }
 function groupsPanel(digest) {
-  const kinds = { decision: 'Decision', date: 'Date', reply: 'Reply' };
-  return digest.groups.map(g => `<section class="groups-detail">${groupRow(g)}<p class="groups-summary">${esc(g.summary)}</p>${g.items.map(item =>
-    `<div class="groups-item"><span class="groups-kind groups-${esc(item.kind)}">${esc(kinds[item.kind])}</span><span>${esc(item.text)}</span><span class="groups-time">${esc(item.at)}</span></div>`).join('')}</section>`).join('')
+  const style = groupsStyle();
+  return digest.groups.map(g => `<section class="groups-detail">${groupRow(g, style, true)}</section>`).join('')
     + '<div class="groups-more">From the morning / evening brief · groups with new messages only</div>';
 }
 // Meals detail (dash-d16, Ben 11/22: 看板上英文簡寫，點進去看中文細節——退冰、順序、先煮飯之類): one block per meal with the Chinese
