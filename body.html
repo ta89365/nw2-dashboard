@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>健康總覽 · NW2</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f1f5f3;
+    --surface: #fff;
+    --ink: #152c26;
+    --muted: #4d625a;
+    --line: #d9e4df;
+    --accent: #117159;
+    --good: #176c43;
+    --watch: #8a530c;
+    --act: #a33232;
+    --blue: #345db2;
+    --violet: #72539b;
+    --on-accent: #fff;
+    --field-line: #9db4aa;
+    --good-bg: #eaf5ee;
+    --fair: #505b57;
+    --fair-bg: #eff1f0;
+    --watch-bg: #fff4df;
+    --act-bg: #fcecea;
+    --info-bg: #ecf2fc;
+    --pending-ink: #714b0c;
+    --pending-bg: #fff1d3;
+    font: 100%/1.5 system-ui, "Microsoft JhengHei", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  /* 0315 review: dark tokens — phone in dark mode, and the Surface in Evening (same rule as health.html: dark only in Evening). */
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) {
+      color-scheme: dark;
+      --paper: #0f1318; --surface: #1a2028; --ink: #e8ecf1; --muted: #9aa5b3; --line: #2a323d;
+      --accent: #5fc9a8; --good: #5bc98a; --watch: #f0b35e; --act: #ff7a7a; --blue: #8fb0ff; --violet: #b79be0;
+      --on-accent: #0f1318; --field-line: #3c4754; --good-bg: #173226; --fair: #b4bec9; --fair-bg: #232a33;
+      --watch-bg: #3a2c14; --act-bg: #3a1c1c; --info-bg: #1c2a45; --pending-ink: #ffd58a; --pending-bg: #3a2c14;
+    }
+  }
+  :root.night {
+    color-scheme: dark;
+    --paper: #0f1318; --surface: #1a2028; --ink: #e8ecf1; --muted: #9aa5b3; --line: #2a323d;
+    --accent: #5fc9a8; --good: #5bc98a; --watch: #f0b35e; --act: #ff7a7a; --blue: #8fb0ff; --violet: #b79be0;
+    --on-accent: #0f1318; --field-line: #3c4754; --good-bg: #173226; --fair: #b4bec9; --fair-bg: #232a33;
+    --watch-bg: #3a2c14; --act-bg: #3a1c1c; --info-bg: #1c2a45; --pending-ink: #ffd58a; --pending-bg: #3a2c14;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; color: var(--ink); background: var(--paper); overflow-wrap: anywhere; }
+  h1, h2, h3, p, ul, dl, dd, figure { margin: 0; }
+  h1 { font-size: clamp(2.25rem, 5vw, 3rem); line-height: 1.15; }
+  h2 { font-size: 1.35rem; line-height: 1.3; margin-bottom: .7rem; }
+  h3 { font-size: 1.05rem; line-height: 1.35; }
+  a { color: var(--accent); text-underline-offset: .2em; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .shell { max-width: 85rem; margin: auto; padding: 0 2rem 3rem; }
+  nav { display: flex; padding: .75rem 0; }
+  nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; }
+  .from-board nav { justify-content: end; }
+  .from-board .gate { margin-top: 5.25rem; }
+  .from-board .heading { min-height: 7.75rem; align-items: end; }
+  .heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem; }
+  #as-of { display: flex; flex-wrap: wrap; gap: 0 .65rem; margin-top: .4rem; }
+  #view { display: grid; gap: 1.5rem; }
+  .panel { min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface); }
+  .gate { max-width: 34rem; margin: 1.5rem auto 0; padding: 1.5rem; }
+  .gate p { margin: .75rem 0; }
+  #login { display: grid; gap: .55rem; }
+  .button, input { min-height: 2.75rem; border: 1px solid var(--field-line); border-radius: .5rem; padding: .4rem .8rem; background: var(--surface); color: var(--ink); font: inherit; }
+  .button, summary { cursor: pointer; }
+  .primary { justify-self: start; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .subtle, .empty { color: var(--muted); }
+  .routines, .kpis, .charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .routine { border-left: 4px solid var(--line); }
+  .routine[data-done="true"] { border-left-color: var(--good); }
+  .routine h3, .metric-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .5rem; }
+  .routine h3 span, .metric-status { font-size: .9rem; }
+  .routine p { margin-top: .35rem; }
+  [data-status="good"] { --state: var(--good); --state-bg: var(--good-bg); }
+  [data-status="fair"] { --state: var(--fair); --state-bg: var(--fair-bg); }
+  [data-status="watch"] { --state: var(--watch); --state-bg: var(--watch-bg); }
+  [data-status="act"] { --state: var(--act); --state-bg: var(--act-bg); }
+  [data-status="info"] { --state: var(--blue); --state-bg: var(--info-bg); }
+  .metric { border-top: 3px solid var(--state, var(--line)); }
+  .metric-status { color: var(--state); background: var(--state-bg); padding: .05rem .4rem; border-radius: .35rem; font-weight: 650; }
+  .reading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .35rem; margin: .3rem 0 .1rem; }
+  .reading strong { font-size: clamp(1.65rem, 3vw, 2.1rem); line-height: 1.15; letter-spacing: -.025em; }
+  .reading .empty { font-size: 1.15rem; line-height: 1.9; letter-spacing: normal; }
+  .reading-date { font-size: .9rem; }
+  .metric-data { display: grid; gap: .22rem; margin-top: .5rem; }
+  .metric-data div { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: .4rem; }
+  .metric-data dt { color: var(--muted); }
+  .delta[data-tone="good"] { color: var(--good); }
+  .delta[data-tone="adverse"] { color: var(--act); }
+  .pending { margin-left: .35rem; padding: .08rem .35rem; border-radius: .35rem; color: var(--pending-ink); background: var(--pending-bg); font-size: .85rem; white-space: nowrap; }
+  .insight { border-left: 4px solid var(--state, var(--line)); }
+  .insight + .insight { margin-top: .65rem; }
+  .insight-meta { display: flex; flex-wrap: wrap; gap: .3rem .65rem; align-items: baseline; color: var(--muted); font-size: .9rem; margin-bottom: .3rem; }
+  .insight h3 { font-size: 1.15rem; }
+  .insight p, details { margin-top: .35rem; }
+  summary { min-height: 2rem; width: fit-content; color: var(--accent); }
+  details pre { margin: .35rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+  .chart { display: flex; flex-direction: column; gap: .55rem; }
+  .chart svg { display: block; width: 100%; height: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: .25rem .85rem; list-style: none; padding: 0; color: var(--muted); font-size: .9rem; }
+  .legend li { display: inline-flex; align-items: center; gap: .35rem; }
+  .legend li::before { content: ""; width: 1rem; border-top: 3px solid var(--swatch); }
+  .legend .reference::before { border-top-style: dashed; }
+  .legend .partial::before { opacity: .36; }
+  .chart text { fill: var(--muted); font-size: 15px; }
+  .chart .plot-title { fill: var(--ink); font-weight: 700; font-size: 17px; }
+  .gridline { stroke: var(--line); }
+  .trace, .reference-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .reference-line { stroke-dasharray: 5 4; }
+  .partial-bar { opacity: .36; }
+  .freshness { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; }
+  .freshness dd { color: var(--muted); }
+  #notes { margin-top: .7rem; padding-left: 1.3rem; }
+  @media (min-width: 700px) {
+    .routines, .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  }
+  @media (min-width: 1100px) { .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  @media (max-width: 699px) {
+    .shell { padding-inline: .75rem; }
+    .panel { padding: .85rem; }
+  }
+  @media (max-width: 374px) { .from-board nav { padding-top: 150px; } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <nav aria-label="返回"><a id="back" href="hq.html">← Launchpad</a></nav>
+  <section class="panel gate" id="gate" aria-labelledby="gate-title">
+    <h1 id="gate-title">健康總覽</h1>
+    <p id="message" role="status"></p>
+    <form id="login" hidden>
+      <label for="dashboard-key">看板密鑰</label>
+      <input id="dashboard-key" type="password" autocomplete="current-password" required>
+      <button class="button primary" type="submit">解鎖</button>
+    </form>
+    <button class="button" id="retry" type="button" hidden>重試</button>
+  </section>
+  <div id="view" hidden></div>
+  <template id="dashboard">
+    <header class="heading">
+      <div><h1>健康總覽</h1><p class="subtle" id="as-of"></p></div>
+      <button class="button" id="refresh" type="button">更新</button>
+    </header>
+    <section aria-labelledby="routines-title">
+      <h2 id="routines-title">今日例行量測</h2>
+      <div class="routines" id="routines"></div>
+    </section>
+    <section aria-labelledby="kpis-title">
+      <h2 id="kpis-title">健康指標</h2>
+      <div class="kpis" id="kpis"></div>
+    </section>
+    <section aria-labelledby="insights-title">
+      <h2 id="insights-title">分析與建議</h2>
+      <div id="insights"></div>
+    </section>
+    <section aria-labelledby="charts-title">
+      <h2 id="charts-title">30 天趨勢</h2>
+      <div class="charts" id="charts"></div>
+    </section>
+    <footer class="panel" aria-labelledby="freshness-title">
+      <h2 id="freshness-title">資料同步時間</h2>
+      <dl class="freshness" id="freshness"></dl>
+      <ul id="notes" hidden></ul>
+    </footer>
+  </template>
+</main>
+<script>
+  const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-body-view';
+  const STORAGE = 'nw2.key';
+  const EMPTY = '尚無資料';
+  const $ = (id) => document.getElementById(id);
+  const localTime = new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short',
+  });
+  const indicators = [
+    ['weight_kg', '體重'], ['bp_sys', '收縮壓'], ['bp_dia', '舒張壓'],
+    ['sleep_h', '睡眠時數'], ['protein_g_per_kg', '每公斤體重蛋白質'],
+    ['energy_balance', '熱量收支'], ['steps', '步數'], ['fat_ratio', '體脂率'],
+    ['visceral_fat', '內臟脂肪'], ['waist_cm', '腰圍'], ['resting_hr', '靜止心率'],
+  ];
+  const labels = {
+    good: '達標', fair: '接近目標', watch: '需留意', act: '需採取行動', info: '資訊',
+  };
+  const statusRank = ['none', 'good', 'fair', 'watch', 'act'];
+  const sources = {
+    withings: 'Withings', hae: 'Health Auto Export', govee: 'Govee',
+    'sleep:withings': 'Withings 睡眠', 'sleep:apple': 'Apple 睡眠', pantry: 'Pantry',
+  };
+  const number = (value, decimals = 0) => {
+    if (!Number.isFinite(value)) return EMPTY;
+    const digits = Number.isInteger(decimals) ? Math.max(0, Math.min(6, decimals)) : 0;
+    return value.toLocaleString('zh-TW', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  };
+  const dayText = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') ? value : null;
+  const stamp = (value) => value && Number.isFinite(Date.parse(value)) ? localTime.format(new Date(value)) : EMPTY;
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function statusBadge(status) {
+    const badge = element('span', Object.hasOwn(labels, status) ? labels[status] : null, 'metric-status');
+    badge.hidden = !badge.textContent;
+    return badge;
+  }
+  function pair(list, label, value) {
+    const row = element('div');
+    const detail = element('dd');
+    detail.append(value);
+    row.append(element('dt', label), detail);
+    list.append(row);
+    return detail;
+  }
+  function renderRoutines(routines) {
+    const host = $('routines');
+    if (!routines?.length) host.append(element('p', EMPTY, 'empty'));
+    const periods = { day: '今日', week: '本週', '30d': '本月', month: '本月', daily: '今日', weekly: '本週', monthly: '本月' };
+    for (const routine of routines ?? []) {
+      if (!routine) continue;
+      const period = periods[routine.period] || periods[routine.cadence] || '本期';
+      let status = EMPTY;
+      if (routine.done === true) status = period === '今日' ? '✅ 已量' : '✅ ' + period + '已量';
+      else if (routine.due === true) status = '⬜ 還沒量';
+      else if (routine.due === false) status = period + '不用量';
+      const card = element('article', null, 'panel routine');
+      card.dataset.done = routine.done === true;
+      const title = element('h3', routine.label || EMPTY);
+      title.append(element('span', status));
+      const rate = Number.isFinite(routine.rate_30) ? number(routine.rate_30 * 100) + '%' : EMPTY;
+      const streak = Number.isFinite(routine.streak) ? number(routine.streak) + ' 期' : EMPTY;
+      card.append(title, element('p', '連續 ' + streak + ' · 近 30 天 ' + rate, 'subtle'));
+      if (dayText(routine.last_day)) card.append(element('p', '最近量測 ' + routine.last_day, 'subtle'));
+      if (routine.missed > 0) card.append(element('p', '連續漏量 ' + number(routine.missed) + ' 期', 'subtle'));
+      host.append(card);
+    }
+  }
+  function reading(metric, day) {
+    if (Number.isFinite(metric.today)) return { value: metric.today, day };
+    const latest = metric.latest;
+    return Number.isFinite(latest?.value) ? { value: latest.value, day: dayText(latest.day) } : null;
+  }
+  function combined(metrics, values) {
+    if (!values.some(Number.isFinite)) return EMPTY;
+    return values.map((value, i) => number(value, metrics[i].decimals)).join('／');
+  }
+  function comparison(metric) {
+    const delta = metric.delta7;
+    const result = element('span', EMPTY, 'delta');
+    if (!Number.isFinite(delta)) return result;
+    const direction = metric.target?.direction;
+    if (delta && ['down', 'up', 'min', 'max'].includes(direction)) {
+      result.dataset.tone = (direction === 'min' || direction === 'up' ? delta > 0 : delta < 0) ? 'good' : 'adverse';
+    }
+    const arrow = delta > 0 ? '↑' : delta < 0 ? '↓' : '→';
+    result.textContent = arrow + ' ' + (delta > 0 ? '+' : '') + number(delta, metric.decimals);
+    if (Number.isFinite(metric.avg7_prev)) result.title = '上週 7 日均 ' + number(metric.avg7_prev, metric.decimals);
+    return result;
+  }
+  const extraLabels = {
+    trend_per_week: ['每週變化', ' kg／週'], month_delta: ['近月變化', ''],
+    delta_4w: ['四週變化', ''], baseline: ['基準', ''], delta: ['與基準差', ''], complete_days: ['完整記錄', ' 天'],
+  };
+  function renderMetric(host, title, metrics, day) {
+    const card = element('article', null, 'panel metric');
+    card.dataset.metrics = metrics.map((metric) => metric.key).join(' ');
+    const status = statusRank[Math.max(0, ...metrics.map((metric) => statusRank.indexOf(metric.status)))];
+    card.dataset.status = status;
+    const heading = element('div', null, 'metric-heading');
+    heading.append(element('h3', title), statusBadge(status));
+    const latest = metrics.map((metric) => reading(metric, day));
+    const current = element('p', null, 'reading');
+    const display = combined(metrics, latest.map((item) => item?.value));
+    const unit = metrics.find((metric) => metric.unit)?.unit;
+    current.append(element('strong', display, display === EMPTY ? 'empty' : null));
+    if (unit && display !== EMPTY) current.append(element('span', unit, 'subtle'));
+    const hasOlder = latest.some((item) => item && item.day !== day);
+    const dates = latest.map((item) => item?.day || EMPTY);
+    const dateLabel = dates.every((date) => date === dates[0]) ? dates[0] : dates.join('／');
+    const stats = element('dl', null, 'metric-data');
+    pair(stats, '7 日均', combined(metrics, metrics.map((metric) => metric.avg7)));
+    const changes = element('span');
+    if (metrics.some((metric) => Number.isFinite(metric.delta7))) {
+      metrics.forEach((metric, i) => {
+        if (i) changes.append('／');
+        changes.append(comparison(metric));
+      });
+    } else {
+      changes.textContent = EMPTY;
+    }
+    pair(stats, '較上週', changes);
+    const goal = combined(metrics, metrics.map((metric) => metric.target?.value));
+    const target = metrics.find((metric) => metric.target)?.target;
+    const goalUnit = target?.unit === 'kg/week' ? 'kg／週' : target?.unit;
+    const goalLabel = target?.key === 'energy_deficit' ? '缺口目標' : '目標';
+    const goalRow = pair(stats, goalLabel, goalUnit && goal !== EMPTY && goalUnit !== unit ? goal + ' ' + goalUnit : goal);
+    if (metrics.some((metric) => metric.target?.confirmed === false)) {
+      goalRow.append(' ', element('span', '待確認', 'pending'));
+    }
+    for (const [key, [label, suffix]] of Object.entries(extraLabels)) {
+      const extra = metrics[0].extra;
+      if (!extra || !Object.hasOwn(extra, key)) continue;
+      const value = extra[key];
+      pair(stats, label, Number.isFinite(value) ? number(value, key === 'complete_days' ? 0 : metrics[0].decimals) + suffix : EMPTY);
+    }
+    card.append(heading, current);
+    if (hasOlder) card.append(element('p', '量測日 ' + dateLabel, 'subtle reading-date'));
+    card.append(stats);
+    host.append(card);
+  }
+  function renderKpis(rows, day) {
+    const byKey = new Map((rows ?? []).filter(Boolean).map((metric) => [metric.key, metric]));
+    const metrics = indicators.map(([key, label]) => ({ key, label, ...byKey.get(key) }));
+    const host = $('kpis');
+    for (const metric of metrics) {
+      if (metric.key === 'bp_dia') continue;
+      if (metric.key === 'bp_sys') renderMetric(host, '血壓', [metric, metrics[2]], day);
+      else renderMetric(host, metric.label || EMPTY, [metric], day);
+    }
+    return byKey;
+  }
+  function renderInsights(weekly, daily) {
+    const host = $('insights');
+    const entries = [...(weekly ? [weekly] : []), ...(daily ?? []).filter(Boolean)];
+    if (!entries.length) host.append(element('p', '目前沒有需要注意的事', 'empty'));
+    for (const entry of entries) {
+      const card = element('article', null, 'panel insight');
+      card.dataset.kind = entry === weekly ? 'weekly' : 'daily';
+      card.dataset.status = entry.severity || 'none';
+      const meta = element('div', null, 'insight-meta');
+      meta.append(element('span', (entry === weekly ? '週報' : '每日分析') + ' · ' + (dayText(entry.day) || EMPTY)));
+      meta.append(statusBadge(entry.severity));
+      if (dayText(entry.since) && dayText(entry.day)) {
+        const elapsed = (Date.parse(entry.day) - Date.parse(entry.since)) / 86_400_000 + 1;
+        if (elapsed >= 1) meta.append(element('span', '第 ' + elapsed + ' 天'));
+      }
+      card.append(meta, element('h3', entry.headline || entry.brief || EMPTY));
+      if (entry.action) card.append(element('p', entry.action));
+      else if (entry.brief && entry.brief !== entry.headline) card.append(element('p', entry.brief));
+      const details = element('details');
+      const evidence = entry.evidence == null ? EMPTY : JSON.stringify(entry.evidence, (_, value) => value ?? EMPTY, 2);
+      details.append(element('summary', '證據'), element('pre', evidence));
+      card.append(details);
+      host.append(card);
+    }
+  }
+  function svgElement(name, attrs, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  const chartWidth = 460;
+  const chartHeight = 168;
+  const colors = {
+    green: 'var(--accent)', blue: 'var(--blue)', purple: 'var(--violet)', target: 'var(--watch)',
+    sleep: '#679a8a', deep: '#345db2', rem: '#8c65ad',
+  };
+  function renderPlot(svg, days, { title, units, series, bars, zero = false }, offset) {
+    const visible = series.filter((item) => item.values.some(Number.isFinite));
+    if (title) svg.append(svgElement('text', { x: 4, y: offset + 16, class: 'plot-title' }, title));
+    if (!visible.some((item) => item.type !== 'target')) {
+      svg.append(svgElement('text', { x: 4, y: offset + 48 }, EMPTY));
+      return false;
+    }
+    const left = 52, right = chartWidth - 18, top = offset + (title ? 42 : 22), bottom = offset + chartHeight - 25;
+    const x = (i) => left + (i + .5) * (right - left) / days.length;
+    const observed = visible.flatMap((item) => item.values.filter(Number.isFinite));
+    const start = zero ? 0 : Math.min(...observed);
+    const end = Math.max(...observed);
+    const step = 10 ** Math.floor(Math.log10(Math.max(end - start, 0.2) / 2));
+    const low = zero ? 0 : Math.floor(start / step) * step;
+    const high = Math.max(low + 2 * step, Math.ceil(end / step) * step);
+    const y = (value) => bottom - (value - low) / (high - low) * (bottom - top);
+    const precision = Math.min(6, Math.max(0, 1 - Math.floor(Math.log10(step))));
+    svg.append(svgElement('text', { x: 4, y: top - 11 }, units));
+    for (const tick of [low, (low + high) / 2, high]) {
+      svg.append(svgElement('line', { x1: left, x2: right, y1: y(tick), y2: y(tick), class: 'gridline' }));
+      svg.append(svgElement('text', { x: left - 5, y: y(tick) + 4, 'text-anchor': 'end' }, number(tick, precision).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')));
+    }
+    const dateIndices = new Set([0, Math.floor((days.length - 1) / 2), days.length - 1]);
+    for (const i of dateIndices) {
+      const day = dayText(days[i]);
+      if (day) svg.append(svgElement('text', { x: x(i), y: bottom + 20, 'text-anchor': 'middle' }, day.slice(5).replace('-', '/')));
+    }
+    if (bars) {
+      const width = Math.min(24, (right - left) / days.length * .72);
+      bars.values.forEach((value, i) => {
+        if (!Number.isFinite(value)) return;
+        let base = 0;
+        for (const [height, color] of bars.segments(value, i)) {
+          if (height <= 0) continue;
+          const bar = svgElement('rect', {
+            x: x(i) - width / 2, y: y(base + height), width, height: y(base) - y(base + height), fill: color,
+            class: bars.incomplete?.(i) ? 'bar partial-bar' : 'bar',
+          });
+          bar.append(svgElement('title', {}, (dayText(days[i]) || EMPTY) + ' · ' + bars.label + ' ' + number(value, bars.decimals) + ' ' + units));
+          svg.append(bar);
+          base += height;
+        }
+      });
+    }
+    for (const item of visible.filter((entry) => entry.type !== 'bar')) {
+      const points = item.values.flatMap((value, i) => Number.isFinite(value) ? [[i, value]] : []);
+      if (item.type !== 'point' && points.length > 1) {
+        svg.append(svgElement('polyline', {
+          points: points.map(([i, value]) => x(i) + ',' + y(value)).join(' '),
+          stroke: item.color, class: item.type === 'target' ? 'reference-line' : 'trace',
+          'data-series': item.key,
+        }));
+      }
+      if (item.type === 'target' && points.length > 1) continue;
+      for (const [i, value] of points) {
+        const dot = svgElement('circle', {
+          cx: x(i), cy: y(value), r: item.type === 'point' ? 3.25 : 2,
+          fill: item.color, 'data-series': item.key,
+        });
+        dot.append(svgElement('title', {}, (dayText(days[i]) || EMPTY) + ' · ' + item.label + ' ' + number(value, item.decimals) + ' ' + units));
+        svg.append(dot);
+      }
+    }
+    return true;
+  }
+  function renderCharts(series, metrics) {
+    const days = series?.days ?? [];
+    const values = (key) => days.map((_, i) => series?.[key]?.[i]);
+    const line = (key, label, color, decimals = 0, type = 'line') =>
+      ({ key, label, color, decimals, type, values: values(key) });
+    const target = (key, label) => ({
+      key: key + '_target', label, color: colors.target, type: 'target',
+      values: days.map(() => metrics.get(key)?.target?.value),
+    });
+    const weight = [
+      line('weight_kg', '每日體重', colors.green, 1, 'point'),
+      line('weight_avg7', '7 日均線', colors.blue, 1),
+    ];
+    const pressure = [
+      line('bp_sys', '收縮壓', colors.blue), line('bp_dia', '舒張壓', colors.purple),
+      target('bp_sys', '血壓目標'),
+      target('bp_dia', '血壓目標'),
+    ];
+    const sleep = line('sleep_h', '睡眠時數', colors.sleep, 1, 'bar');
+    const protein = line('protein_g', '蛋白質', colors.green, 0, 'bar');
+    const calories = [
+      line('kcal_in', '熱量攝取', colors.blue),
+      line('kcal_out', '熱量消耗', colors.purple),
+    ];
+    const complete = values('intake_complete');
+    const deep = values('deep_min');
+    const rem = values('rem_min');
+    const plots = [
+      { key: 'weight', title: '體重', panels: [{ units: 'kg', series: weight }] },
+      { key: 'bp', title: '血壓', panels: [{ units: 'mmHg', series: pressure }] },
+      { key: 'sleep', title: '睡眠', panels: [{
+        units: '小時', zero: true, series: [sleep, target('sleep_h', '睡眠目標')],
+        bars: { ...sleep, segments: (total, i) => {
+          const deepHours = Math.min(total, Math.max(0, deep[i] || 0) / 60);
+          const remHours = Math.min(total - deepHours, Math.max(0, rem[i] || 0) / 60);
+          return [[deepHours, colors.deep], [remHours, colors.rem], [total - deepHours - remHours, colors.sleep]];
+        } },
+        legend: [{ label: '深睡', color: colors.deep }, { label: 'REM', color: colors.rem }],
+      }] },
+      { key: 'diet', title: '飲食', panels: [
+        {
+          title: '蛋白質', units: 'g', zero: true,
+          series: [protein, line('protein_target_g', '蛋白質目標', colors.target, 0, 'target')],
+          bars: { ...protein, segments: (value) => [[value, colors.green]], incomplete: (i) => complete[i] === false },
+          legend: [{ label: '記錄未完整', color: colors.green, type: 'partial' }],
+        },
+        { title: '熱量攝取與消耗', units: 'kcal', series: calories },
+      ] },
+    ];
+    for (const chart of plots) {
+      const figure = element('figure', null, 'panel chart');
+      figure.dataset.chart = chart.key;
+      const caption = element('figcaption');
+      caption.append(element('h3', chart.title));
+      figure.append(caption);
+      const svg = svgElement('svg', { role: 'img', 'aria-label': '近 30 天' + chart.title + '趨勢' });
+      const legendItems = new Map();
+      let offset = 0;
+      let hasData = false;
+      for (const plot of chart.panels) {
+        const hasPlot = renderPlot(svg, days, plot, offset);
+        if (hasPlot) {
+          hasData = true;
+          for (const item of [...plot.series.filter((item) => item.values.some(Number.isFinite)), ...(plot.legend ?? [])]) {
+            legendItems.set(item.label, item);
+          }
+        }
+        offset += hasPlot ? chartHeight : 64;
+      }
+      if (hasData) {
+        svg.setAttribute('viewBox', [0, 0, chartWidth, offset].join(' '));
+        const legend = element('ul', null, 'legend');
+        for (const { label, color, type } of legendItems.values()) {
+          const item = element('li', label, type === 'target' ? 'reference' : type);
+          item.style.setProperty('--swatch', color);
+          legend.append(item);
+        }
+        figure.append(legend, svg);
+      } else {
+        figure.append(element('p', EMPTY, 'empty'));
+      }
+      $('charts').append(figure);
+    }
+  }
+  function render(data, key) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('read failed');
+    const view = $('view');
+    view.replaceChildren($('dashboard').content.cloneNode(true));
+    const day = dayText(data.day);
+    $('as-of').append(
+      element('span', '看板日 ' + (day || EMPTY)),
+      element('span', '資料時間 ' + stamp(data.as_of)),
+    );
+    $('refresh').onclick = () => load(key);
+    renderRoutines(data.routines);
+    const metrics = renderKpis(data.kpis, day);
+    renderInsights(data.weekly, data.insights);
+    renderCharts(data.series, metrics);
+    const freshness = $('freshness');
+    if (!data.freshness?.length) pair(freshness, '最近同步', EMPTY);
+    for (const item of data.freshness ?? []) {
+      if (!item) continue;
+      const label = Object.hasOwn(sources, item.source) ? sources[item.source] : item.source || EMPTY;
+      pair(freshness, label, dayText(item.last_day) || stamp(item.last_ts));
+    }
+    for (const note of data.notes ?? []) {
+      if (note) $('notes').append(element('li', note));
+    }
+    $('notes').hidden = !$('notes').children.length;
+    $('gate').hidden = true;
+    view.hidden = false;
+  }
+  const getKey = () => {
+    try { return localStorage.getItem(STORAGE) || ''; } catch { return ''; }
+  };
+  function saveKey(key) {
+    try {
+      if (key) localStorage.setItem(STORAGE, key);
+      else localStorage.removeItem(STORAGE);
+    } catch {}
+  }
+  function gate(message, retryKey = '', login = false) {
+    $('view').hidden = true;
+    $('view').replaceChildren();
+    $('gate').hidden = false;
+    $('message').textContent = message;
+    $('login').hidden = !login;
+    $('retry').hidden = !retryKey;
+    $('retry').onclick = retryKey ? () => load(retryKey) : null;
+    if (login) $('dashboard-key').focus();
+  }
+  async function load(key) {
+    gate('正在讀取健康資料…');
+    try {
+      const response = await fetch(API, {
+        headers: { 'x-nw2-dash': key }, cache: 'no-store', credentials: 'omit',
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (response.status === 401) {
+        if (getKey() === key) saveKey('');
+        gate('密鑰未通過驗證，請重新輸入。', '', true);
+        return;
+      }
+      if (!response.ok) throw new Error('read failed');
+      render(await response.json(), key);
+      saveKey(key);
+    } catch {
+      gate('目前無法讀取健康資料。', key);
+    }
+  }
+  $('login').onsubmit = (event) => {
+    event.preventDefault();
+    const input = $('dashboard-key');
+    const key = input.value.trim();
+    input.value = '';
+    if (key) load(key);
+  };
+  const query = new URLSearchParams(location.search);
+  if (query.get('from') === 'board') {
+    // 0315 review: follow the board's theme (same rule as health.html — dark only in Evening), not the OS setting.
+    const boardNight = () => {
+      let mode = 'auto';
+      try { mode = localStorage.getItem('nw2.mode') || 'auto'; } catch {}
+      if (mode !== 'auto') return mode === 'evening';
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Chicago', hour12: false, hour: '2-digit',
+      }).formatToParts(new Date()).map((part) => [part.type, part.value]));
+      const hour = +parts.hour % 24;
+      return hour >= 18 || hour < 6;
+    };
+    const theme = () => {
+      const night = boardNight();
+      document.documentElement.classList.toggle('night', night);
+      document.documentElement.classList.toggle('light', !night);
+    };
+    theme();
+    setInterval(theme, 60_000);
+    query.delete('from');
+    const rest = query.toString();
+    const board = 'board.html' + (rest ? '?' + rest : '');
+    document.body.classList.add('from-board');
+    $('back').textContent = '← Back';
+    $('back').href = board;
+    let idle;
+    const resetIdle = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => location.assign(board), 180_000);
+    };
+    for (const event of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll']) {
+      addEventListener(event, resetIdle, { passive: true, capture: true });
+    }
+    resetIdle();
+  }
+  const stored = getKey();
+  if (stored) load(stored);
+  else gate('請輸入看板密鑰。', '', true);
+</script>
+</body>
+</html>

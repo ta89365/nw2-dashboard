@@ -11,6 +11,7 @@
 <!-- dash-d37.1-2026-12-02 · First-tap full screen retries until it really is full screen (work order a60f18d5) -->
 <!-- dash-d39-2026-12-03 · FYI and Coming Up details (0299) -->
 <!-- dash-d39.1-2026-12-03 · Evening right column adds Waiting On below Countdown (work order dd29d265) -->
+<!-- dash-d41-2026-12-04 · 早晚看板健康小卡（0317） -->
 <!-- dash-d40.2-2026-12-04 · Header date shows the full weekday 星期X (work order 04c200f6) -->
 <!-- dash-d40.1-2026-12-03 · Health panel: system items grey, no count in the nav, no schedule text (work order e8d339f8) -->
 <!-- dash-d40-2026-12-03 · Groups card: A (source stripe + summary) in the morning, B (app badge + key tags) in the evening (0290; Ben 12/3) -->
@@ -19,7 +20,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d40.2-2026-12-04">
+<meta name="nw2-board" content="dash-d41-2026-12-04">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -798,6 +799,19 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-hei
 .daily-grid .evening-middle>.coming-card{flex:0 1 auto}
 .daily-grid .card,.dense .wx2,.page-cols.dense :is(.col,.card){padding:10px 14px}
 .daily-grid .card h2{margin-bottom:4px;font-size:18px}
+.body-card{width:100%;min-height:44px;text-align:start;color:var(--ink);gap:5px}
+.body-card:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.body-card-title{font-size:18px;line-height:1.2;font-weight:700}
+.body-routines{display:flex;gap:4px;max-width:100%}
+.body-routine{display:inline-flex;align-items:center;gap:3px;min-width:0;padding:2px 6px;border-radius:999px;font-size:13px;line-height:1.25}
+.body-routine-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.body-routine.done{color:var(--good);background:var(--good-bg)}
+.body-routine.todo{color:var(--warn);background:var(--amberbg)}
+.body-line{display:flex;align-items:center;gap:6px;width:100%;color:var(--sub);font-size:14px;line-height:1.25}
+.body-line-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.body-line-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--sub)}
+.body-line.act .body-line-dot{background:var(--bad)}
+.body-line.watch .body-line-dot{background:var(--warn)}
 .daily-grid .prow,.daily-grid .un{padding-block:4px}
 .daily-grid .tl-time{font-size:15px}
 .daily-grid :is(.tl-time .e,.move-line){font-size:12.5px}
@@ -1241,12 +1255,12 @@ const LAYOUTS = {
   narrow: {
     // Schedule width follows the day. Detailed lists are available from the navbar.
     morning: { cls: 'grid3a', style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,3.4fr) minmax(0,5.6fr) minmax(0,4fr)' : 'minmax(0,4.6fr) minmax(0,4.4fr) minmax(0,4fr)'}`,
-      items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'fyi', 'groups', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
+      items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'bodyCard', 'fyi', 'groups', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
     work: { cls: 'grid4 work-grid',
       // 4th column (dash-d32, Ben 12/1): countdowns alone left a blank quarter when none was active — stack what else is worth a glance at work.
       items: [{ cls: 'stack', items: ['colSched', 'nextMeal'] }, T.colToday, T.colFollow, { cls: 'stack', items: ['countdowns', { block: 'fyi', max: 6, hideEmpty: true }, { block: 'coming', hideEmpty: true }] }] },
     // Ben 2026-10-28: evening = wrap up today | plan tomorrow (weather, schedule, tasks) | the rest of the week
-    evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'groups', 'countdowns', 'coming'] }] },
+    evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'bodyCard', 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'groups', 'countdowns', 'coming'] }] },
   },
 };
 // ── Reminders (dash-d3 notices) + weather (Open-Meteo, fetched by this page; if it fails the block just hides) ──
@@ -1345,6 +1359,25 @@ function upNextLines(v, dense = false) {
 }
 
 Object.assign(BLOCKS, {
+  bodyCard: (v) => {
+    const body = v.notices?.body;
+    if (!body) return '';
+    const safeText = text => typeof text === 'string' && text.trim() !== '' && !/[0-9０-９]/.test(text);
+    const routines = Array.isArray(body.routines)
+      ? body.routines.filter(r => safeText(r?.label) && ['done', 'todo'].includes(r.state)).slice(0, 6) : [];
+    const lines = Array.isArray(body.lines)
+      ? body.lines.filter(l => safeText(l?.text) && ['act', 'watch', 'info'].includes(l.severity)).slice(0, 2) : [];
+    const weekly = body.weekly_ready && safeText(body.weekly_text)
+      ? `<span class="body-line weekly"><span class="body-line-text">${esc(body.weekly_text)}</span></span>` : '';
+    // 0317 work order: hide only when nothing is todo, there are no lines AND no Sunday weekly line (review fix).
+    if (!routines.some(r => r.state === 'todo') && !lines.length && !weekly) return '';
+    const chips = routines.map(r => {
+      const period = r.period === 'week' ? ' 本週' : r.period === '30d' ? ' 本月' : '';
+      return `<span class="body-routine ${r.state}"><span class="body-routine-label">${esc(r.label)}${period}</span> ${r.state === 'done' ? '✓' : '○'}</span>`;
+    }).join('');
+    const reminders = lines.map(l => `<span class="body-line ${l.severity}"><span class="body-line-dot" aria-hidden="true"></span><span class="body-line-text">${esc(l.text)}</span></span>`).join('');
+    return `<button class="card fixed body-card" id="bodyDetails" type="button"><span class="body-card-title">Health</span>${chips ? `<span class="body-routines">${chips}</span>` : ''}${reminders}${weekly}</button>`;
+  },
   nextMeal: (v, o) => {
     const p = v.notices?.pantry;
     if (!p) return '';
@@ -1552,7 +1585,7 @@ function eveningLayout(comingInMiddle) {
   return { cls: 'grid3a daily-grid evening-grid dense', items: [
     denseTask(T.leftToday),
     { cls: 'stack evening-middle', items: [denseBlock('weather', { day: 1 }), denseBlock('nextMeal', { day: 1 }),
-      denseBlock('tmrPlan'), ...(comingInMiddle ? [comingUp] : [])] },
+      'bodyCard', denseBlock('tmrPlan'), ...(comingInMiddle ? [comingUp] : [])] },
     { cls: 'stack evening-right', items: ['headsUp', 'groups', 'countdowns'].map(block => denseBlock(block))
       .concat(comingInMiddle ? [] : [comingUp]).concat([denseTask(T.waitingRows)]) }, // fill the column (dash-d39.1)
   ] };
@@ -1562,7 +1595,7 @@ const horizontalLayouts = {
     style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.3fr)' : 'minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.2fr)'}`,
     items: [
       { cls: 'stack', items: ['weather', 'timeline', 'countdowns'].map(block => denseBlock(block)) },
-      { cls: 'stack', items: ['nextMeal', 'fyi', 'groups'].map(block => denseBlock(block)) },
+      { cls: 'stack', items: ['nextMeal', 'bodyCard', 'fyi', 'groups'].map(block => denseBlock(block)) },
       { cls: 'stack task-stack', items: [denseTask(T.todayPlain), denseTask(T.followRows)] },
     ] },
   evening: eveningLayout(true),
@@ -3084,6 +3117,13 @@ document.addEventListener('click', (e) => {
   if (b.id === 'odbtn') { openHealth('overdue'); return; }
   // dash-d7: the health detail page opens inside the same iframe (the shell keeps full screen); ?view= etc. carry over.
   if (b.id === 'healthDetails') { const q = new URLSearchParams(location.search); q.delete('v'); location.href = 'health.html' + (q.toString() ? '?' + q : ''); return; }
+  if (b.id === 'bodyDetails') {
+    const q = new URLSearchParams(location.search);
+    q.delete('v');
+    q.set('from', 'board');
+    location.href = 'body.html?' + q;
+    return;
+  }
   if (b.id === 'healthClose') { closeHealth(); return; }
   if (b.id === 'refresh') { act('refresh'); setTimeout(load, 8000); return; }
   if (b.id === 'boardRetry') { load(); return; }
