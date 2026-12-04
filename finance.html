@@ -82,20 +82,29 @@
   .sync[data-level="bad"] strong::before { background: var(--bad-ink); }
   .button, select, input { border: 1px solid var(--control-line); border-radius: .5rem; background: var(--surface); color: var(--ink); min-height: 2.75rem; padding: .4rem .75rem; }
   .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .range-controls { display: grid; gap: .75rem; margin-bottom: 1rem; }
+  .presets, .date-range { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+  .presets { align-items: center; }
+  .presets button { white-space: nowrap; }
+  .presets button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .date-range label { display: grid; gap: .2rem; min-width: 0; font-size: .9rem; }
+  .date-range input { min-width: 0; }
+  .range-error { color: var(--bad-ink); }
   .grid { display: grid; grid-template-columns: 1.35fr 1fr; align-items: start; gap: 1rem; }
   .stack { display: grid; gap: 1rem; min-width: 0; }
   .panel { min-width: 0; border: 1px solid var(--line); border-radius: .9rem; padding: 1.25rem; background: var(--surface); }
   .panel-heading { flex-wrap: wrap; align-items: start; }
   .panel-heading p { margin-top: .2rem; }
   .currency { font-size: .9rem; font-weight: 650; }
-  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0 .8rem; }
-  .metric { border-radius: .65rem; background: var(--paper); padding: .85rem; }
+  .metrics { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0 .8rem; }
+  .metric { flex: 1 1 auto; min-width: 0; border-radius: .65rem; background: var(--paper); padding: .85rem; }
   .metric:first-child { background: var(--soft); }
-  .metric span, .metric strong { display: block; }
+  .metric > span, .metric strong { display: block; }
   .metric strong { font-size: clamp(1.1rem, 2.35vw, 1.8rem); overflow-wrap: anywhere; line-height: 1.25; margin-top: .2rem; }
   .metric .subtle:last-child { margin-top: .25rem; }
   .breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .9rem; margin: 0; }
   .breakdown div { min-width: 0; }
+  .breakdown div:has(.wide-amount), .trend-values li:has(.wide-amount) { grid-column: 1 / -1; }
   .breakdown dt { color: var(--muted); font-size: .9rem; }
   .breakdown dd { margin: 0; font-weight: 640; overflow-wrap: anywhere; }
   .legend { flex-wrap: wrap; margin: 1.15rem 0 .35rem; padding-top: .8rem; border-top: 1px solid var(--line); }
@@ -104,9 +113,10 @@
   .prior .swatch { background: var(--prior); }
   .categories, .docs-list, .trend-values { list-style: none; margin: 0; padding: 0; }
   .category { margin-top: .75rem; }
-  .category .split { align-items: start; }
+  .category .split { align-items: start; flex-wrap: wrap; }
   .category .split strong { flex: none; }
-  .category .split span { text-align: right; overflow-wrap: anywhere; }
+  .category .split > span { text-align: right; overflow-wrap: anywhere; }
+  .amount, .date-label { white-space: nowrap; overflow-wrap: normal; }
   .track { height: .32rem; margin-top: .2rem; border-radius: 1rem; background: var(--track); }
   .track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
   .track.prior i { background: var(--prior); }
@@ -119,14 +129,23 @@
   .trend-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
   .trend-values li { min-width: 0; border-top: 1px solid var(--line); padding-top: .35rem; overflow-wrap: anywhere; }
   .trend-values span, .trend-values strong { display: block; }
+  .daily { margin-top: 1rem; }
+  .daily-bars { display: flex; gap: .25rem; margin: .35rem 0 0; padding: 0 0 .45rem; overflow-x: auto; list-style: none; }
+  .daily-bars li { position: relative; flex: 0 0 2.5rem; text-align: center; }
+  .daily-track { position: relative; display: block; height: 4rem; }
+  .daily-track::before { content: ""; position: absolute; top: 50%; inset-inline: 0; border-top: 1px solid var(--line); }
+  .daily-track i { position: absolute; bottom: 50%; inset-inline: 28%; background: var(--accent); border-radius: .15rem; }
+  .daily-track .refund { top: 50%; bottom: auto; background: var(--prior); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .docs-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; padding: .7rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
   .docs-list a { min-height: 2.5rem; display: inline-flex; align-items: center; }
   .docs-list, .top-table { margin-top: .75rem; }
+  #top { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; text-align: left; }
   th, td { padding: .55rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
   th { font-size: .9rem; color: var(--muted); }
   th:first-child, td:first-child { padding-left: 0; width: 6.7rem; white-space: nowrap; }
-  th:last-child, td:last-child { text-align: right; padding-right: 0; }
+  th:last-child, td:last-child { text-align: right; padding-right: 0; white-space: nowrap; overflow-wrap: normal; }
   tr:last-child td { border-bottom: 0; }
   .num, time { font-variant-numeric: tabular-nums; }
   .empty { margin-top: .6rem; }
@@ -170,14 +189,30 @@
     <div class="sync" id="sync" role="status"><strong id="sync-label"></strong><span id="sync-time"></span></div>
     <p class="fallback" id="month-fallback" role="status" hidden></p>
     <header class="heading">
-      <div><h1>財務總覽</h1><p class="subtle" id="period"></p></div>
+      <div><h1>財務總覽</h1><p class="subtle" id="compare-period"></p></div>
       <button class="button" id="refresh" type="button">更新</button>
     </header>
+    <div class="range-controls">
+      <div class="presets" role="group" aria-label="財務期間">
+        <button class="button" type="button" data-preset="this-month">本月</button>
+        <button class="button" type="button" data-preset="last-month">上月</button>
+        <button class="button" type="button" data-preset="last-3-months">近 3 個月</button>
+        <button class="button" type="button" data-preset="this-year">今年</button>
+        <button class="button" type="button" data-preset="last-year">去年</button>
+        <button class="button" type="button" data-preset="custom" aria-controls="date-range">自訂</button>
+      </div>
+      <form class="date-range" id="date-range" hidden novalidate>
+        <label for="range-from">起日<input id="range-from" type="date" aria-describedby="range-error" required></label>
+        <label for="range-to">迄日<input id="range-to" type="date" aria-describedby="range-error" required></label>
+        <button class="button primary" id="apply-range" type="submit">套用</button>
+      </form>
+      <p class="range-error subtle" id="range-error" role="status" hidden></p>
+    </div>
     <div class="grid">
       <div class="stack">
         <section class="panel" aria-labelledby="month-title">
           <div class="panel-heading">
-            <div><h2 id="month-title"></h2><p class="subtle" id="compare-period"></p></div>
+            <h2 id="month-title"></h2>
             <label class="currency" id="currency-label" hidden>幣別 <select id="currency"></select></label>
           </div>
           <div id="month"></div>
@@ -190,8 +225,9 @@
       </div>
       <div class="stack">
         <section class="panel" aria-labelledby="trend-title">
-          <h2 id="trend-title">近 6 月趨勢</h2><p class="subtle">已分類淨支出</p>
+          <h2 id="trend-title">按月趨勢</h2><p class="subtle">已分類淨支出</p>
           <div id="trend"></div>
+          <div class="daily" id="daily" hidden></div>
         </section>
         <section class="panel docs-panel" aria-labelledby="docs-title">
           <h2 id="docs-title">待下載帳單</h2><p class="subtle" id="docs-count"></p>
@@ -211,6 +247,83 @@
   const localTime = new Intl.DateTimeFormat('zh-TW', {
     timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short',
   });
+  const houstonDate = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  const dayMs = 86_400_000;
+  const presets = {
+    'this-month': '本月', 'last-month': '上月', 'last-3-months': '近 3 個月',
+    'this-year': '今年', 'last-year': '去年', custom: '自訂期間',
+  };
+  const compareLabels = {
+    previous_month: '前一月', previous_months: '前一段整月', previous_year: '前一年同期', previous_days: '上一期',
+  };
+  const invalidUrl = '網址中的期間無效，已顯示預設期間。';
+  const showDate = (date) => date.toISOString().slice(0, 10);
+  const utcDate = (date) => new Date(date + 'T00:00:00Z');
+  const shiftDays = (date, days) => showDate(new Date(utcDate(date).getTime() + days * dayMs));
+  const todayInHouston = () => houstonDate.format(new Date());
+  const monthStart = (date) => date.slice(0, 7) + '-01';
+  function shiftMonths(date, months) {
+    const target = utcDate(monthStart(date));
+    target.setUTCMonth(target.getUTCMonth() + months);
+    const targetStart = showDate(target);
+    target.setUTCMonth(target.getUTCMonth() + 1, 0);
+    return shiftDays(targetStart, Math.min(Number(date.slice(8)), target.getUTCDate()) - 1);
+  }
+  const validDate = (value) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = utcDate(value);
+    return Number.isFinite(date.getTime()) && showDate(date) === value;
+  };
+  function rangeError(from, to, today) {
+    if (!validDate(from) || !validDate(to)) return '請輸入有效的起日與迄日。';
+    if (from > to) return '起日不能晚於迄日。';
+    if (from < shiftDays(today, -730) || to > today) return '起訖須介於今天往前 730 天與今天之間。';
+    return '';
+  }
+  function presetRange(preset, today) {
+    const year = Number(today.slice(0, 4));
+    switch (preset) {
+      case 'last-month':
+        return { from: shiftMonths(monthStart(today), -1), to: shiftDays(monthStart(today), -1) };
+      case 'last-3-months':
+        return { from: shiftDays(shiftMonths(today, -3), 1), to: today };
+      case 'this-year':
+        return { from: year + '-01-01', to: today };
+      case 'last-year':
+        return { from: (year - 1) + '-01-01', to: (year - 1) + '-12-31' };
+      default:
+        return {};
+    }
+  }
+  function saveSelection(selection, replace = false) {
+    const url = new URL(location.href);
+    for (const name of ['preset', 'from', 'to']) url.searchParams.delete(name);
+    if (selection.preset === 'custom') {
+      url.searchParams.set('from', selection.from);
+      url.searchParams.set('to', selection.to);
+    } else {
+      url.searchParams.set('preset', selection.preset);
+    }
+    if (url.href !== location.href) history[replace ? 'replaceState' : 'pushState'](null, '', url);
+  }
+  function readSelection(today) {
+    const params = new URLSearchParams(location.search);
+    const from = params.getAll('from');
+    const to = params.getAll('to');
+    const preset = params.getAll('preset');
+    if (from.length || to.length) {
+      if (!preset.length && from.length === 1 && to.length === 1 && !rangeError(from[0], to[0], today)) {
+        return { preset: 'custom', from: from[0], to: to[0] };
+      }
+    } else if (!preset.length) {
+      return { preset: 'this-month' };
+    } else if (preset.length === 1 && preset[0] !== 'custom' && Object.hasOwn(presets, preset[0])) {
+      return { preset: preset[0], ...presetRange(preset[0], today) };
+    }
+    return null;
+  }
   const getKey = () => {
     try { return localStorage.getItem(STORAGE) || ''; } catch { return ''; }
   };
@@ -226,6 +339,9 @@
   function empty(target, text) {
     target.replaceChildren(element('p', text, 'empty'));
   }
+  function amount(text, tag = 'span') {
+    return element(tag, text, text.length > 18 ? 'amount wide-amount' : 'amount');
+  }
   function formatter(currency) {
     const digits = scales[currency];
     const format = new Intl.NumberFormat('zh-TW', {
@@ -240,8 +356,27 @@
     };
   }
   const shortDate = (date) => date.slice(5).replace('-', '/');
+  const compactDate = (date) => Number(date.slice(5, 7)) + '/' + Number(date.slice(8));
   const monthLabel = (date) => Number(date.slice(5, 7)) + ' 月';
   const reviewLabel = (pct) => '人工覆核 ' + (pct == null ? '—' : pct + '%');
+
+  function renderPeriod(period, dataThrough) {
+    const dateLabel = (date, reference) => (date.slice(0, 4) === reference?.slice(0, 4) ? '' : date.slice(0, 4) + '/')
+      + compactDate(date);
+    $('compare-period').replaceChildren(
+      element('span', dateLabel(period.start), 'date-label'), ' – ',
+      element('span', dateLabel(period.through, period.start), 'date-label'), '（' + period.days + ' 天）· 比較 ',
+      element('span', dateLabel(period.previous_start, period.through), 'date-label'), ' – ',
+      element('span', dateLabel(period.previous_through, period.previous_start), 'date-label'),
+    );
+    const visibleFrom = shiftDays(todayInHouston(), -729);
+    if (period.previous_start < visibleFrom) {
+      $('compare-period').append(' · 比較期間只含 ', element('span', dateLabel(visibleFrom, period.through), 'date-label'), ' 起的交易');
+    }
+    if (dataThrough && period.through > dataThrough) {
+      $('compare-period').append(' · 資料到 ', element('span', dateLabel(dataThrough, period.through), 'date-label'));
+    }
+  }
 
   function renderSync(sync) {
     let label = '同步正常';
@@ -264,39 +399,46 @@
     $('sync-time').replaceChildren(time);
   }
 
-  function renderMonth(month, currency, money, label) {
+  function renderMonth(month, currency, money, label, previous) {
     const current = month.currencies[currency];
     const delta = BigInt(current.net_minor) - BigInt(current.previous_net_minor);
     const metrics = element('div', null, 'metrics num');
+    const change = element('span', '與' + previous + '相同', 'subtle');
+    if (delta !== 0n) {
+      change.replaceChildren('較' + previous + (delta > 0n ? '增加 ' : '減少 '), amount(money(delta > 0n ? delta : -delta)));
+    }
     for (const [name, value, pct, note] of [
-      [label + '淨支出', money(current.net_minor), current.approved_pct, '扣除已分類退款'],
-      ['上月同期淨支出', money(current.previous_net_minor), current.previous_approved_pct, delta === 0n ? '與上月同期相同'
-        : '較上月同期 ' + (delta > 0n ? '增加 ' : '減少 ') + money(delta > 0n ? delta : -delta)],
+      [label + '淨支出', money(current.net_minor), current.approved_pct, element('span', '扣除已分類退款', 'subtle')],
+      [previous + '淨支出', money(current.previous_net_minor), current.previous_approved_pct, change],
     ]) {
       const metric = element('div', null, 'metric');
-      metric.append(element('span', name, 'subtle'), element('strong', value),
-        element('span', reviewLabel(pct), 'subtle'), element('span', note, 'subtle'));
+      metric.append(element('span', name, 'subtle'), amount(value, 'strong'),
+        element('span', reviewLabel(pct), 'subtle'), note);
       metrics.append(metric);
     }
     const breakdown = element('dl', null, 'breakdown num');
-    for (const [name, value] of [
-      ['已分類支出', money(current.spent_minor) + ' · ' + current.count + ' 筆'],
-      ['已分類退款', money(current.refund_minor) + ' · ' + current.refund_count + ' 筆'],
-      [label + '未分類', current.unclassified_n + ' 筆'],
-      ['上月同期未分類', current.previous_unclassified_n + ' 筆'],
+    for (const [name, minor, count] of [
+      ['已分類支出', current.spent_minor, current.count],
+      ['已分類退款', current.refund_minor, current.refund_count],
     ]) {
       const row = element('div');
-      row.append(element('dt', name), element('dd', value));
+      const value = element('dd');
+      value.append(amount(money(minor)), ' · ' + count + ' 筆');
+      row.append(element('dt', name), value);
       breakdown.append(row);
     }
     $('month').replaceChildren(metrics, breakdown);
+    const unclassified = [];
+    if (current.unclassified_n) unclassified.push(label + '未分類 ' + current.unclassified_n + ' 筆');
+    if (current.previous_unclassified_n) unclassified.push(previous + '未分類 ' + current.previous_unclassified_n + ' 筆');
+    if (unclassified.length) breakdown.after(element('p', unclassified.join(' · '), 'empty unclassified'));
     const rows = current.categories;
     if (!rows.length) {
-      $('month').append(element('p', '顯示月份及上月同期沒有已分類交易。', 'empty'));
+      $('month').append(element('p', '所選期間及' + previous + '沒有已分類交易。', 'empty'));
       return;
     }
     const legend = element('div', null, 'legend subtle');
-    for (const [name, style] of [[label + '支出', ''], ['上月同期支出', 'prior']]) {
+    for (const [name, style] of [[label + '支出', ''], [previous + '支出', 'prior']]) {
       const item = element('span', null, style);
       item.append(element('i', null, 'swatch'), document.createTextNode(name));
       legend.append(item);
@@ -306,8 +448,10 @@
     for (const row of rows) {
       const item = element('li', null, 'category');
       const heading = element('div', null, 'split');
-      heading.append(element('strong', category(row.category)), element('span',
-        money(row.spent_minor) + ' · ' + row.count + ' 筆／' + money(row.previous_spent_minor) + ' · ' + row.previous_count + ' 筆', 'subtle'));
+      const amounts = element('span', null, 'subtle');
+      amounts.append(amount(money(row.spent_minor)), ' · ' + row.count + ' 筆／',
+        amount(money(row.previous_spent_minor)), ' · ' + row.previous_count + ' 筆');
+      heading.append(element('strong', category(row.category)), amounts);
       item.append(heading);
       for (const [minor, style] of [[row.spent_minor, 'track'], [row.previous_spent_minor, 'track prior']]) {
         const track = element('div', null, style);
@@ -318,8 +462,10 @@
         item.append(track);
       }
       if (row.refund_count || row.previous_refund_count) {
-        item.append(element('p', '退款 ' + money(row.refund_minor) + ' · ' + row.refund_count + ' 筆／上月同期 '
-          + money(row.previous_refund_minor) + ' · ' + row.previous_refund_count + ' 筆', 'subtle'));
+        const refunds = element('p', null, 'subtle');
+        refunds.append('退款 ', amount(money(row.refund_minor)), ' · ' + row.refund_count + ' 筆／' + previous + ' ',
+          amount(money(row.previous_refund_minor)), ' · ' + row.previous_refund_count + ' 筆');
+        item.append(refunds);
       }
       categories.append(item);
     }
@@ -337,7 +483,10 @@
     const min = Math.min(0, ...values);
     const span = Math.max(0, ...values) - min || 1;
     const y = (value) => 126 - (value - min) / span * 108;
-    const points = values.map((value, i) => [30 + i * 74, y(value)]);
+    const points = values.map((value, i) => [values.length === 1 ? 215 : 30 + i * 370 / (values.length - 1), y(value)]);
+    const labelCount = Math.min(6, points.length);
+    const labelIndices = new Set(Array.from({ length: labelCount }, (_, i) =>
+      Math.round(i * (points.length - 1) / Math.max(1, labelCount - 1))));
     const svg = svgElement('svg', { viewBox: '0 0 430 157', class: 'chart', 'aria-hidden': 'true' });
     for (const level of [18, 72, 126]) svg.append(svgElement('line', { x1: 30, x2: 400, y1: level, y2: level, class: 'guide' }));
     svg.append(svgElement('line', { x1: 30, x2: 400, y1: y(0), y2: y(0), class: 'zero' }));
@@ -345,15 +494,44 @@
     const list = element('ol', null, 'trend-values num');
     for (const [i, row] of trend.entries()) {
       const [cx, cy] = points[i];
-      svg.append(svgElement('circle', { cx, cy, r: 4.5 }), svgElement('text', { x: cx, y: 151 }, monthLabel(row.month)));
+      svg.append(svgElement('circle', { cx, cy, r: 4.5 }));
+      if (labelIndices.has(i)) svg.append(svgElement('text', { x: cx, y: 151 }, monthLabel(row.month)));
       const item = element('li');
       const stats = row.stats[currency];
-      item.append(element('span', row.month.slice(0, 7), 'subtle'), element('strong', money(row.currencies[currency] ?? 0)),
+      item.append(element('span', row.month.slice(0, 7) + (row.partial ? '（部分）' : ''), 'subtle'),
+        amount(money(row.currencies[currency] ?? 0), 'strong'),
         element('span', reviewLabel(stats.approved_pct), 'subtle'));
       if (stats.unclassified_n) item.append(element('span', '未分類 ' + stats.unclassified_n + ' 筆', 'subtle'));
       list.append(item);
     }
     $('trend').replaceChildren(svg, list);
+  }
+
+  function renderDaily(daily, currency, money) {
+    $('daily').hidden = !daily.length;
+    if (!daily.length) return;
+    const heading = element('h3', '每日淨支出', 'subtle');
+    heading.id = 'daily-title';
+    const bars = element('ol', null, 'daily-bars num');
+    bars.tabIndex = 0;
+    bars.setAttribute('aria-labelledby', heading.id);
+    const max = Math.max(1, ...daily.map((row) => Math.abs(Number(row.currencies[currency] ?? 0))));
+    for (const row of daily) {
+      const minor = row.currencies[currency] ?? '0';
+      const net = Number(minor);
+      const item = element('li');
+      item.title = row.date + ' · ' + money(minor);
+      const track = element('span', null, 'daily-track');
+      track.setAttribute('aria-hidden', 'true');
+      const bar = element('i', null, net < 0 ? 'refund' : '');
+      bar.style.height = Math.abs(net) / max * 50 + '%';
+      track.append(bar);
+      const date = element('time', compactDate(row.date), 'subtle');
+      date.dateTime = row.date;
+      item.append(track, date, element('span', ' ' + money(minor), 'sr-only'));
+      bars.append(item);
+    }
+    $('daily').replaceChildren(heading, bars);
   }
 
   function renderTop(rows, stats, money, label) {
@@ -404,24 +582,74 @@
     }
   }
 
+  function showRangeError(message) {
+    $('range-error').textContent = message;
+    $('range-error').hidden = !message;
+  }
+  function bindRange(selection, key, notice) {
+    const today = todayInHouston();
+    const form = $('date-range');
+    const from = $('range-from');
+    const to = $('range-to');
+    const custom = document.querySelector('[data-preset="custom"]');
+    const setOpen = (open) => {
+      form.hidden = !open;
+      custom.setAttribute('aria-expanded', String(open));
+    };
+    setOpen(selection.preset === 'custom');
+    for (const field of [from, to]) {
+      field.min = shiftDays(today, -730);
+      field.max = today;
+      field.oninput = () => showRangeError('');
+    }
+    from.value = selection.from ?? monthStart(today);
+    to.value = selection.to ?? today;
+    showRangeError(notice);
+    for (const button of document.querySelectorAll('[data-preset]')) {
+      const preset = button.dataset.preset;
+      button.setAttribute('aria-pressed', String(selection.preset === preset));
+      button.onclick = () => {
+        if (button === custom) {
+          setOpen(form.hidden);
+          showRangeError('');
+          if (!form.hidden) from.focus();
+          return;
+        }
+        saveSelection({ preset });
+        load(key, '[data-preset="' + preset + '"]');
+      };
+    }
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const error = rangeError(from.value, to.value, todayInHouston());
+      if (error) { showRangeError(error); return; }
+      saveSelection({ preset: 'custom', from: from.value, to: to.value });
+      load(key, '#apply-range');
+    };
+  }
+
   let selectedCurrency = '';
-  function render(data, key) {
+  function render(data, key, selection, notice) {
     $('view').replaceChildren($('dashboard').content.cloneNode(true));
     renderSync(data.sync);
-    const displayMonth = data.display_month ?? data.month.start;
-    const label = monthLabel(displayMonth);
+    const period = data.period;
+    const label = selection.preset === 'this-month'
+      ? monthLabel(data.display_month ?? period.start) : presets[selection.preset];
+    const previous = selection.preset === 'this-month' ? '上月同期'
+      : selection.preset === 'this-year' ? '去年同期' : compareLabels[period.compare];
     $('month-title').textContent = label + '花費';
     $('top-title').textContent = label + '前 10 筆';
-    $('period').textContent = displayMonth.slice(0, 7) + ' · 休士頓時間';
+    renderPeriod(period, data.data_through);
     if (data.sync.ready && data.month_fallback) {
       const notice = $('month-fallback');
       const through = element('time', '資料最新到 ' + shortDate(data.data_through));
       through.dateTime = data.data_through;
-      notice.replaceChildren('本月（' + monthLabel(data.current_month) + '）尚無交易資料，顯示 ' + label + '；', through);
+      notice.replaceChildren('本月（' + monthLabel(data.current_month) + '）沒有已分類交易，顯示 ' + label + '。', through);
       notice.hidden = false;
     }
-    $('compare-period').textContent = shortDate(data.month.start) + '–' + shortDate(data.month.through)
-      + '　上月同期 ' + shortDate(data.month.previous_start) + '–' + shortDate(data.month.previous_through);
+    bindRange(selection, key, notice);
+    $('trend-title').textContent = period.granularity === 'month'
+      ? '近 ' + data.trend.length + ' 月趨勢' : '所選期間按月趨勢';
     $('refresh').onclick = () => load(key);
     renderDocs(data.docs);
     const currencies = Object.keys(scales).filter((code) => Object.hasOwn(data.month.currencies, code));
@@ -432,49 +660,84 @@
       select.onchange = () => {
         selectedCurrency = select.value;
         const money = formatter(selectedCurrency);
-        renderMonth(data.month, selectedCurrency, money, label);
+        renderMonth(data.month, selectedCurrency, money, label, previous);
         renderTrend(data.trend, selectedCurrency, money);
+        renderDaily(data.daily, selectedCurrency, money);
         renderTop(data.top[selectedCurrency] ?? [], data.top_stats[selectedCurrency], money, label);
       };
       select.onchange();
       $('currency-label').hidden = false;
     } else {
-      const text = data.sync.ready ? '近 6 月沒有交易紀錄。' : '同步完成後會顯示財務摘要。';
+      const text = data.sync.ready ? '所選期間、比較期間及走勢皆沒有交易紀錄。' : '同步完成後會顯示財務摘要。';
       for (const id of ['month', 'trend', 'top']) empty($(id), text);
     }
     $('gate').hidden = true;
     $('view').hidden = false;
   }
 
-  function gate(message, retryKey = '', login = false) {
+  function gate(message, retry = null, login = false) {
     $('view').hidden = true;
     $('view').replaceChildren();
     $('gate').hidden = false;
     $('message').textContent = message;
     $('login').hidden = !login;
-    $('retry').hidden = !retryKey;
-    $('retry').onclick = retryKey ? () => load(retryKey) : null;
+    $('retry').hidden = !retry;
+    $('retry').onclick = retry;
     if (login) $('dashboard-key').focus();
   }
-  async function load(key) {
+  let pending;
+  let sessionKey = '';
+  async function load(key, focus, notice = '') {
+    pending?.abort();
+    const request = new AbortController();
+    pending = request;
+    let selection = readSelection(todayInHouston());
+    if (!selection) {
+      selection = { preset: 'this-month' };
+      saveSelection(selection, true);
+      notice = invalidUrl;
+    }
+    const url = new URL(API);
+    if (selection.from) {
+      url.searchParams.set('from', selection.from);
+      url.searchParams.set('to', selection.to);
+    }
     gate('正在讀取財務摘要…');
     try {
-      const response = await fetch(API, {
+      const response = await fetch(url, {
         headers: { 'x-nw2-dash': key }, cache: 'no-store', credentials: 'omit',
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
       });
+      if (pending !== request) return;
       if (response.status === 401) {
+        sessionKey = '';
         if (getKey() === key) saveKey('');
-        gate('密鑰未通過驗證，請重新輸入。', '', true);
+        gate('密鑰未通過驗證，請重新輸入。', null, true);
         return;
       }
+      if (response.status === 400 && selection.from) {
+        const body = await response.json();
+        if (pending !== request) return;
+        if (body.error === 'invalid_range') {
+          saveSelection({ preset: 'this-month' }, true);
+          return load(key, '[data-preset="this-month"]', invalidUrl);
+        }
+      }
       if (!response.ok) throw new Error('read failed');
-      render(await response.json(), key);
+      const data = await response.json();
+      if (pending !== request) return;
+      render(data, key, selection, notice);
+      if (focus) document.querySelector(focus)?.focus({ preventScroll: true });
+      sessionKey = key;
       saveKey(key);
     } catch {
-      gate('目前無法讀取財務摘要。', key);
+      if (pending === request) gate('目前無法讀取財務摘要。', () => load(key, focus, notice));
     }
   }
+  window.addEventListener('popstate', () => {
+    const key = sessionKey || getKey();
+    if (key) load(key);
+  });
   $('login').onsubmit = (event) => {
     event.preventDefault();
     const input = $('dashboard-key');
@@ -483,7 +746,7 @@
     if (key) load(key);
   };
   const stored = getKey();
-  if (stored) load(stored); else gate('請輸入看板密鑰。', '', true);
+  if (stored) load(stored); else gate('請輸入看板密鑰。', null, true);
 </script>
 </body>
 </html>

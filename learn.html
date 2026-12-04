@@ -17,78 +17,252 @@
     --accent: #117159;
     --soft: #e5f4ed;
     --on-accent: #fff;
-    --tag-ink: #145845;
-    --attention-line: #acd5c5;
     --field-line: #a3b9ae;
-    font: 100%/1.5 system-ui, "Microsoft JhengHei", sans-serif;
+    --lead: #694706;
+    --lead-bg: #fbf4e4;
+    --lead-line: #d9bf84;
+    --domain-nw2: #117159;
+    --domain-board: #285b9c;
+    --domain-audit: #79508f;
+    --domain-pantry: #9b4b28;
+    --domain-body: #1b6975;
+    --domain-finance: #886011;
+    --domain-build: #4d58a1;
+    --domain-general: #536362;
+    --chart-chat: #117159;
+    --chart-taskhub: #346fb2;
+    --chart-ask: #80519b;
+    --chart-learned: #146347;
+    --chart-rejected: #a54138;
+    font: 100%/1.55 system-ui, "Microsoft JhengHei", sans-serif;
+    font-variant-numeric: tabular-nums;
   }
-  /* 審查 0321：深色——自己開時跟系統設定；從看板進入時跟看板模式（只有 Evening 深色，同 body.html／health.html）。 */
   @media (prefers-color-scheme: dark) {
-    :root:not(.light) {
-      color-scheme: dark;
-      --paper: #0f1318; --surface: #1a2028; --ink: #e8ecf1; --muted: #9aa5b3; --line: #2a323d;
-      --accent: #5fc9a8; --soft: #173226; --on-accent: #0f1318; --tag-ink: #9fe0c6;
-      --attention-line: #2f5c4a; --field-line: #3c4754;
-    }
+    :root:not(.light) { color-scheme: dark; }
   }
-  :root.night {
-    color-scheme: dark;
-    --paper: #0f1318; --surface: #1a2028; --ink: #e8ecf1; --muted: #9aa5b3; --line: #2a323d;
-    --accent: #5fc9a8; --soft: #173226; --on-accent: #0f1318; --tag-ink: #9fe0c6;
-    --attention-line: #2f5c4a; --field-line: #3c4754;
+  :root.night { color-scheme: dark; }
+  :root {
+    --paper: light-dark(#f1f5f3, #0f1318);
+    --surface: light-dark(#fff, #1a2028);
+    --ink: light-dark(#152c26, #e8ecf1);
+    --muted: light-dark(#4d625a, #a7b4c1);
+    --line: light-dark(#d9e4df, #364452);
+    --accent: light-dark(#117159, #76d6b5);
+    --soft: light-dark(#e5f4ed, #20372f);
+    --on-accent: light-dark(#fff, #0f1318);
+    --field-line: light-dark(#a3b9ae, #6e8193);
+    --lead: light-dark(#694706, #f3cc79);
+    --lead-bg: light-dark(#fbf4e4, #332b20);
+    --lead-line: light-dark(#d9bf84, #8e7547);
+    --domain-nw2: light-dark(#117159, #75d7b5);
+    --domain-board: light-dark(#285b9c, #8fbdff);
+    --domain-audit: light-dark(#79508f, #ddadf2);
+    --domain-pantry: light-dark(#9b4b28, #ffb289);
+    --domain-body: light-dark(#1b6975, #83d8e4);
+    --domain-finance: light-dark(#886011, #f0c971);
+    --domain-build: light-dark(#4d58a1, #b4baff);
+    --domain-general: light-dark(#536362, #bac9c8);
+    --chart-chat: light-dark(#117159, #55bb9a);
+    --chart-taskhub: light-dark(#346fb2, #7da9f0);
+    --chart-ask: light-dark(#80519b, #c08fdd);
+    --chart-learned: light-dark(#146347, #80d9a7);
+    --chart-rejected: light-dark(#a54138, #f69e95);
   }
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--paper); color: var(--ink); overflow-wrap: anywhere; }
-  h1, h2, h3, p, dl, dd, ul, ol { margin: 0; }
-  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.2; letter-spacing: -.04em; }
-  h2 { font-size: 1.25rem; line-height: 1.35; }
-  h3 { font-size: 1rem; }
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  h1 { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.12; letter-spacing: -.035em; }
+  h2 { font-size: 1.25rem; line-height: 1.4; }
+  h3 { font-size: 1rem; line-height: 1.45; }
   ul, ol { list-style: none; padding: 0; }
   a { color: var(--accent); text-underline-offset: .2em; }
   button, input { font: inherit; }
   button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .shell { max-width: 78rem; margin: auto; padding: 0 2rem 2.5rem; }
+  .shell { max-width: 86rem; margin: auto; padding: 0 2rem 2.5rem; }
   nav { display: flex; align-items: center; min-height: 4rem; }
   nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 680; }
   .from-board nav { justify-content: end; }
   .from-board nav a { white-space: nowrap; }
-  .heading { margin: 1rem 0 1.2rem; }
-  .heading p { margin-top: .4rem; }
+  .heading {
+    display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1.25rem;
+    border-top: 1px solid var(--line); padding: 1.6rem 0 1.5rem;
+  }
+  .heading h1 { margin-bottom: .55rem; }
+  #feedback-summary { max-width: 45rem; font-size: 1.0625rem; }
+  .schedule { text-align: right; }
   .muted, .empty, .meta, footer { color: var(--muted); font-size: .875rem; }
-  .metrics, .grid { display: grid; gap: 1rem; }
-  .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 1rem; }
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .panel, .metric { min-width: 0; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface); }
-  .panel { padding: 1.2rem; }
-  .metric { padding: .8rem 1.15rem; }
-  .metric.attention { background: var(--soft); border-color: var(--attention-line); }
-  .metric dt { color: var(--muted); font-weight: 600; font-size: .9rem; }
-  .metric dd { font-weight: 750; font-size: 2rem; line-height: 1.25; }
-  .metric dd, time, table { font-variant-numeric: tabular-nums; }
-  .cards { display: grid; gap: .6rem; margin-top: .8rem; }
-  .card { border: 1px solid var(--line); border-radius: .65rem; padding: .7rem .85rem; }
-  .card p { margin-top: .3rem; }
-  .meta { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .6rem; }
-  .tag { border-radius: .35rem; padding: .05rem .4rem; background: var(--soft); color: var(--tag-ink); font-weight: 650; }
-  .empty, .hint { margin-top: .65rem; }
+  .description { margin-top: .18rem; }
+  .dashboard, .columns { display: grid; gap: 1rem; }
+  .columns { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: start; }
+  .panel {
+    min-width: 0; border: 1px solid var(--line); border-radius: 1rem;
+    background: var(--surface); padding: 1.2rem;
+  }
+  .flow {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.75rem; margin-top: .9rem;
+  }
+  .flow li { min-width: 0; position: relative; }
+  .flow li:not(:last-child)::after {
+    content: "→"; position: absolute; left: 100%; width: 1.75rem; top: 50%; translate: 0 -50%;
+    text-align: center; color: var(--accent); font-weight: 750;
+  }
+  .step {
+    display: grid; align-content: start; gap: .28rem; height: 100%;
+    border: 1px solid var(--line); border-radius: .75rem; padding: .75rem .9rem;
+    color: var(--ink); background: var(--paper); text-decoration: none;
+  }
+  .step:hover { border-color: var(--accent); }
+  .step.attention { background: var(--lead-bg); border-color: var(--lead-line); }
+  .step.attention:hover { border-color: var(--lead); }
+  .step-label { display: flex; gap: .5rem; align-items: center; font-weight: 700; font-size: .9375rem; }
+  .step-index {
+    display: grid; place-items: center; flex: 0 0 1.4rem; width: 1.4rem; height: 1.4rem; border-radius: 50%;
+    background: var(--soft); color: var(--accent); font-size: .75rem;
+  }
+  .attention .step-index { background: var(--lead); color: var(--lead-bg); }
+  .step-value { font-size: 2.15rem; font-weight: 760; line-height: 1.15; white-space: nowrap; overflow-wrap: normal; }
+  .attention .step-value { color: var(--lead); }
+  .step-detail { display: flex; flex-wrap: wrap; gap: .12rem .65rem; font-size: .8125rem; color: var(--muted); }
+  [tabindex="-1"] { scroll-margin-top: .75rem; }
+  .cards { display: grid; gap: .65rem; margin-top: .85rem; }
+  .card { min-width: 0; border: 1px solid var(--line); border-radius: .7rem; padding: .8rem .9rem; }
+  .card p { margin-top: .25rem; }
+  .meta, .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; }
+  .card-head { justify-content: space-between; margin-bottom: .5rem; }
+  .card-stats { margin-inline-start: auto; justify-content: end; }
+  .tag {
+    border-radius: .35rem; padding: .08rem .45rem; background: var(--paper);
+    color: var(--domain, var(--accent)); font-size: .8125rem; font-weight: 700;
+  }
+  [data-domain="nw2"] { --domain: var(--domain-nw2); }
+  [data-domain="board"] { --domain: var(--domain-board); }
+  [data-domain="audit"] { --domain: var(--domain-audit); }
+  [data-domain="pantry"] { --domain: var(--domain-pantry); }
+  [data-domain="body"] { --domain: var(--domain-body); }
+  [data-domain="finance"] { --domain: var(--domain-finance); }
+  [data-domain="build"] { --domain: var(--domain-build); }
+  [data-domain="general"] { --domain: var(--domain-general); }
+  .status-label { margin-top: .65rem; font-size: .8125rem; font-weight: 700; color: var(--accent); }
+  .progress {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .28rem; margin-top: .28rem; text-align: center;
+  }
+  .progress li {
+    border-top: 3px solid var(--line); padding-top: .25rem;
+    color: var(--muted); font-size: .75rem; line-height: 1.4;
+  }
+  .progress .complete { border-color: var(--accent); }
+  .progress [aria-current="step"] { border-color: var(--lead); color: var(--lead); background: var(--lead-bg); font-weight: 750; }
+  .card .ask-hint { color: var(--lead); font-size: .8125rem; margin-top: .55rem; }
+  .topic-list { margin-top: .55rem; }
+  .topic {
+    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(3rem, .85fr) minmax(2.8rem, auto);
+    gap: .75rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid var(--line);
+  }
+  .topic:last-child { border-bottom: 0; }
+  .topic-name { display: flex; align-items: baseline; gap: .45rem; font-size: .9375rem; font-weight: 650; }
+  .dot {
+    flex: 0 0 .55rem; width: .55rem; height: .55rem; display: inline-block;
+    border-radius: 50%; background: var(--domain, var(--accent));
+  }
+  .topic .meta { margin-top: .12rem; margin-left: 1rem; font-size: .75rem; }
+  .topic-count { text-align: right; font-size: .875rem; white-space: nowrap; overflow-wrap: normal; }
+  .bar { display: block; position: relative; border-radius: 1rem; background: var(--line); height: .45rem; }
+  .bar-fill {
+    display: block; height: 100%; border-radius: inherit; background: var(--domain, var(--accent));
+    width: var(--fill);
+  }
+  .rule-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rule {
+    display: flex; flex-direction: column; align-items: flex-start;
+    border-inline-start: 4px solid var(--domain, var(--accent));
+  }
+  .rule h3 { margin-top: .45rem; }
+  .rule p { white-space: pre-wrap; }
+  .rule .meta { margin-top: auto; padding-top: .7rem; font-size: .8125rem; }
+  .rule-empty {
+    display: flex; gap: .75rem; align-items: center; margin-top: .8rem; padding: .7rem .85rem;
+    background: var(--soft); border-radius: .7rem; color: var(--ink); font-size: .9rem;
+  }
+  .rule-empty svg { width: 2rem; flex: 0 0 2rem; color: var(--accent); }
+  .empty { margin-top: .65rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: .8rem 0 .35rem; }
+  .legend li { display: inline-flex; align-items: center; gap: .35rem; color: var(--muted); font-size: .8125rem; }
+  .legend svg { flex: 0 0 .85rem; width: .85rem; height: .85rem; }
+  .series-feedback { fill: var(--chart-chat); }
+  .series-taskhub { fill: var(--chart-taskhub); }
+  .series-answers { fill: var(--chart-ask); }
+  .series-applied { fill: var(--chart-learned); }
+  .series-rejected { fill: var(--chart-rejected); }
+  .chart { display: block; width: 100%; height: 236px; overflow: visible; }
+  .axis-label { fill: var(--muted); font-size: 12px; }
+  .axis-grid { stroke: var(--line); }
+  .axis-zero { stroke: var(--muted); }
+  .week-mark { cursor: pointer; outline: none; }
+  .week-hit { fill: transparent; }
+  .week-mark:is(:hover, :focus-visible, [aria-pressed="true"]) .week-hit {
+    fill: var(--soft); stroke: var(--accent); stroke-width: 1;
+  }
+  .chart-footer {
+    display: flex; gap: .65rem 1rem; align-items: flex-start; flex-wrap: wrap; min-height: 2.75rem;
+  }
+  .chart-tooltip {
+    flex: 1 1 19rem; min-width: 0; border-left: 3px solid var(--accent);
+    background: var(--soft); padding: .45rem .65rem; border-radius: .3rem;
+    color: var(--ink); font-size: .8125rem;
+  }
+  .chart-tooltip strong { margin-inline-end: .6rem; }
+  .tooltip-values { display: inline-flex; flex-wrap: wrap; column-gap: .65rem; }
   table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: .55rem; font-size: .875rem; }
   th, td { padding: .36rem .25rem; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
   thead th { color: var(--muted); font-weight: 650; }
-  th:first-child { text-align: left; width: 26%; padding-left: 0; }
+  th:first-child { text-align: left; padding-left: 0; }
   th:last-child, td:last-child { padding-right: 0; }
-  tr:last-child > * { border-bottom: 0; }
-  thead tr:last-child th { border-bottom: 1px solid var(--line); }
-  .domains th:last-child { width: 24%; }
-  .timeline { grid-column: 1 / -1; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  .domain-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .domain-name { display: flex; align-items: center; gap: .45rem; color: var(--domain, var(--accent)); }
+  .domain-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem; margin: .35rem 0; }
+  .domain-total strong { font-size: 1.65rem; line-height: 1.2; white-space: nowrap; overflow-wrap: normal; }
+  .domain-bars { display: grid; gap: .3rem; margin: .5rem 0; }
+  .domain-period { display: grid; grid-template-columns: 2.3rem minmax(0, 1fr) auto; gap: .4rem; align-items: center; }
+  .domain-period .bar { height: .3rem; }
+  .domain-card.inactive { background: var(--paper); }
+  .domain-card.inactive :is(.domain-name, .domain-total strong) { color: var(--muted); }
+  .domain-meta { display: grid; gap: .15rem; font-size: .8125rem; }
   .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
-  .chip, .button, input { min-height: 2.75rem; border: 1px solid var(--field-line); background: var(--surface); color: var(--ink); }
-  .chip { border-radius: 2rem; padding: .3rem .75rem; font-size: .875rem; }
+  .chip, .button, input {
+    min-height: 2.75rem; border: 1px solid var(--field-line); background: var(--surface); color: var(--ink);
+  }
+  .chip { border-radius: 2rem; padding: .28rem .65rem; font-size: .8125rem; }
+  .chip:disabled { background: var(--paper); color: var(--muted); border-color: var(--line); cursor: default; }
   .chip[aria-pressed="true"], .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-  .events li { border-top: 1px solid var(--line); padding: .65rem 0; }
-  .events li p { margin-top: .3rem; }
-  footer { padding: .9rem .1rem 0; }
+  .button:hover, .chip:not(:disabled):hover { border-color: var(--accent); }
+  .show-more { margin-top: .65rem; }
+  .timeline-group + .timeline-group { margin-top: .6rem; }
+  .timeline-day {
+    position: sticky; top: 0; z-index: 1; padding: .4rem .65rem;
+    border-radius: .35rem; background: var(--paper); font-size: .875rem;
+  }
+  .events { margin-left: .8rem; border-left: 1px solid var(--field-line); }
+  .event { position: relative; padding: .58rem .3rem .58rem 1rem; }
+  .event[tabindex="-1"] { scroll-margin-top: 2.6rem; }
+  .event .dot {
+    position: absolute; inset: .98rem auto auto 0; translate: -50% 0;
+    background: var(--source-color, var(--domain-general)); box-shadow: 0 0 0 3px var(--surface);
+  }
+  .event .tag { color: var(--source-color, var(--domain-general)); }
+  .event p { margin-top: .18rem; }
+  [data-event-source="chat"], [data-event-source="rule"] { --source-color: var(--domain-nw2); }
+  [data-event-source="taskhub"] { --source-color: var(--domain-board); }
+  [data-event-source="ask"], [data-event-source="verdict"] { --source-color: var(--domain-audit); }
+  [data-event-source="decision"] { --source-color: var(--domain-build); }
+  [data-event-source="hq_decision"] { --source-color: var(--domain-finance); }
+  [data-event-source="pantry"] { --source-color: var(--domain-pantry); }
+  [data-event-source="nw1"] { --source-color: var(--domain-body); }
+  footer { padding: .2rem .1rem 0; }
   footer li { margin-bottom: .25rem; }
   .gate { max-width: 30rem; margin: 1rem auto; }
   .gate p, .gate form, .gate button { margin-top: .75rem; }
@@ -96,17 +270,45 @@
   .button, input { border-radius: .5rem; padding: .4rem .75rem; }
   .gate input { margin-top: .3rem; }
   .from-board .gate { margin-top: 5.5rem; }
-  @media (max-width: 52rem) {
+  @media (max-width: 69rem) {
+    .rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 54rem) {
     .shell { padding: 0 1rem 2rem; }
-    .grid, .metrics { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
-    .metric { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .42rem .9rem; }
-    .metric dd { font-size: 1.6rem; }
-    .panel { padding: .95rem; }
+    .heading { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+    .schedule { text-align: left; }
+    .columns { grid-template-columns: minmax(0, 1fr); }
+    .flow { gap: 1.35rem; }
+    .flow li:not(:last-child)::after { width: 1.35rem; }
+    .step { padding-inline: .62rem; }
+    .step-label { gap: .3rem; }
+    .domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .from-board nav a { font-size: .875rem; }
+  }
+  @media (max-width: 37.5rem) {
+    .heading { padding: 1.1rem 0; }
+    .panel { padding: .9rem; }
+    .flow { grid-template-columns: minmax(0, 1fr); gap: .55rem; position: relative; }
+    .flow::before {
+      content: ""; position: absolute; left: .72rem; top: 1.3rem; bottom: 1.3rem;
+      width: 1px; background: var(--accent);
+    }
+    .flow li { margin-left: 1.7rem; }
+    .flow li::after { display: none; }
+    .step { grid-template-columns: 1fr auto; padding: .55rem .65rem; align-items: baseline; }
+    .step-index { position: absolute; left: -1.7rem; top: .65rem; z-index: 1; }
+    .step-value { font-size: 1.55rem; text-align: right; }
+    .step-detail { grid-column: 1 / -1; }
+    .rule-grid { grid-template-columns: minmax(0, 1fr); }
+    .topic { gap: .45rem; }
+    .domain-card { padding: .65rem; }
   }
   @media (max-width: 368px) {
     .from-board nav { padding-top: 150px; }
     .from-board .gate { margin-top: 1rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
   }
 </style>
 </head>
@@ -125,33 +327,65 @@
   </section>
   <div id="view" hidden></div>
   <template id="dashboard">
-    <header class="heading"><h1>學習歷程</h1><p class="muted" id="feedback-summary"></p></header>
-    <dl class="metrics" id="metrics" aria-label="學習概況"></dl>
-    <div class="grid">
-      <section class="panel" aria-labelledby="pending-title">
-        <h2 id="pending-title">待你確認</h2>
-        <div id="pending"></div>
-        <p class="hint muted" id="ask-hint" hidden>到 NW2-Ask 回答『對／不對／要改』</p>
+    <header class="heading">
+      <div><h1>學習歷程</h1><p id="feedback-summary"></p></div>
+      <div class="schedule muted">
+        <p id="data-time"></p>
+        <p>NW2-Learn 每天 11:20 歸納・NW2-Ask 12:10 問你</p>
+      </div>
+    </header>
+    <div class="dashboard">
+      <section class="panel" aria-labelledby="flow-title">
+        <h2 id="flow-title">學習流程</h2>
+        <p class="description muted">從收到回饋到學會規則，選擇步驟可查看明細。</p>
+        <ol class="flow" id="flow"></ol>
       </section>
+      <div class="columns">
+        <section class="panel" aria-labelledby="pending-title">
+          <h2 id="pending-title" tabindex="-1">等你確認</h2>
+          <p class="description muted">查看每條觀察的依據，以及目前進到哪一步。</p>
+          <div id="pending"></div>
+        </section>
+        <section class="panel" aria-labelledby="topics-title">
+          <h2 id="topics-title" tabindex="-1">正在累積的主題</h2>
+          <p class="description muted">近 30 天最多列出 15 個主題。同一主題累積 3 筆，或有一筆「以後都要」，即可達門檻。</p>
+          <div id="topics"></div>
+          <button class="button show-more" id="more-topics" type="button" aria-controls="topics" aria-expanded="false" hidden>顯示全部</button>
+        </section>
+      </div>
       <section class="panel" aria-labelledby="applied-title">
-        <h2 id="applied-title">最近學會</h2>
+        <h2 id="applied-title" tabindex="-1">學會的規則</h2>
+        <p class="description muted">近 30 天最新確認的規則，附上儲存位置和確認方式。</p>
         <div id="applied"></div>
+      </section>
+      <section class="panel" aria-labelledby="weeks-title">
+        <h2 id="weeks-title">每週趨勢</h2>
+        <p class="description muted">近 8 週的回饋及確認結果，每週從休士頓時間週一開始。</p>
+        <div id="trend">
+          <ul id="legend" class="legend" aria-label="圖例"></ul>
+          <svg id="chart" class="chart" role="group" aria-label="每週趨勢圖"></svg>
+          <p id="trend-empty" class="empty" hidden>這段期間沒有回饋或確認紀錄。</p>
+        </div>
+        <div id="weeks" hidden></div>
+        <div class="chart-footer">
+          <button class="button" type="button" id="toggle-table" aria-controls="trend weeks">看表格</button>
+          <div id="week-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
+        </div>
       </section>
       <section class="panel" aria-labelledby="domains-title">
         <h2 id="domains-title">各領域</h2>
-        <div id="domains" class="domains"></div>
+        <p class="description muted">比較各領域近 7 天、30 天的對話回饋，以及學會的規則數。</p>
+        <div id="domains"></div>
       </section>
-      <section class="panel" aria-labelledby="weeks-title">
-        <h2 id="weeks-title">每週</h2>
-        <div id="weeks"></div>
-      </section>
-      <section class="panel timeline" aria-labelledby="timeline-title">
-        <h2 id="timeline-title">時間線</h2>
+      <section class="panel" aria-labelledby="timeline-title">
+        <h2 id="timeline-title" tabindex="-1">時間線</h2>
+        <p class="description muted">近 30 天最新 60 筆學習紀錄，依休士頓日期分組。</p>
         <div id="sources" class="chips" role="group" aria-label="篩選時間線來源"></div>
         <div id="timeline"></div>
+        <button id="more-events" class="button show-more" type="button" aria-controls="timeline" hidden>再顯示 20 筆</button>
       </section>
+      <footer><ul id="notes"></ul></footer>
     </div>
-    <footer><ul id="notes"></ul><p id="data-time"></p></footer>
   </template>
 </main>
 <script>
@@ -168,8 +402,23 @@
   const localTime = new Intl.DateTimeFormat('zh-TW', {
     timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short',
   });
-  const localDate = new Intl.DateTimeFormat('zh-TW', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric' });
+  const chicago = { timeZone: 'America/Chicago' };
+  const localDate = new Intl.DateTimeFormat('zh-TW', { ...chicago, dateStyle: 'medium' });
+  const localHour = new Intl.DateTimeFormat('zh-TW', { ...chicago, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const dayKey = new Intl.DateTimeFormat('en-CA', { ...chicago, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const groupDate = new Intl.DateTimeFormat('zh-TW', { timeZone: 'UTC', month: 'long', day: 'numeric' });
+  const weekday = new Intl.DateTimeFormat('zh-TW', { timeZone: 'UTC', weekday: 'short' });
   const number = new Intl.NumberFormat('zh-TW');
+  const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+  const topicThreshold = 3;
+  const pageSize = 20;
+  const dayMs = 86_400_000;
+  const stages = ['收集', '歸納', '提問', '你確認', '套用'];
+  const currentStages = { draft: 1, proposed: 2, asked: 3 };
+  const series = {
+    feedback: '對話回饋', taskhub: 'Task Hub 改卡', answers: 'NW2-Ask 回答', applied: '學會', rejected: '不對',
+  };
+  const amount = (value, fallback = 0) => Number.isFinite(value) ? Math.max(0, value) : fallback;
   const count = (value) => Number.isFinite(value) ? number.format(value) : '—';
   const list = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
   const lookup = (dictionary, key, fallback) => Object.hasOwn(dictionary, key) ? dictionary[key] : fallback;
@@ -192,7 +441,13 @@
     time.dateTime = value;
     return time;
   }
-  // 審查 0321：週一顯示成 M/D（手機上 YYYY-MM-DD 會折行）；直接拆字串，不經 Date 以免時區把日期往前推一天。
+  function calendarDay(value) {
+    const at = Date.parse(value);
+    if (!Number.isFinite(at)) return NaN;
+    const parts = Object.fromEntries(dayKey.formatToParts(at).map(({ type, value }) => [type, value]));
+    return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+  }
+  // ISO 週一已是休士頓日期，直接取月日以免重複轉換時區。
   function weekLabel(value) {
     const match = /^\d{4}-(\d{2})-(\d{2})$/.exec(value ?? '');
     return match ? Number(match[1]) + '/' + Number(match[2]) : '—';
@@ -200,128 +455,427 @@
   function empty(target, text) {
     target.replaceChildren(element('p', text, 'empty'));
   }
-  function renderMetrics(summary, currentWeek) {
-    const metrics = [
-      ['本週對話回饋', currentWeek?.feedback],
-      ['本週 Task Hub 修改', currentWeek?.taskhub],
-      ['待你確認', summary.pending, 'attention'],
-      ['30 天學會', summary.applied_30d],
-    ];
-    for (const [label, value, style] of metrics) {
-      const tile = element('div', null, style ? 'metric ' + style : 'metric');
-      tile.append(element('dt', label), element('dd', count(value)));
-      $('metrics').append(tile);
-    }
-    $('feedback-summary').textContent = summary.feedback_30d === 0
-      ? '還沒有記下最近 30 天的對話回饋。'
-      : '休士頓時間 · 每週從週一開始';
+  function tone(node, item) {
+    node.dataset.domain = item.domain || 'general';
+    return node;
   }
-  function renderCards(target, rows, emptyText, buildCard) {
-    if (!rows.length) { empty(target, emptyText); return; }
-    const cards = element('ul', null, 'cards');
-    for (const item of rows) {
-      const card = element('li', null, 'card');
-      card.append(...buildCard(item));
-      cards.append(card);
+  function domainTag(item) {
+    return tone(element('span', item.label || '未分類', 'tag'), item);
+  }
+  function dot() {
+    const marker = element('span', null, 'dot');
+    marker.setAttribute('aria-hidden', 'true');
+    return marker;
+  }
+  function topicReady(item) {
+    return amount(item.standing_n_30d) > 0 || (item.topic !== '未分類' && amount(item.n_30d) >= topicThreshold);
+  }
+  function renderFlow(summary, currentWeek, topics, pending, applied) {
+    const feedback = amount(summary.feedback_30d);
+    const totalTopics = amount(summary.topics_30d, topics.length);
+    const waiting = amount(summary.pending, pending.length);
+    const learned = amount(summary.applied_30d, applied.length);
+    const statusCounts = Object.entries(states).map(([key, label]) =>
+      label + ' ' + count(amount(summary.pending_by_status?.[key], pending.filter((item) => item.status === key).length)));
+    $('feedback-summary').textContent = [
+      feedback ? '近 30 天收到 ' + count(feedback) + ' 則回饋' : '近 30 天還沒有對話回饋',
+      totalTopics ? '累積成 ' + count(totalTopics) + ' 個主題' : '尚未累積主題',
+      waiting ? count(waiting) + ' 條等你確認' : '目前沒有待確認的觀察',
+      learned ? '學會 ' + count(learned) + ' 條規則' : '這段期間尚未學會新規則',
+    ].join('，') + '。';
+    const steps = [
+      ['收到回饋', 'timeline-title', feedback, [
+        '本週對話回饋 ' + count(amount(currentWeek?.feedback, amount(summary.feedback_7d))),
+        'Task Hub 改卡 ' + count(amount(currentWeek?.taskhub, amount(summary.taskhub_7d))),
+      ]],
+      ['累積中的主題', 'topics-title', totalTopics, [
+        '已達門檻 ' + count(amount(summary.topics_ready_30d, topics.filter(topicReady).length)) + ' 個',
+      ]],
+      ['等你確認', 'pending-title', waiting, statusCounts],
+      ['學會', 'applied-title', learned, [
+        '不對 ' + count(amount(summary.rejected_30d)),
+        '生效中的規則 ' + count(amount(summary.prefs_active) + amount(summary.nw2_rules_learn_active)),
+      ]],
+    ];
+    for (const [index, [label, target, value, details]] of steps.entries()) {
+      const row = element('li');
+      const link = element('a', null, target === 'pending-title' && waiting > 0 ? 'step attention' : 'step');
+      link.href = '#' + target;
+      const heading = element('span', null, 'step-label');
+      const badge = element('span', index + 1, 'step-index');
+      badge.setAttribute('aria-hidden', 'true');
+      heading.append(badge, element('span', label));
+      const detail = element('span', null, 'step-detail');
+      detail.append(...details.map((text) => element('span', text)));
+      link.append(heading, element('strong', count(value), 'step-value'), detail);
+      row.append(link);
+      $('flow').append(row);
     }
-    target.replaceChildren(cards);
   }
   function renderPending(rows, asOf) {
+    const target = $('pending');
+    if (!rows.length) { empty(target, '目前沒有等你確認的觀察。'); return; }
+    const cards = element('ul', null, 'cards');
     const now = Date.parse(asOf);
-    renderCards($('pending'), rows, '目前沒有等你確認的觀察。', (item) => {
-      const meta = element('div', null, 'meta');
-      meta.append(element('span', item.label || '未分類', 'tag'), element('span', '依據 ' + count(item.evidence_n) + ' 筆'));
-      const since = Date.parse(item.since);
-      if (Number.isFinite(now) && Number.isFinite(since)) {
-        meta.append(element('span', '第 ' + (Math.max(0, Math.floor((now - since) / 86400000)) + 1) + ' 天'));
+    for (const item of rows) {
+      const card = tone(element('li', null, 'card'), item);
+      const head = element('div', null, 'card-head');
+      const stats = element('div', null, 'meta card-stats');
+      const elapsed = (now - Date.parse(item.since)) / dayMs;
+      stats.append(element('span', '依據 ' + count(item.evidence_n) + ' 筆'),
+        element('span', Number.isFinite(elapsed) ? '第 ' + count(Math.max(0, Math.floor(elapsed)) + 1) + ' 天' : '天數未提供'));
+      head.append(domainTag(item), stats);
+      const stage = lookup(currentStages, item.status, -1);
+      const progress = element('ol', null, 'progress');
+      progress.setAttribute('aria-label', '觀察進度');
+      for (const [i, label] of stages.entries()) {
+        const part = element('li', label, i < stage ? 'complete' : '');
+        if (i === stage) part.setAttribute('aria-current', 'step');
+        progress.append(part);
       }
-      const state = lookup(states, item.status, '待確認');
-      if (item.status === 'draft') return [meta, element('h3', state)];
-      meta.append(element('span', state));
-      return [meta, element('h3', item.title || '學習觀察'), element('p', item.statement || '觀察內容尚未提供。')];
-    });
-    $('ask-hint').hidden = !rows.some((item) => item.status === 'asked');
+      const statement = item.status === 'draft' ? '正在根據回饋整理觀察。' : '觀察內容尚未提供。';
+      card.append(head, element('h3', item.title || '學習觀察'), element('p', item.statement || statement),
+        element('p', lookup(states, item.status, '待確認'), 'status-label'), progress);
+      if (item.status === 'asked') {
+        card.append(element('p', '到 NW2-Ask 回答『對／不對／要改』', 'ask-hint'));
+      }
+      cards.append(card);
+    }
+    target.append(cards);
+  }
+  function bar(fraction) {
+    const track = element('span', null, 'bar');
+    const fill = element('span', null, 'bar-fill');
+    fill.style.setProperty('--fill', Math.min(1, fraction) * 100 + '%');
+    track.setAttribute('aria-hidden', 'true');
+    track.append(fill);
+    return track;
+  }
+  function renderTopics(rows) {
+    const target = $('topics');
+    if (!rows.length) { empty(target, '目前沒有正在累積的主題。'); return; }
+    const items = element('ul', null, 'topic-list');
+    for (const [index, item] of rows.entries()) {
+      const row = tone(element('li', null, 'topic'), item);
+      row.hidden = index >= 8;
+      const heading = element('div');
+      const name = element('div', null, 'topic-name');
+      name.append(dot(), element('span', item.topic || '未分類'));
+      const meta = element('div', null, 'meta');
+      const ready = topicReady(item);
+      if (item.open === true) meta.append(element('span', '已進入確認'));
+      else if (ready) meta.append(element('span', '可歸納'));
+      heading.append(name);
+      if (meta.childElementCount) heading.append(meta);
+      row.append(heading, bar(ready ? 1 : amount(item.n_30d) / topicThreshold),
+        element('span', count(item.n_30d) + ' 筆', 'topic-count'));
+      items.append(row);
+    }
+    target.append(items);
+    const more = $('more-topics');
+    more.hidden = rows.length <= 8;
+    more.onclick = () => {
+      const expanded = more.getAttribute('aria-expanded') === 'false';
+      more.setAttribute('aria-expanded', String(expanded));
+      more.textContent = expanded ? '收合主題' : '顯示全部';
+      for (const row of [...items.children].slice(8)) row.hidden = !expanded;
+    };
   }
   function renderApplied(rows) {
-    renderCards($('applied'), rows, '最近 30 天沒有新學會的規則。', (item) => {
+    const target = $('applied');
+    if (!rows.length) {
+      const notice = element('div', null, 'rule-empty');
+      const icon = svg('svg', { viewBox: '0 0 32 32', 'aria-hidden': 'true' });
+      icon.append(svg('path', { d: 'M8 5h14l3 3v19H8z M12 17l3 3 6-7',
+        fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      notice.append(icon, element('p', '還沒有學會的規則。NW2-Learn 歸納後，NW2-Ask 會問你，你說「對」就會出現在這裡。'));
+      target.append(notice);
+      return;
+    }
+    const cards = element('ul', null, 'cards rule-grid');
+    for (const item of rows) {
+      const card = tone(element('li', null, 'card rule'), item);
       const meta = element('div', null, 'meta');
-      meta.append(element('span', item.label || '未分類', 'tag'),
-        element('span', lookup(stores, item.store, '落點未提供')),
-        element('span', lookup(verdicts, item.verdict, '確認方式未提供')));
-      return [meta, element('h3', item.title || '學會的規則'), element('p', item.rule || '規則內容尚未提供。')];
-    });
+      meta.append(element('span', lookup(stores, item.store, '落點未提供')),
+        element('span', lookup(verdicts, item.verdict, '確認方式未提供')),
+        timestamp(item.answered_at, localDate));
+      card.append(domainTag(item), element('h3', item.title || '學會的規則'),
+        element('p', item.rule || '規則內容尚未提供。'), meta);
+      cards.append(card);
+    }
+    target.append(cards);
   }
-  function renderTable(target, rows, columns, rowCells, emptyText, labelId) {
-    if (!rows.length) { empty(target, emptyText); return; }
+  function svg(tag, attributes, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function symbol(key, x, y, size) {
+    const className = 'series-' + key;
+    if (key === 'applied') return svg('circle', { cx: x, cy: y, r: size, class: className });
+    if (key === 'rejected') {
+      return svg('path', { d: `M${x} ${y - size}L${x + size} ${y}L${x} ${y + size}L${x - size} ${y}Z`, class: className });
+    }
+    return svg('rect', { x: x - size, y: y - size, width: 2 * size, height: 2 * size, class: className });
+  }
+  function renderWeeksTable(rows) {
     const table = element('table');
-    table.setAttribute('aria-labelledby', labelId);
+    table.setAttribute('aria-labelledby', 'weeks-title');
     const heading = table.createTHead().insertRow();
-    for (const label of columns) {
+    for (const label of ['週一', '對話', '改卡', '回答', '學會', '不對']) {
       const th = element('th', label);
       th.scope = 'col';
       heading.append(th);
     }
     const tbody = table.createTBody();
     for (const item of rows) {
-      const [label, ...cells] = rowCells(item);
       const row = tbody.insertRow();
-      const th = element('th', label);
+      const th = element('th', weekLabel(item.week));
       th.scope = 'row';
       row.append(th);
-      for (const value of cells) row.insertCell().append(value);
+      for (const key of Object.keys(series)) row.insertCell().textContent = count(item[key]);
     }
-    target.replaceChildren(table);
+    $('weeks').replaceChildren(table);
   }
-  function renderEvents(rows, source) {
-    const selected = source ? rows.filter((item) => item.source === source) : rows;
-    if (!selected.length) {
-      empty($('timeline'), source ? '這個來源最近沒有紀錄。' : '最近 30 天還沒有學習紀錄。');
+  function renderWeeks(rows) {
+    const trend = $('trend');
+    const chart = $('chart');
+    const legend = $('legend');
+    const tooltip = $('week-tooltip');
+    const toggle = $('toggle-table');
+    if (!rows.length) {
+      empty(trend, '目前沒有每週資料。');
+      toggle.hidden = true;
       return;
     }
-    const events = element('ol', null, 'events');
-    for (const item of selected) {
-      const row = element('li');
-      const meta = element('div', null, 'meta');
-      const sourceLabel = lookup(sources, item.source, '其他');
-      meta.append(timestamp(item.at, localTime, '時間未提供'), element('span', sourceLabel, 'tag'));
-      if (item.label !== sourceLabel) meta.append(element('span', item.label || '未分類'));
-      if (item.chat && item.chat !== sourceLabel && item.chat !== item.label) {
-        meta.append(element('span', item.chat));
-      }
-      row.append(meta, element('p', item.summary || '摘要尚未提供。'));
-      events.append(row);
+    for (const [key, text] of Object.entries(series)) {
+      const entry = element('li');
+      const icon = svg('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+      icon.append(symbol(key, 8, 8, 6));
+      entry.append(icon, element('span', text));
+      legend.append(entry);
     }
-    $('timeline').replaceChildren(events);
+    renderWeeksTable(rows);
+    const stacked = ['feedback', 'taskhub', 'answers'];
+    const total = (item) => stacked.reduce((sum, key) => sum + amount(item[key]), 0);
+    const maximum = Math.max(...rows.map(total));
+    const tickBase = Math.pow(10, Math.floor(Math.log10(Math.max(1, maximum / 4))));
+    const tick = [1, 2, 5, 10].map((value) => value * tickBase).find((value) => value >= maximum / 4);
+    const limit = Math.max(1, Math.ceil(maximum / tick)) * tick;
+    const hasData = rows.some((item) => Object.keys(series).some((key) => amount(item[key]) > 0));
+    $('trend-empty').hidden = hasData;
+    legend.hidden = !hasData;
+    chart.style.display = hasData ? '' : 'none';
+    const top = 30, bottom = 205, left = 42;
+    let width = 0;
+    let hovered, focused, pinned;
+    function showWeek() {
+      const row = hovered ?? focused ?? pinned;
+      tooltip.hidden = !row;
+      if (!row) return;
+      const values = element('span', null, 'tooltip-values');
+      for (const [key, name] of Object.entries(series)) {
+        values.append(element('span', name + ' ' + count(row[key])));
+      }
+      tooltip.replaceChildren(element('strong', weekLabel(row.week) + ' 當週'), values);
+    }
+    function pinWeek(item) {
+      pinned = pinned === item ? undefined : item;
+      for (const [index, mark] of [...chart.querySelectorAll('.week-mark')].entries()) {
+        mark.setAttribute('aria-pressed', String(rows[index] === pinned));
+      }
+      showWeek();
+    }
+    function draw() {
+      const measured = chart.clientWidth;
+      if (!measured || measured === width) return;
+      width = measured;
+      const right = width - 3;
+      const slot = (right - left) / rows.length;
+      const barWidth = Math.min(64, slot * .6);
+      const marks = [];
+      chart.setAttribute('viewBox', `0 0 ${width} 236`);
+      for (let n = 0; n <= limit; n += tick) {
+        const y = bottom - (bottom - top) * n / limit;
+        marks.push(svg('line', { x1: left, x2: right, y1: y, y2: y, class: n ? 'axis-grid' : 'axis-zero' }));
+        marks.push(svg('text', { x: left - 6, y: y + 4, 'text-anchor': 'end', class: 'axis-label axis-y' },
+          compactNumber.format(n)));
+      }
+      for (const [i, item] of rows.entries()) {
+        const x = left + slot * (i + .5);
+        const info = Object.entries(series).map(([key, name]) => name + ' ' + count(item[key]));
+        const group = svg('g', { class: 'week-mark', role: 'button', tabindex: 0,
+          'aria-label': [weekLabel(item.week), ...info].join('，'), 'aria-pressed': String(pinned === item) });
+        group.append(svg('rect', { x: x - slot / 2 + 2, y: 2, width: slot - 4, height: 227, rx: 4, class: 'week-hit' }));
+        let y = bottom;
+        for (const key of stacked) {
+          const height = (bottom - top) * amount(item[key]) / limit;
+          y -= height;
+          if (height) group.append(svg('rect', { x: x - barWidth / 2, y, width: barWidth, height, class: 'series-' + key }));
+        }
+        const both = amount(item.applied) > 0 && amount(item.rejected) > 0;
+        if (amount(item.applied)) group.append(symbol('applied', x - (both ? 6 : 0), y - 11, 4.5));
+        if (amount(item.rejected)) group.append(symbol('rejected', x + (both ? 6 : 0), y - 11, 4.5));
+        group.append(svg('text', { x, y: 225, 'text-anchor': 'middle', class: 'axis-label axis-x',
+          style: 'font-size:' + Math.min(12, slot / 2.65) + 'px' }, weekLabel(item.week)));
+        group.onpointerenter = () => { hovered = item; showWeek(); };
+        group.onpointerleave = () => { hovered = undefined; showWeek(); };
+        group.onfocus = () => { focused = item; showWeek(); };
+        group.onblur = () => { focused = undefined; showWeek(); };
+        group.onclick = () => pinWeek(item);
+        group.onkeydown = (event) => {
+          if (event.key === 'Escape') {
+            hovered = focused = undefined;
+            pinWeek(pinned);
+          }
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            pinWeek(item);
+          }
+        };
+        marks.push(group);
+      }
+      const active = [...chart.querySelectorAll('.week-mark')].indexOf(document.activeElement);
+      hovered = focused = undefined;
+      chart.replaceChildren(...marks);
+      if (active >= 0) chart.querySelectorAll('.week-mark')[active].focus({ preventScroll: true });
+      showWeek();
+    }
+    const observer = new ResizeObserver(() => {
+      if (chart.isConnected) draw();
+      else observer.disconnect();
+    });
+    observer.observe(chart);
+    toggle.onclick = () => {
+      const tableVisible = $('weeks').hidden;
+      $('weeks').hidden = !tableVisible;
+      trend.hidden = tableVisible;
+      tooltip.hidden = true;
+      toggle.textContent = tableVisible ? '看圖表' : '看表格';
+      if (!tableVisible) showWeek();
+    };
   }
-  function renderTimeline(rows) {
+  function relativeDate(value, today) {
+    const day = calendarDay(value);
+    if (!Number.isFinite(day) || !Number.isFinite(today)) return '—';
+    const days = (today - day) / dayMs;
+    return days <= 0 ? '今天' : count(days) + ' 天前';
+  }
+  function renderDomains(rows, today) {
+    const target = $('domains');
+    if (!rows.length) { empty(target, '目前沒有領域資料。'); return; }
+    const cards = element('ul', null, 'cards domain-grid');
+    const maximum = Math.max(1, ...rows.map((item) => amount(item.feedback_30d)));
+    const active = (item) => amount(item.feedback_30d) > 0;
+    for (const item of [...rows].sort((a, b) => Number(active(b)) - Number(active(a)))) {
+      const card = tone(element('li', null, 'card domain-card' + (active(item) ? '' : ' inactive')), item);
+      const name = element('h3', null, 'domain-name');
+      name.append(dot(), element('span', item.label || '未分類'));
+      const total = element('div', null, 'domain-total');
+      total.append(element('strong', count(item.feedback_30d)), element('span', '筆回饋', 'muted'));
+      const bars = element('div', null, 'domain-bars');
+      for (const [period, n] of [['7 天', item.feedback_7d], ['30 天', item.feedback_30d]]) {
+        const line = element('div', null, 'domain-period muted');
+        line.append(element('span', period), bar(amount(n) / maximum), element('span', count(n)));
+        bars.append(line);
+      }
+      const meta = element('div', null, 'domain-meta muted');
+      meta.append(element('span', '學會 ' + count(item.applied_30d)),
+        element('span', '最後一筆 ' + relativeDate(item.last_at, today)));
+      card.append(name, total, bars, meta);
+      cards.append(card);
+    }
+    target.append(cards);
+  }
+  function timelineDay(day, today) {
+    if (!Number.isFinite(day)) return '日期未提供';
+    if (day === today) return '今天';
+    if (day === today - dayMs) return '昨天';
+    return groupDate.format(day).replace(/(\d+)月(\d+)日/, '$1 月 $2 日') + '（' + weekday.format(day) + '）';
+  }
+  function eventRow(item) {
+    const row = element('li', null, 'event');
+    row.dataset.eventSource = item.source || 'other';
+    const meta = element('div', null, 'meta');
+    const source = lookup(sources, item.source, '其他');
+    meta.append(timestamp(item.at, localHour, '時間未提供'), element('span', source, 'tag'),
+      element('span', item.label || '未分類'));
+    row.append(dot(), meta, element('p', item.summary || '摘要尚未提供。'));
+    return row;
+  }
+  function renderTimeline(rows, today) {
+    const target = $('timeline');
     const filters = $('sources');
-    for (const [source, label] of [['', '全部'], ...Object.entries(sources)]) {
-      const chip = element('button', label, 'chip');
+    const more = $('more-events');
+    let selected = rows;
+    let shown = 0;
+    const groups = new Map();
+    function appendPage(moveFocus = false) {
+      let firstRow;
+      for (const item of selected.slice(shown, shown + pageSize)) {
+        const day = calendarDay(item.at);
+        if (!groups.has(day)) {
+          const group = element('section', null, 'timeline-group');
+          const date = element('h3', timelineDay(day, today), 'timeline-day');
+          const events = element('ol', null, 'events');
+          group.append(date, events);
+          target.append(group);
+          groups.set(day, events);
+        }
+        const row = eventRow(item);
+        groups.get(day).append(row);
+        firstRow ??= row;
+      }
+      shown += pageSize;
+      more.hidden = shown >= selected.length;
+      if (moveFocus && firstRow) {
+        firstRow.tabIndex = -1;
+        firstRow.focus();
+      }
+    }
+    more.onclick = () => appendPage(true);
+    const chips = [['', '全部', rows], ...Object.entries(sources).map(([key, label]) =>
+      [key, label, rows.filter((item) => item.source === key)])];
+    const other = rows.filter((item) => !Object.hasOwn(sources, item.source));
+    if (other.length) chips.push(['other', '其他', other]);
+    for (const [source, label, matching] of chips) {
+      const chip = element('button', label + ' ' + count(matching.length), 'chip');
       chip.type = 'button';
       chip.dataset.source = source;
-      chip.setAttribute('aria-pressed', String(!source));
+      chip.disabled = matching.length === 0;
+      chip.setAttribute('aria-controls', 'timeline');
+      chip.setAttribute('aria-pressed', String(!source && !chip.disabled));
       chip.onclick = () => {
         for (const button of filters.children) button.setAttribute('aria-pressed', String(button === chip));
-        renderEvents(rows, source);
+        selected = matching;
+        shown = 0;
+        groups.clear();
+        target.replaceChildren();
+        appendPage();
       };
       filters.append(chip);
     }
-    renderEvents(rows, '');
+    if (rows.length) appendPage();
+    else empty(target, '最近 30 天還沒有學習紀錄。');
   }
   function render(data) {
     $('view').replaceChildren($('dashboard').content.cloneNode(true));
-    const weeks = list(data.weeks);
-    renderMetrics(data.summary ?? {}, weeks.at(-1));
-    renderPending(list(data.pending), data.as_of);
-    renderApplied(list(data.applied));
-    renderTable($('domains'), list(data.domains), ['領域', '7 天', '30 天', '學會', '最後一筆'],
-      (item) => [item.label || '未分類', count(item.feedback_7d), count(item.feedback_30d),
-        count(item.applied_30d), timestamp(item.last_at, localDate)], '目前沒有領域資料。', 'domains-title');
-    renderTable($('weeks'), weeks, ['週一', '對話', '改卡', '回答', '學會', '不對'],
-      (item) => [weekLabel(item.week), count(item.feedback), count(item.taskhub), count(item.answers),
-        count(item.applied), count(item.rejected)], '目前沒有每週資料。', 'weeks-title');
-    renderTimeline(list(data.timeline));
-    $('notes').append(...list(data.notes).map((note) => element('li', note)));
+    const weeks = list(data.weeks).slice(-8);
+    const topics = list(data.topics);
+    const pending = list(data.pending);
+    const applied = list(data.applied);
+    const today = calendarDay(data.as_of);
+    renderFlow(data.summary ?? {}, weeks.at(-1), topics, pending, applied);
+    renderPending(pending, data.as_of);
+    renderTopics(topics);
+    renderApplied(applied);
+    renderWeeks(weeks);
+    renderDomains(list(data.domains), today);
+    renderTimeline(list(data.timeline), today);
+    const notes = list(data.notes);
+    $('notes').append(...notes.map((note) => element('li', note)));
+    $('notes').closest('footer').hidden = !notes.length;
     $('data-time').append('資料時間（休士頓） ', timestamp(data.as_of, localTime, '尚未提供'));
     $('gate').hidden = true;
     $('view').hidden = false;
