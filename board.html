@@ -561,9 +561,13 @@ body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-co
 .usage-legend span:last-child::before{border-top:2px dashed var(--sub)}
 .usage-card[data-status="unknown"] .usage-legend span:first-child::before{border-color:var(--sub)}
 .usage-small{color:var(--sub);font-size:13px;margin:0;line-height:1.45}
-.usage-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 14px}
-.usage-bar-row{display:grid;grid-template-columns:39px minmax(0,1fr) 45px;align-items:center;gap:6px;font-size:12px}
-.usage-bar-row>b{text-align:right;font-variant-numeric:tabular-nums}
+/* Ben 12/4：標籤固定 39px 在大字模式會壓到長條。改成兩組（標籤｜長條｜金額）共用欄寬：標籤、金額依最寬的字自動撐開，長條吃剩下的寬度，緊密但不重疊。 */
+.usage-bars{display:grid;grid-template-columns:max-content minmax(16px,1fr) max-content max-content minmax(16px,1fr) max-content;align-items:center;gap:3px 6px}
+.usage-bar-row{display:contents;font-size:12px}
+.usage-bar-row:nth-child(2n)>span:first-child{margin-left:8px}
+.usage-bar-row>b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.usage-breakdown:has(>.usage-bars){container-type:inline-size}
+@container (max-width:360px){.usage-bars{grid-template-columns:max-content minmax(16px,1fr) max-content}.usage-bar-row:nth-child(2n)>span:first-child{margin-left:0}}
 .usage-bar-track{height:6px;border-radius:4px;background:var(--line)}
 .usage-bar-track i{display:block;height:100%;background:var(--accent);border-radius:inherit}
 .usage-bar-track.missing{border:1px dashed var(--sub);background:none}
