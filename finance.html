@@ -14,9 +14,42 @@
     --muted: #4d625a;
     --line: #d9e4df;
     --accent: #117159;
+    --on-accent: #fff;
     --soft: #e5f4ed;
     --prior: #9fafaa;
+    --track: #ebf0ed;
+    --control-line: #a3b9ae;
+    --good-line: #acd5c5;
+    --warn-bg: #fff7e2;
+    --warn-line: #e6cc90;
+    --warn-ink: #664500;
+    --bad-bg: #fff0ee;
+    --bad-line: #e5b4b0;
+    --bad-ink: #a9362f;
     font: 100%/1.5 system-ui, "Microsoft JhengHei", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --paper: #101b17;
+      --surface: #182822;
+      --ink: #e4f3ed;
+      --muted: #a9c1b7;
+      --line: #354c42;
+      --accent: #6cd8b3;
+      --on-accent: #122a21;
+      --soft: #203c31;
+      --prior: #8a9c94;
+      --track: #2c4138;
+      --control-line: #657f74;
+      --good-line: #406e5e;
+      --warn-bg: #352a17;
+      --warn-line: #80642b;
+      --warn-ink: #f9da8d;
+      --bad-bg: #39231f;
+      --bad-line: #8c514c;
+      --bad-ink: #f3a9a0;
+    }
   }
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -24,7 +57,7 @@
   button, input, select { font: inherit; }
   button, select { cursor: pointer; }
   a { color: var(--accent); text-underline-offset: .2em; }
-  :focus-visible { outline: 3px solid #217b66; outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
   .shell { max-width: 78rem; margin: auto; padding: 0 2rem 3rem; }
   nav { padding: 1.25rem 0; }
   nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 680; }
@@ -38,15 +71,17 @@
   h2 { font-size: 1.25rem; line-height: 1.35; }
   .subtle, .empty { color: var(--muted); font-size: .9rem; }
   .heading p { margin-top: .5rem; }
-  .sync { padding: .75rem 1rem; border: 1px solid #acd5c5; border-radius: .65rem; background: var(--soft); }
-  .sync[data-level="warn"] { border-color: #e6cc90; background: #fff7e2; }
-  .sync[data-level="bad"] { border-color: #e5b4b0; background: #fff0ee; }
+  .sync, .fallback { padding: .75rem 1rem; border: 1px solid var(--good-line); border-radius: .65rem; background: var(--soft); }
+  .sync[data-level="warn"], .fallback { border-color: var(--warn-line); background: var(--warn-bg); }
+  .fallback { margin-top: .65rem; color: var(--warn-ink); }
+  .fallback time { white-space: nowrap; }
+  .sync[data-level="bad"] { border-color: var(--bad-line); background: var(--bad-bg); }
   .sync strong { display: flex; align-items: center; gap: .55rem; }
   .sync strong::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: var(--accent); flex: none; }
-  .sync[data-level="warn"] strong::before { background: #906300; }
-  .sync[data-level="bad"] strong::before { background: #a9362f; }
-  .button, select, input { border: 1px solid #a3b9ae; border-radius: .5rem; background: var(--surface); color: var(--ink); min-height: 2.75rem; padding: .4rem .75rem; }
-  .primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .sync[data-level="warn"] strong::before { background: var(--warn-ink); }
+  .sync[data-level="bad"] strong::before { background: var(--bad-ink); }
+  .button, select, input { border: 1px solid var(--control-line); border-radius: .5rem; background: var(--surface); color: var(--ink); min-height: 2.75rem; padding: .4rem .75rem; }
+  .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .grid { display: grid; grid-template-columns: 1.35fr 1fr; align-items: start; gap: 1rem; }
   .stack { display: grid; gap: 1rem; min-width: 0; }
   .panel { min-width: 0; border: 1px solid var(--line); border-radius: .9rem; padding: 1.25rem; background: var(--surface); }
@@ -54,7 +89,7 @@
   .panel-heading p { margin-top: .2rem; }
   .currency { font-size: .9rem; font-weight: 650; }
   .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0 .8rem; }
-  .metric { border-radius: .65rem; background: #f1f5f3; padding: .85rem; }
+  .metric { border-radius: .65rem; background: var(--paper); padding: .85rem; }
   .metric:first-child { background: var(--soft); }
   .metric span, .metric strong { display: block; }
   .metric strong { font-size: clamp(1.1rem, 2.35vw, 1.8rem); overflow-wrap: anywhere; line-height: 1.25; margin-top: .2rem; }
@@ -70,8 +105,9 @@
   .categories, .docs-list, .trend-values { list-style: none; margin: 0; padding: 0; }
   .category { margin-top: .75rem; }
   .category .split { align-items: start; }
+  .category .split strong { flex: none; }
   .category .split span { text-align: right; overflow-wrap: anywhere; }
-  .track { height: .32rem; margin-top: .2rem; border-radius: 1rem; background: #ebf0ed; }
+  .track { height: .32rem; margin-top: .2rem; border-radius: 1rem; background: var(--track); }
   .track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
   .track.prior i { background: var(--prior); }
   .chart { width: 100%; display: block; margin: .8rem 0 .55rem; overflow: visible; }
@@ -110,6 +146,7 @@
     .sync { flex-wrap: wrap; gap: .2rem 1rem; }
     .heading { gap: .9rem; }
     .metric { padding: .65rem; }
+    .trend-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     th:first-child, td:first-child { width: 5.95rem; }
     th, td { padding-inline: .25rem; }
   }
@@ -131,6 +168,7 @@
   <div id="view" hidden></div>
   <template id="dashboard">
     <div class="sync" id="sync" role="status"><strong id="sync-label"></strong><span id="sync-time"></span></div>
+    <p class="fallback" id="month-fallback" role="status" hidden></p>
     <header class="heading">
       <div><h1>財務總覽</h1><p class="subtle" id="period"></p></div>
       <button class="button" id="refresh" type="button">更新</button>
@@ -139,19 +177,20 @@
       <div class="stack">
         <section class="panel" aria-labelledby="month-title">
           <div class="panel-heading">
-            <div><h2 id="month-title">本月花費</h2><p class="subtle" id="compare-period"></p></div>
+            <div><h2 id="month-title"></h2><p class="subtle" id="compare-period"></p></div>
             <label class="currency" id="currency-label" hidden>幣別 <select id="currency"></select></label>
           </div>
           <div id="month"></div>
         </section>
         <section class="panel top-panel" aria-labelledby="top-title">
-          <h2 id="top-title">本月前 10 筆</h2><p class="subtle">已覆核支出 · 依所選幣別排序</p>
+          <h2 id="top-title"></h2><p class="subtle">已分類支出 · 依所選幣別排序</p>
+          <p class="subtle" id="top-review" hidden></p>
           <div id="top"></div>
         </section>
       </div>
       <div class="stack">
         <section class="panel" aria-labelledby="trend-title">
-          <h2 id="trend-title">近 6 月趨勢</h2><p class="subtle">已覆核淨支出</p>
+          <h2 id="trend-title">近 6 月趨勢</h2><p class="subtle">已分類淨支出</p>
           <div id="trend"></div>
         </section>
         <section class="panel docs-panel" aria-labelledby="docs-title">
@@ -201,6 +240,8 @@
     };
   }
   const shortDate = (date) => date.slice(5).replace('-', '/');
+  const monthLabel = (date) => Number(date.slice(5, 7)) + ' 月';
+  const reviewLabel = (pct) => '人工覆核 ' + (pct == null ? '—' : pct + '%');
 
   function renderSync(sync) {
     let label = '同步正常';
@@ -223,40 +264,41 @@
     $('sync-time').replaceChildren(time);
   }
 
-  function renderMonth(month, currency, money) {
+  function renderMonth(month, currency, money, label) {
     const current = month.currencies[currency];
     const delta = BigInt(current.net_minor) - BigInt(current.previous_net_minor);
     const metrics = element('div', null, 'metrics num');
-    for (const [name, value, note] of [
-      ['本月淨支出', money(current.net_minor), '扣除已覆核退款'],
-      ['上月同期淨支出', money(current.previous_net_minor), delta === 0n ? '與上月同期相同'
+    for (const [name, value, pct, note] of [
+      [label + '淨支出', money(current.net_minor), current.approved_pct, '扣除已分類退款'],
+      ['上月同期淨支出', money(current.previous_net_minor), current.previous_approved_pct, delta === 0n ? '與上月同期相同'
         : '較上月同期 ' + (delta > 0n ? '增加 ' : '減少 ') + money(delta > 0n ? delta : -delta)],
     ]) {
       const metric = element('div', null, 'metric');
-      metric.append(element('span', name, 'subtle'), element('strong', value), element('span', note, 'subtle'));
+      metric.append(element('span', name, 'subtle'), element('strong', value),
+        element('span', reviewLabel(pct), 'subtle'), element('span', note, 'subtle'));
       metrics.append(metric);
     }
     const breakdown = element('dl', null, 'breakdown num');
-    for (const [name, minor, count] of [
-      ['已覆核支出', current.spent_minor, current.count],
-      ['已覆核退款', current.refund_minor, current.refund_count],
-      ['待確認支出', current.pending_minor, current.pending_count],
-      ['待確認退款', current.pending_refund_minor, current.pending_refund_count],
+    for (const [name, value] of [
+      ['已分類支出', money(current.spent_minor) + ' · ' + current.count + ' 筆'],
+      ['已分類退款', money(current.refund_minor) + ' · ' + current.refund_count + ' 筆'],
+      [label + '未分類', current.unclassified_n + ' 筆'],
+      ['上月同期未分類', current.previous_unclassified_n + ' 筆'],
     ]) {
       const row = element('div');
-      row.append(element('dt', name), element('dd', money(minor) + ' · ' + count + ' 筆'));
+      row.append(element('dt', name), element('dd', value));
       breakdown.append(row);
     }
     $('month').replaceChildren(metrics, breakdown);
     const rows = current.categories;
     if (!rows.length) {
-      $('month').append(element('p', '本月及上月同期沒有已覆核分類紀錄。', 'empty'));
+      $('month').append(element('p', '顯示月份及上月同期沒有已分類交易。', 'empty'));
       return;
     }
     const legend = element('div', null, 'legend subtle');
-    for (const [label, style] of [['本月支出', ''], ['上月同期支出', 'prior']]) {
+    for (const [name, style] of [[label + '支出', ''], ['上月同期支出', 'prior']]) {
       const item = element('span', null, style);
-      item.append(element('i', null, 'swatch'), document.createTextNode(label));
+      item.append(element('i', null, 'swatch'), document.createTextNode(name));
       legend.append(item);
     }
     const categories = element('ul', null, 'categories num');
@@ -303,17 +345,21 @@
     const list = element('ol', null, 'trend-values num');
     for (const [i, row] of trend.entries()) {
       const [cx, cy] = points[i];
-      const label = Number(row.month.slice(5, 7)) + ' 月';
-      svg.append(svgElement('circle', { cx, cy, r: 4.5 }), svgElement('text', { x: cx, y: 151 }, label));
+      svg.append(svgElement('circle', { cx, cy, r: 4.5 }), svgElement('text', { x: cx, y: 151 }, monthLabel(row.month)));
       const item = element('li');
-      item.append(element('span', row.month.slice(0, 7), 'subtle'), element('strong', money(row.currencies[currency] ?? 0)));
+      const stats = row.stats[currency];
+      item.append(element('span', row.month.slice(0, 7), 'subtle'), element('strong', money(row.currencies[currency] ?? 0)),
+        element('span', reviewLabel(stats.approved_pct), 'subtle'));
+      if (stats.unclassified_n) item.append(element('span', '未分類 ' + stats.unclassified_n + ' 筆', 'subtle'));
       list.append(item);
     }
     $('trend').replaceChildren(svg, list);
   }
 
-  function renderTop(rows, money) {
-    if (!rows.length) { empty($('top'), '本月沒有已覆核支出。'); return; }
+  function renderTop(rows, stats, money, label) {
+    $('top-review').textContent = reviewLabel(stats.approved_pct);
+    $('top-review').hidden = !rows.length;
+    if (!rows.length) { empty($('top'), label + '沒有已分類支出。'); return; }
     const table = element('table', null, 'top-table num');
     const heading = table.createTHead().insertRow();
     for (const label of ['日期', '分類與商家', '金額']) {
@@ -362,7 +408,18 @@
   function render(data, key) {
     $('view').replaceChildren($('dashboard').content.cloneNode(true));
     renderSync(data.sync);
-    $('period').textContent = data.month.start.slice(0, 7) + ' · 休士頓時間';
+    const displayMonth = data.display_month ?? data.month.start;
+    const label = monthLabel(displayMonth);
+    $('month-title').textContent = label + '花費';
+    $('top-title').textContent = label + '前 10 筆';
+    $('period').textContent = displayMonth.slice(0, 7) + ' · 休士頓時間';
+    if (data.sync.ready && data.month_fallback) {
+      const notice = $('month-fallback');
+      const through = element('time', '資料最新到 ' + shortDate(data.data_through));
+      through.dateTime = data.data_through;
+      notice.replaceChildren('本月（' + monthLabel(data.current_month) + '）尚無交易資料，顯示 ' + label + '；', through);
+      notice.hidden = false;
+    }
     $('compare-period').textContent = shortDate(data.month.start) + '–' + shortDate(data.month.through)
       + '　上月同期 ' + shortDate(data.month.previous_start) + '–' + shortDate(data.month.previous_through);
     $('refresh').onclick = () => load(key);
@@ -375,14 +432,14 @@
       select.onchange = () => {
         selectedCurrency = select.value;
         const money = formatter(selectedCurrency);
-        renderMonth(data.month, selectedCurrency, money);
+        renderMonth(data.month, selectedCurrency, money, label);
         renderTrend(data.trend, selectedCurrency, money);
-        renderTop(data.top[selectedCurrency] ?? [], money);
+        renderTop(data.top[selectedCurrency] ?? [], data.top_stats[selectedCurrency], money, label);
       };
       select.onchange();
       $('currency-label').hidden = false;
     } else {
-      const text = data.sync.ready ? '近 6 月沒有支出紀錄。' : '同步完成後會顯示財務摘要。';
+      const text = data.sync.ready ? '近 6 月沒有交易紀錄。' : '同步完成後會顯示財務摘要。';
       for (const id of ['month', 'trend', 'top']) empty($(id), text);
     }
     $('gate').hidden = true;
