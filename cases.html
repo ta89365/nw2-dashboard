@@ -4,135 +4,264 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>案件總覽 · NW2</title>
+<title>案件進度</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    color-scheme: light dark;
-    --bg: #f3f6f8;
-    --surface: #fff;
-    --inset: #f6f8fa;
-    --text: #172b38;
-    --muted: #465e6b;
-    --line: #cedae0;
-    --accent: #00645c;
-    --accent-bg: #e7f3f0;
-    --warn: #714a00;
-    --warn-bg: #fff0c4;
-    --danger: #a22424;
-    --danger-bg: #fbe7e5;
+:root{
+  color-scheme:light;
+  /* 沿用 board.html 的 :root */
+  --bg:#EEF1F4;--card:#FFF;--ink:#14181F;--sub:#4A5260;--line:#DCE3EC;--chip:#E9EFFF;
+  --accent:#2457D6;--good:#176C43;--good-bg:#E0F3E8;--warn:#934409;--amber:#F5B301;--amberbg:#FFF0D5;--bad:#A82424;--bad-bg:#FAE7E6;
+  --radius:19px;
+  --font:'Noto Sans TC','Noto Sans CJK TC','Segoe UI',system-ui,sans-serif;--numeric:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+  /* 狀態燈（dataviz 驗證過：三色 all-pairs CVD ΔE ≥ 9.7、對比 ≥ 3:1；灰色＝中性，一律配文字） */
+  --lamp-ben:#E8710A;--lamp-run:#2457D6;--lamp-done:#0E8A6E;--lamp-other:#8A96A8;--lamp-none:#DCE3EC;
+  --ben-bg:#FFF1E4;--ben-ink:#8A3F00;
+  /* PBC 灰階（嚴重→輕） */
+  --pbc-1:#3D4654;--pbc-2:#6E7A8B;--pbc-3:#A3ADBB;--pbc-4:#DCE3EC;
+  --shadow:0 1px 2px #14181F0D,0 4px 14px #14181F0A;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#14181F;--card:#202936;--ink:#F0F4FB;--sub:#B7C3D4;--line:#39495E;--chip:#283D63;
+    --accent:#A9C1FF;--good:#91E3B3;--good-bg:#214B3A;--warn:#FFD094;--amber:#FFC93C;--amberbg:#56391E;--bad:#FFC0BB;--bad-bg:#512A30;
+    --lamp-ben:#E8721C;--lamp-run:#5F8CF0;--lamp-done:#1FA382;--lamp-other:#7C8899;--lamp-none:#39495E;
+    --ben-bg:#3D2A17;--ben-ink:#FFC48A;
+    --pbc-1:#E3E9F2;--pbc-2:#A9B6C8;--pbc-3:#6F7F95;--pbc-4:#39495E;
+    --shadow:none;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #10191f;
-      --surface: #19262e;
-      --inset: #152128;
-      --text: #edf4f6;
-      --muted: #b1c3cc;
-      --line: #405560;
-      --accent: #8fe1d3;
-      --accent-bg: #1d3b39;
-      --warn: #ffd878;
-      --warn-bg: #463715;
-      --danger: #ffb8b1;
-      --danger-bg: #482a2c;
-    }
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  body {
-    margin: 0;
-    color: var(--text);
-    background: var(--bg);
-    font: 1rem/1.5 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
-    overflow-wrap: anywhere;
-  }
-  .layout { width: min(1240px, 100%); margin: auto; padding: 22px 32px 48px; }
-  nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
-  nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 650; text-decoration: none; }
-  nav a:hover { text-decoration: underline; }
-  h1, h2, h3, p, dl, dd { margin: 0; }
-  h1 { margin: 18px 0; font-size: clamp(1.75rem, 3vw, 2.25rem); line-height: 1.2; }
-  h2 { font-size: 1.45rem; line-height: 1.3; }
-  h3 { font-size: 1.05rem; }
-  button, input { font: inherit; }
-  button { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .action, input {
-    min-height: 44px;
-    padding: 7px 12px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    color: var(--text);
-    background: var(--surface);
-  }
-  .action:hover { border-color: var(--accent); }
-  .action.primary { color: var(--accent); background: var(--accent-bg); border-color: var(--accent); font-weight: 650; }
-  form, .message { margin-bottom: 16px; }
-  form label { display: block; margin-bottom: 7px; font-weight: 650; }
-  .password-entry { display: flex; flex-wrap: wrap; gap: 8px; }
-  input { width: min(100%, 300px); }
-  .message { color: var(--muted); }
-  .error { color: var(--danger); }
-  #retry { margin-inline-start: 10px; color: var(--danger); border-color: var(--danger); }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 14px; }
-  .case-card {
-    display: grid;
-    grid-template-rows: auto auto 1fr auto;
-    gap: 9px;
-    width: 100%;
-    min-width: 0;
-    padding: 15px;
-    text-align: start;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    color: var(--text);
-    background: var(--surface);
-  }
-  .case-card:hover, .case-card[aria-expanded="true"] { border-color: var(--accent); }
-  .case-card[aria-expanded="true"] { box-shadow: inset 0 3px var(--accent); }
-  .card-title, .detail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  .card-title { font-size: 1.18rem; font-weight: 700; line-height: 1.25; }
-  .chevron { color: var(--accent); flex-shrink: 0; }
-  [aria-expanded="true"] .chevron { transform: rotate(180deg); }
-  .stage, .meta, .fact-label { color: var(--muted); font-size: .875rem; }
-  .stage { display: block; margin-top: 4px; font-weight: 500; }
-  .age { justify-self: start; padding: 3px 7px; border-radius: 5px; color: var(--muted); background: var(--inset); font-size: .82rem; }
-  .age[data-age="warn"] { color: var(--warn); background: var(--warn-bg); }
-  .age[data-age="danger"] { color: var(--danger); background: var(--danger-bg); }
-  .focus { display: block; font-size: .93rem; }
-  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 7px; border-top: 1px solid var(--line); font-size: .91rem; }
-  .fact-label { display: block; }
-  .detail { margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-  .detail-heading { margin-bottom: 14px; }
-  .detail-heading button { flex-shrink: 0; }
-  .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-  .detail section { padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--inset); }
-  .detail section h3 { margin-bottom: 7px; }
-  .detail ul { list-style: none; padding: 0; margin: 0; }
-  .detail li + li { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); }
-  .detail li p { margin-top: 2px; }
-  .detail li strong { font-size: .96rem; }
-  .sources dl div { display: grid; grid-template-columns: minmax(0, 128px) minmax(0, 1fr); gap: 8px; }
-  .sources dt { color: var(--muted); }
-  .detail .notice { margin-top: 10px; color: var(--muted); }
-  @media (max-width: 600px) {
-    .layout { padding: 10px 16px 28px; }
-    nav { padding-bottom: 5px; }
-    h1 { margin-block: 14px; }
-    .cards, .detail-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .case-card { padding: 12px; gap: 6px; }
-    .detail { margin-top: 12px; padding: 12px; }
-  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--accent)}
+h1,h2,h3,p{margin:0}
+.page{max-width:1320px;margin:0 auto;padding:14px 28px 28px}
+
+/* ── 頂部：標題＋四個總數 ── */
+.top{display:grid;grid-template-columns:auto 1fr;gap:10px 28px;align-items:end;margin-bottom:9px}
+.title nav{display:flex;gap:14px;font-size:13px;margin-bottom:4px}
+.title nav a{text-decoration:none;font-weight:500}
+.title h1{font-size:26px;line-height:1.2;letter-spacing:.2px}
+.title .sub{font-size:13px;color:var(--sub);margin-top:3px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 14px 10px;display:flex;align-items:baseline;gap:10px;box-shadow:var(--shadow)}
+.kpi b{font:600 28px/1 var(--numeric)}
+.kpi span{font-size:13.5px;color:var(--sub);line-height:1.25}
+.kpi.ben{background:var(--ben-bg);border-color:var(--lamp-ben)}
+.kpi.ben b,.kpi.ben span{color:var(--ben-ink)}
+.kpi em{font-style:normal;font-size:12px;color:var(--sub);display:block}
+
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--sub);margin:0 2px 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* 狀態燈：圓點＋2px 表面色外環；一律旁邊有文字 */
+.lamp{flex:none;width:12px;height:12px;border-radius:50%;background:var(--lamp-none);box-shadow:0 0 0 2px var(--card)}
+.lamp[data-s="ben"]{background:var(--lamp-ben)}
+.lamp[data-s="run"]{background:var(--lamp-run)}
+.lamp[data-s="other"]{background:var(--lamp-other)}
+.lamp[data-s="done"]{background:var(--lamp-done)}
+.lamp[data-s="none"]{background:transparent;box-shadow:inset 0 0 0 2px var(--lamp-other)}
+.lamp[data-s="auto"]{background:var(--lamp-done);border-radius:3px}
+.lamp[data-s="stale"]{background:var(--lamp-other);border-radius:3px}
+
+/* ── 案件卡 ── */
+.case{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 18px 10px;margin-bottom:8px;
+      display:grid;grid-template-columns:276px minmax(0,1fr);gap:4px 22px;box-shadow:var(--shadow)}
+.side{display:flex;flex-direction:column;gap:9px;min-width:0}
+.head{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px;border-radius:8px}
+.head:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.head .bind{grid-column:1/-1;font-size:12.5px;font-weight:400;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .more{font-size:13px;color:var(--accent);font-weight:500;white-space:nowrap}
+.head:hover .more{text-decoration:underline}
+.head{width:100%}
+.head .name{font-size:21px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.case-name{line-height:1.2}
+.strips{display:grid;gap:8px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:5px 8px 6px;min-width:0}
+.tile b{font:600 19px/1.1 var(--numeric)}
+.tile b small{font-size:12px;color:var(--sub);font-weight:500}
+.tile span{display:block;font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.ben{background:var(--ben-bg);border-color:transparent}
+.tile.ben b,.tile.ben span{color:var(--ben-ink)}
+.tile .late{color:var(--bad);font-weight:700}
+.tile .ok{color:var(--sub)}
+.tile.zero b{color:var(--sub)}
+.pbcbar{display:flex;gap:2px;height:5px;margin-top:4px}
+.pbcbar i{display:block;height:100%;border-radius:2px}
+
+/* binder 五區＝階段條 */
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.seg{display:flex;flex-direction:column;gap:3px;min-width:0}
+.seg i{display:block;height:8px;border-radius:4px;background:var(--lamp-none)}
+.seg[data-s="ben"] i{background:var(--lamp-ben)}
+.seg[data-s="run"] i{background:var(--lamp-run)}
+.seg[data-s="other"] i{background:var(--lamp-other)}
+.seg[data-s="done"] i{background:var(--lamp-done)}
+.seg span{font-size:11px;color:var(--sub);text-align:center;white-space:nowrap}
+.seg[data-s]:not([data-s="none"]) span{color:var(--ink);font-weight:500}
+.strip-cap{font-size:11.5px;color:var(--sub);display:flex;justify-content:space-between}
+
+/* agent 列：誰｜最後動作｜正在做｜等誰 */
+.main{min-width:0;display:flex;flex-direction:column}
+.cols,.agent{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) 150px;gap:14px;align-items:center}
+.cols{font-size:11.5px;color:var(--sub);padding:0 0 5px;letter-spacing:.3px}
+.agent{border-top:1px solid var(--line);padding:8px 0;min-height:52px}
+.who{display:flex;gap:10px;align-items:center;min-width:0}
+.who .txt{min-width:0}
+.who b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell{min-width:0}
+.cell .t{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell small{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell small.stuck{color:var(--bad);font-weight:700}
+.mlabel{display:none}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--chip);white-space:nowrap}
+.chip[data-w="ben"]{background:var(--ben-bg);color:var(--ben-ink)}
+.chip[data-w="run"]{background:var(--chip);color:var(--accent)}
+.chip[data-w="other"]{background:var(--bg);color:var(--sub)}
+.chip[data-w="done"]{background:var(--good-bg);color:var(--good)}
+.fsteps{display:flex;align-items:center;gap:3px;margin-top:3px;overflow:hidden}
+.fsteps i{flex:0 1 15px;height:6px;border-radius:3px;background:var(--lamp-none)}
+.fsteps i[data-s="done"]{background:var(--lamp-done)}
+.fsteps i[data-s="ben"]{background:var(--lamp-ben)}
+.fsteps i[data-s="run"]{background:var(--lamp-run)}
+.fsteps em{font-style:normal;font-size:11px;color:var(--sub);margin-left:4px;line-height:1.1;white-space:nowrap}
+.empty{border-top:1px solid var(--line);padding:12px 0;color:var(--sub);font-size:14px}
+.recent{display:flex;gap:6px 18px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:7px;margin-top:auto;font-size:12.5px;color:var(--sub)}
+.recent b{font-weight:500;color:var(--ink);font-family:var(--numeric);margin-right:4px}
+.recent .lbl{font-weight:700;color:var(--sub)}
+.recent>span{min-width:0}
+
+
+/* ── 細節抽屜 ── */
+.scrim{position:fixed;inset:0;background:#14181F55;z-index:10}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(660px,100%);background:var(--bg);z-index:11;overflow:auto;box-shadow:-8px 0 24px #14181F33;
+       padding:18px 22px 40px;display:flex;flex-direction:column;gap:12px}
+.sheet-head{display:flex;align-items:flex-start;gap:12px}
+.sheet-head h2{font-size:24px;line-height:1.2}
+.sheet-head p{font-size:13px;color:var(--sub);margin-top:2px}
+.drawer-open{overflow:hidden}
+.sheet{overscroll-behavior:contain;animation:slide-in .18s ease-out}
+@keyframes slide-in{from{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.meta{color:var(--sub);font-size:13px}
+.late{color:var(--bad);font-weight:700}
+.thread-text{margin:0 0 5px 22px;font-size:14px}
+.step{white-space:normal}
+.step[data-s="ben"]{background:var(--ben-bg);border-color:var(--lamp-ben);color:var(--ben-ink)}
+.open-chat{display:inline-block;margin:6px 0 0 22px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
+.open-chat:hover{text-decoration:underline}
+.log-entry{display:flex;gap:8px;padding:2px 0}
+.more-list>summary,.evidence>summary{cursor:pointer;color:var(--accent);padding:4px 0}
+.evidence>summary{color:var(--ink);font-weight:700}
+.evidence-group{margin-top:10px}
+.evidence-group h4{margin:0 0 4px;font-size:14px}
+#password-form,.message{max-width:560px;margin:12px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.password-entry{display:flex;gap:8px;margin-top:6px}
+.password-entry input{min-width:0;flex:1;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.action{padding:6px 11px;background:var(--chip);color:var(--accent);border:1px solid var(--line);border-radius:8px}
+.message.error{color:var(--bad)}
+.message .action{margin-left:4px}
+.close{margin-left:auto;flex:none;white-space:nowrap;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.box h3{font-size:16px;display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.box h3 .n{font:600 14px var(--numeric);color:var(--sub)}
+.box h3 .n.ben{color:var(--ben-ink)}
+.thread{border-top:1px solid var(--line);padding:10px 0 8px}
+.thread:first-of-type{border-top:0;padding-top:2px}
+.thread-top{display:flex;align-items:center;gap:10px}
+.thread-top b{font-size:15.5px}
+.thread-top .chip{margin-left:auto}
+.thread .meta{font-size:12.5px;color:var(--sub);margin:2px 0 6px 22px}
+.track{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 10px;align-items:center;margin-left:22px;font-size:12.5px}
+.track>span{color:var(--sub)}
+.steps{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.step{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-family:var(--numeric);white-space:nowrap}
+.step[data-s="done"]{border-color:transparent;background:var(--good-bg);color:var(--good)}
+.step[data-s="cur"]{border-color:var(--lamp-ben);color:var(--ben-ink);background:var(--ben-bg);font-weight:600}
+.step[data-s="final"]{border-color:var(--lamp-done);color:var(--good);font-weight:600}
+.step[data-s="run"]{border-color:var(--lamp-run);color:var(--accent)}
+.steps .arr{color:var(--line);font-size:11px}
+.log{margin:6px 0 0 22px;padding:0;list-style:none;font-size:13px}
+.log time{flex:none;width:76px;color:var(--sub);font-family:var(--numeric);font-size:12px;padding-top:1px}
+.item{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.item:first-of-type{border-top:0}
+.item .t{flex:1;min-width:0}
+.item .r{flex:none;font-size:12.5px;color:var(--sub);text-align:right}
+.item details summary{list-style:none;cursor:pointer}
+.item details summary::-webkit-details-marker{display:none}
+.item details summary::after{content:' 展開';color:var(--accent);font-size:12.5px}
+.item details[open] summary::after{content:' 收起'}
+.item details p{font-size:13px;color:var(--sub);margin-top:3px}
+.days{font-family:var(--numeric);font-weight:600}
+.days.stuck{color:var(--bad)}
+.bar{display:flex;gap:2px;height:10px;margin:4px 0 6px}
+.bar i{display:block;height:100%;border-radius:4px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--sub)}
+.key span{display:inline-flex;align-items:center;gap:5px}
+.key i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.key b{color:var(--ink);font-family:var(--numeric);font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.facts div{font-size:12.5px;color:var(--sub)}
+.facts b{display:block;font:600 18px/1.2 var(--numeric);color:var(--ink)}
+.facts b .late{font-size:13px}
+.facts+.facts,.box>.more-list+.facts{margin-top:8px}
+
+/* ── Surface 直向／平板（≤1100）：案件卡改上下 ── */
+@media (max-width:1100px){
+  .case{grid-template-columns:minmax(0,1fr)}
+  .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;align-items:start}
+  .head{grid-column:1/-1}
+}
+/* ── 手機直向（≤700） ── */
+@media (max-width:700px){
+  body{font-size:15px}
+  .page{padding:10px 16px 24px}
+  .top{grid-template-columns:minmax(0,1fr)}
+  .title h1{font-size:24px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{padding:8px 12px;gap:8px}
+  .kpi b{font-size:24px}
+  .kpi span{font-size:12.5px}
+  .legend{gap:3px 12px;font-size:12px}
+  .case{padding:12px 14px 10px;border-radius:16px}
+  .side{display:flex;align-items:stretch}
+  .cols{display:none}
+  .agent{grid-template-columns:40px minmax(0,1fr);gap:2px 8px;padding:9px 0;align-items:baseline}
+  .agent .who{grid-column:1/-1;margin-bottom:3px}
+  .mlabel{display:block;font-size:12px;color:var(--sub)}
+  .cell .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .cell small{display:block}
+  .cell.wait{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .recent{flex-direction:column;gap:3px}
+  .sheet{padding:14px 16px 32px}
+  .close{flex:none;white-space:nowrap}
+  .thread-top{flex-wrap:wrap}
+  .thread-top .chip{margin-left:22px}
+  .track{grid-template-columns:58px minmax(0,1fr);margin-left:0}
+  .thread .meta,.log{margin-left:0}
+  .thread-text,.open-chat{margin-left:0}
+  .facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
-<div class="layout">
-  <nav aria-label="相關頁面">
-    <a href="hq.html">← Launchpad</a>
-    <a href="audit.html">審計討論線 →</a>
-  </nav>
-  <main>
-    <h1>案件總覽</h1>
+<div class="page" id="overview">
+  <header class="top">
+    <div class="title">
+      <nav aria-label="相關頁面"><a href="hq.html">← Launchpad</a><a href="audit.html">審計討論線 →</a></nav>
+      <h1>案件進度</h1>
+      <p class="sub" id="asof"></p>
+    </div>
+    <div class="kpis" id="kpis" role="group" aria-label="總數"></div>
+  </header>
     <form id="password-form" hidden>
       <label for="password">看板密碼</label>
       <div class="password-entry">
@@ -143,154 +272,418 @@
     <div class="message" id="message" hidden>
       <span id="status" role="status"></span><button class="action" id="retry" type="button" hidden>重試</button>
     </div>
-    <div class="cards" id="cards" role="group" aria-label="進行中的案件"></div>
-    <section id="detail" class="detail" tabindex="-1" aria-labelledby="detail-title" hidden></section>
-  </main>
+  <div class="legend" id="legend" hidden aria-label="燈號說明">
+    <span><i class="lamp" data-s="ben"></i>等你</span>
+    <span><i class="lamp" data-s="run"></i>agent／Codex 在做</span>
+    <span><i class="lamp" data-s="other"></i>等對方（staff、客戶）</span>
+    <span><i class="lamp" data-s="done"></i>完成</span>
+    <span><i class="lamp" data-s="none"></i>還沒開線</span>
+    <span><i class="lamp" data-s="auto"></i>每日盤點（方形）</span>
+    <span style="color:var(--bad);font-weight:700">紅字＝超過 48 小時沒動</span>
+  </div>
+  <main id="cases" aria-label="案件"></main>
 </div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></aside>
+
 <script>
 const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-dashboard?section=cases';
+
 const STORAGE_KEY = 'nw2.key';
 const REFRESH_MS = 5 * 60_000;
-const HOUR_MS = 60 * 60_000;
-// 最新快照 view 已依 active 篩選。另排除題目指定已結案的安格及 cases.json 停用的 Hour Loop。
-const inactiveCases = new Set(['ange', 'hourloop']);
-const formatTime = new Intl.DateTimeFormat('zh-TW', {
-  timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
-const roles = { workpapers: '底稿', pbc_inbox: '收件區', staff_area: '工作區' };
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const tz = { timeZone: 'America/Chicago' };
+const fmtDay = new Intl.DateTimeFormat('en-US', { ...tz, month: 'numeric', day: 'numeric' });
+const fmtDate = new Intl.DateTimeFormat('en-US', { ...tz, year: 'numeric', month: 'numeric', day: 'numeric' });
+const fmtTime = new Intl.DateTimeFormat('en-GB', { ...tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const WAIT = { ben: '等你', run: 'Codex 在做', other: '等對方', done: '完成' };
+const RANK = ['ben', 'run', 'other', 'done'];
+const AREAS = [['1000', '1000'], ['2000', '2000'], ['3000', '3000'], ['4000', '4–7000'], ['8000', '8000']];
+const ROLES = [
+  ['ben', '你', '--lamp-ben'], ['team', '我方團隊', '--pbc-2'], ['client', '客戶·編製方', '--pbc-3'],
+  ['partner', '合夥人', '--pbc-1'], ['other', '其他人', '--pbc-4'],
+];
+const PBC = [
+  ['missing', '沒收到', '--pbc-1'], ['partial', '收一部分', '--pbc-2'],
+  ['pending', '待確認', '--pbc-3'], ['other', '已收或不明', '--pbc-4'],
+];
+const fileRoles = { workpapers: '底稿', pbc_inbox: '收件區', staff_area: '工作區' };
 const fileKinds = { added: '新增', modified: '修改', moved: '疑似搬移', deleted: '移除', recent: '近期底稿' };
-const pbcGroups = { missing: '未收到', partial: '部分收到', pending: '待確認', unknown: '狀態未確認' };
-const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-const join = (...values) => values.filter(value => value != null && value !== '').join(' · ');
-const list = (items, render, empty) => items?.length
-  ? `<ul>${items.map(item => `<li>${render(item)}</li>`).join('')}</ul>`
-  : `<p class="meta">${esc(empty)}</p>`;
-const line = (value, cls = '') => value ? `<p${cls ? ` class="${cls}"` : ''}>${esc(value)}</p>` : '';
+const inactiveCases = new Set(['ange', 'hourloop']);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const clip = (v, n) => {
+  const chars = Array.from(String(v ?? ''));
+  return chars.length > n ? chars.slice(0, n - 1).join('') + '…' : chars.join('');
+};
+const clipped = (v, n) => `<span class="t" title="${esc(v)}">${esc(clip(v, n))}</span>`;
+const join = (...parts) => parts.filter(v => v != null && v !== '').join(' · ');
+const rows = v => Array.isArray(v) ? v : [];
+const count = n => Number.isFinite(n) && n >= 0 ? n : 0;
+const age = date => Date.now() - Date.parse(date);
+const timeKey = date => Date.parse(date) || 0;
+const newest = (a, b) => timeKey(b.at) - timeKey(a.at);
+const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
+const ballTotal = b => ROLES.reduce((s, [key]) => s + count(b[key]), 0);
+const pbcOpen = p => count(p.missing) + count(p.partial) + count(p.pending);
+const benThreads = c => c.threads.filter(t => t.waiting_on === 'ben');
+const waitState = v => RANK.includes(v) ? v : 'other';
+const changeTotal = change => count(change.added) + count(change.modified) + count(change.moved) + count(change.deleted);
+
+function when(value) {
+  const t = Date.parse(value);
+  if (!Number.isFinite(t)) return '';
+  if (dateOnly.test(value)) return `${Number(value.slice(5, 7))}/${Number(value.slice(8, 10))}`;
+  return `${fmtDate.format(t) === fmtDate.format(Date.now()) ? '' : fmtDay.format(t) + ' '}${fmtTime.format(t)}`;
+}
+
+function ago(value) {
+  const h = age(value) / HOUR;
+  if (!Number.isFinite(h)) return '';
+  if (h < 1) return '剛剛';
+  if (h < 24) return `${Math.floor(h)} 小時前`;
+  return `${Math.floor(h / 24)} 天前`;
+}
+
+function ballRole(holder) {
+  if (/^ben/i.test(String(holder ?? '').trim())) return 'ben';
+  if (/合夥人/.test(holder)) return 'partner';
+  if (/客戶|公司|編製|窗口/.test(holder)) return 'client';
+  if (/團隊|我方|查核|承辦/.test(holder)) return 'team';
+  return 'other';
+}
+
+function ballAge(row) {
+  for (const days of [row.days, row.age_days]) {
+    if (Number.isFinite(days) && days >= 0) return days;
+  }
+  const elapsed = age(row.since);
+  return Number.isFinite(elapsed) ? Math.max(0, Math.floor(elapsed / DAY)) : null;
+}
+
+function legacyCounts(item, balls) {
+  const pbc = { missing: 0, partial: 0, pending: 0, other: 0, total: 0 };
+  for (const row of rows(item.pbc)) {
+    const group = ['missing', 'partial', 'pending'].includes(row.group) ? row.group : 'other';
+    pbc[group]++;
+    pbc.total++;
+  }
+  const ball = { ben: 0, team: 0, client: 0, partner: 0, other: 0, oldest_days: balls[0]?.days ?? null };
+  for (const row of balls) ball[row.role]++;
+  return { asks: rows(item.asks_for_ben).length, pbc, ball };
+}
+
+function caseView(item) {
+  const balls = rows(item.ball).map(row => ({ ...row, days: ballAge(row), role: ballRole(row.holder ?? row.owner) }))
+    .sort((a, b) => (b.days ?? -1) - (a.days ?? -1));
+  const threads = rows(item.progress?.threads).map(t => ({ ...t, waiting_on: waitState(t.waiting_on) }))
+    .sort((a, b) => RANK.indexOf(a.waiting_on) - RANK.indexOf(b.waiting_on)
+      || timeKey(b.last_action?.at) - timeKey(a.last_action?.at));
+  const binders = [...new Set(threads.map(t => t.case_id).filter(Boolean))];
+  const taskhub = item.progress?.taskhub;
+  const counts = item.counts || legacyCounts(item, balls);
+  const events = [...rows(item.progress?.events)];
+  if (age(item.as_of) >= 0 && age(item.as_of) <= 14 * DAY) events.push({ at: item.as_of, text: '每日盤點' });
+  return {
+    ...item, name: item.name || item.case_key, shortName: item.short_name || (item.name || item.case_key).split('（')[0],
+    threads, binders, balls, events: events.sort(newest),
+    asks: count(counts.asks), pbcStats: item.open_requests === null || (!item.counts && !Array.isArray(item.pbc)) ? null : counts.pbc,
+    unknownPbc: item.open_requests_unknown ?? rows(item.pbc).filter(row => row.group === 'unknown').length,
+    ballStats: counts.ball, projects: rows(taskhub?.projects), taskOpen: count(taskhub?.open), taskLate: count(taskhub?.overdue),
+    changed: rows(item.file_changes?.counts).reduce((s, row) => s + changeTotal(row), 0),
+  };
+}
+
+function kpis(cases) {
+  const total = read => cases.reduce((s, c) => s + read(c), 0);
+  const tile = (cls, n, label, extra) =>
+    `<div class="kpi ${cls}"><b>${n}</b><span>${label}${extra ? `<em>${extra}</em>` : ''}</span></div>`;
+  return tile('ben', total(c => benThreads(c).length), '條討論線在等你', `共 ${total(c => c.threads.length)} 條`) +
+    tile('', total(c => c.asks), '件待你決定', '') +
+    tile('', total(c => c.pbcStats ? pbcOpen(c.pbcStats) : 0), '項 PBC 未收', `${cases.length} 個案件`) +
+    tile('', total(c => c.taskLate), '件 Task Hub 逾期', `共 ${total(c => c.taskOpen)} 件未完成`);
+}
+
+function bar(values, groups, cls) {
+  const segments = groups.map(([key, label, color]) => {
+    const n = count(values[key]);
+    return n ? `<i style="flex:${n};background:var(${color})" title="${label} ${n}"></i>` : '';
+  }).join('');
+  return `<div class="${cls}" aria-hidden="true">${segments}</div>`;
+}
+
+function barKey(values, groups) {
+  return `<div class="key">${groups.map(([key, label, color]) =>
+    `<span><i style="background:var(${color})"></i>${label} <b>${count(values[key])}</b></span>`).join('')}</div>`;
+}
+
+const binderName = id => id.split('_').slice(1).join(' ') || id;
+function strip(threads, binder) {
+  const byArea = new Map();
+  for (const t of threads) {
+    const k = String(t.area ?? '').slice(0, 4);
+    // 已依等候狀態排序，每區只取最急的一條。
+    if (!byArea.has(k)) byArea.set(k, t);
+  }
+  const segments = AREAS.map(([key, label]) => {
+    const t = byArea.get(key);
+    const state = t?.waiting_on ?? 'none';
+    const tip = `${label}：${t ? join(t.round, WAIT[state]) : '還沒開線'}`;
+    return `<div class="seg" data-s="${state}" title="${esc(tip)}" role="img" aria-label="${esc(tip)}"><i></i><span>${label}</span></div>`;
+  }).join('');
+  const label = binder ? `${binderName(binder)} · binder 五區` : 'binder 五區';
+  return `<div><div class="strip" role="group" aria-label="${esc(label)}">${segments}</div>
+    <div class="strip-cap"><span>${esc(label)}</span><span>${byArea.size ? `${byArea.size} 區有線` : '還沒開線'}</span></div></div>`;
+}
+
+function agentRow(t) {
+  const fsteps = rows(t.fsteps);
+  const f = fsteps.length ? `<div class="fsteps" aria-label="追蹤覆核">${fsteps.map(s =>
+    `<i data-s="${waitState(s.state)}" title="F${count(s.n)} · ${WAIT[waitState(s.state)]}"></i>`).join('')}
+    <em>${fsteps.length === 1 ? `F${count(fsteps[0].n)}` : `F${count(fsteps[0].n)}–F${count(fsteps.at(-1).n)}`}</em></div>` : '';
+  const last = t.last_action ?? {};
+  const stuck = age(last.at) >= 48 * HOUR;
+  const lastTime = join(when(last.at), stuck ? `${Math.floor(age(last.at) / DAY)} 天沒動` : ago(last.at));
+  const versions = join(t.round, t.chat_version && `對話 V${count(t.chat_version)}`,
+    t.doc_version && `文件 ${t.doc_version}${t.final_version ? `（定稿 ${t.final_version}）` : ''}`);
+  const rotation = `換代 ${count(t.rotation?.work)}/${count(t.rotation?.max ?? 15)} · 待辦 ${count(t.open_todos)}`;
+  return `<div class="agent" data-s="${t.waiting_on}">
+    <div class="who"><i class="lamp" data-s="${t.waiting_on}"></i><div class="txt">
+      <b title="${esc(t.label)}">${esc(clip(t.label || t.code, 22))}</b><small title="${esc(versions)}">${esc(versions)}</small>${f}</div></div>
+    <span class="mlabel">最後</span><div class="cell">${clipped(last.text || '—', 22)}<small class="${stuck ? 'stuck' : ''}">${lastTime}</small></div>
+    <span class="mlabel">正在</span><div class="cell">${clipped(t.doing?.text || '—', 22)}<small>${rotation}</small></div>
+    <span class="mlabel">等誰</span><div class="cell wait"><span class="chip" data-w="${t.waiting_on}">${WAIT[t.waiting_on]}</span>
+      <small title="${esc(t.waiting_text)}">${esc(clip(t.waiting_text, 12))}</small></div>
+  </div>`;
+}
+
+function refreshRow(c) {
+  const elapsed = age(c.as_of);
+  const fresh = elapsed <= 30 * HOUR;
+  const dated = Number.isFinite(elapsed);
+  const b = c.ballStats;
+  const others = ballTotal(b) - count(b.ben);
+  const wait = b.ben
+    ? `<span class="chip" data-w="ben">你 ${count(b.ben)}</span><small>其他 ${others} 件</small>`
+    : `<span class="chip" data-w="other">對方 ${others}</span><small>你 0 件</small>`;
+  return `<div class="agent daily">
+    <div class="who"><i class="lamp" data-s="${fresh ? 'auto' : 'stale'}"></i><div class="txt"><b>每日盤點（Codex）</b>
+      <small>信件、PBC、底稿</small></div></div>
+    <span class="mlabel">最後</span><div class="cell"><span class="t">${dated ? '盤點完、已上傳' : '尚未提供盤點時間'}</span>
+      <small class="${dated && !fresh ? 'stuck' : ''}">${fresh ? join(when(c.as_of), ago(c.as_of)) : dated ? `資料停在 ${when(c.as_of)}` : ''}</small></div>
+    <span class="mlabel">正在</span><div class="cell"><span class="t">${c.pbcStats ? `追 PBC ${pbcOpen(c.pbcStats)} 項` : 'PBC 未提供'}、待辦 ${ballTotal(b)} 件</span>
+      <small>${join(b.oldest_days != null ? `最久 ${count(b.oldest_days)} 天` : '', `檔案變動 ${c.changed}`)}</small></div>
+    <span class="mlabel">球在</span><div class="cell wait">${wait}</div>
+  </div>`;
+}
+
+function threadMessage(c) {
+  if (!Object.hasOwn(c, 'progress')) return '討論線資料尚未上線';
+  if (!c.progress) return '討論線暫時讀不到';
+  return '這個案件還沒有討論線，目前只有每日盤點在看。開線由 Audit-Build 依交付物開。';
+}
+
+function caseCard(c) {
+  const binders = c.binders.map(binderName).join(' · ') || '還沒有案件資料夾';
+  const p = c.pbcStats;
+  const recent = c.events.slice(0, 3).map(event =>
+    `<span><b>${when(event.at)}</b>${clipped(event.text, 20)}</span>`).join('');
+  return `<article class="case case-card" data-case="${esc(c.case_key)}">
+    <div class="side">
+      <h2 class="case-name"><button class="head" type="button" data-open="${esc(c.case_key)}" aria-haspopup="dialog">
+        <span class="name" title="${esc(c.name)}">${esc(clip(c.shortName, 12))}</span><span class="more">看細節 ›</span>
+        <span class="bind" title="${esc(binders)}">${esc(binders)}</span></button></h2>
+      <div class="tiles">
+        <div class="tile ${c.asks ? 'ben' : 'zero'}"><b>${c.asks}</b><span>待你決定</span></div>
+        <div class="tile">${p ? `<b>${pbcOpen(p)}<small>/${count(p.total)}</small></b><span>PBC 未收</span>${bar(p, PBC, 'pbcbar')}`
+          : '<b>—</b><span>PBC 未提供</span>'}</div>
+        <div class="tile ${c.taskOpen ? '' : 'zero'}"><b>${c.taskOpen}</b><span>Task Hub</span>
+          <span class="${c.taskLate ? 'late' : 'ok'}">${c.taskLate ? `逾期 ${c.taskLate}` : '沒有逾期'}</span></div>
+      </div>
+      <div class="strips">${c.binders.length
+        ? c.binders.map(id => strip(c.threads.filter(t => t.case_id === id), id)).join('') : strip(c.threads)}</div>
+    </div>
+    <div class="main">
+      <div class="cols" aria-hidden="true"><span>負責的 agent</span><span>最後動作</span><span>正在做</span><span>等誰</span></div>
+      ${c.threads.length ? c.threads.map(agentRow).join('') : `<div class="empty">${threadMessage(c)}</div>`}
+      ${refreshRow(c)}
+      <div class="recent"><span class="lbl">最近</span>${recent || '<span>14 天內沒有動靜</span>'}</div>
+    </div>
+  </article>`;
+}
+
+function order(cases) {
+  const longest = c => Math.max(0, ...benThreads(c).map(t => age(t.last_action?.at) || 0));
+  return cases.sort((a, b) => benThreads(b).length - benThreads(a).length || longest(b) - longest(a));
+}
+
+const para = (v, cls = 'meta') => v ? `<p class="${cls}">${esc(v)}</p>` : '';
+const item = content => `<div class="item">${content}</div>`;
+function bounded(list, render, max = 5, more = '再顯示', unit = '項') {
+  const shown = list.slice(0, max).map(render).join('');
+  const hidden = list.length - max;
+  return hidden > 0 ? `${shown}<details class="more-list"><summary>${more} ${hidden} ${unit}</summary>${list.slice(max).map(render).join('')}</details>` : shown;
+}
+
+function threadBox(t, unique) {
+  const cur = t.doc_version;
+  const final = t.final_version;
+  const docs = [...rows(t.docs)];
+  for (const version of new Set([cur, final].filter(Boolean))) {
+    if (!docs.some(doc => doc.version === version)) docs.push({ version, at: version === cur ? t.doc_version_at : null });
+  }
+  const docSteps = docs.map((d, i) => {
+    const state = d.version === final ? 'final' : d.version === cur ? 'cur' : 'done';
+    return `${i ? '<span class="arr">›</span>' : ''}<span class="step" data-s="${state}" title="${when(d.at)}">
+      ${esc(d.version)}${state === 'final' ? ' 定稿' : ''}</span>`;
+  }).join('');
+  const f = rows(t.fsteps).map(s => {
+    const state = waitState(s.state);
+    const info = join(s.dispatched_at && `派工 ${when(s.dispatched_at)}`,
+      s.delivered_at && `交件 ${when(s.delivered_at)}`, s.accepted_at && `驗收 ${when(s.accepted_at)}`);
+    return `<span class="step" data-s="${state}" title="${esc(info)}">F${count(s.n)}${state === 'done' ? ' ✓' : ''}
+      <span class="sr-only">${WAIT[state]}</span></span>`;
+  }).join('');
+  const chats = rows(t.chats).map((c, i) => {
+    const current = c.version === t.chat_version;
+    const info = join(c.started_at && `開始 ${when(c.started_at)}`, c.retired_at && `退休 ${when(c.retired_at)}`);
+    return `${i ? '<span class="arr">›</span>' : ''}<span class="step" data-s="${current ? 'run' : c.retired_at ? 'done' : 'none'}"
+      title="${esc(info)}">V${count(c.version)}${c.started_at ? ` ${fmtDay.format(Date.parse(c.started_at))}${current ? ' 起' : ''}` : ''}</span>`;
+  }).join('');
+  const last = unique(t.last_action?.text, '討論線');
+  const doing = unique(t.doing?.text, '討論線');
+  const log = bounded(rows(t.events), e => `<div class="log-entry"><time>${when(e.at)}</time>${clipped(unique(e.text, '討論線'), 36)}</div>`,
+    3, '再看', '筆');
+  const link = typeof t.claude_url === 'string' && t.claude_url.startsWith('https://claude.ai/')
+    ? `<a class="open-chat" href="${esc(t.claude_url)}" target="_blank" rel="noopener noreferrer">開對話</a>` : '';
+  return `<div class="thread">
+    <div class="thread-top"><i class="lamp" data-s="${t.waiting_on}"></i><b>${esc(t.label || t.code)}</b>
+      <span class="chip" data-w="${t.waiting_on}">${WAIT[t.waiting_on]}${t.waiting_text ? `：${esc(clip(t.waiting_text, 12))}` : ''}</span></div>
+    <p class="meta">${esc(join(t.code, t.last_action?.at && `最後動作 ${when(t.last_action.at)}（${ago(t.last_action.at)}）`))}</p>
+    ${para(last, 'thread-text')}${para(doing, 'thread-text')}
+    <div class="track">
+      <span>文件版本</span><div class="steps">${docSteps || '—'}</div>
+      <span>追蹤覆核</span><div class="steps">${f || '還沒有（對方改回來才開 F1）'}</div>
+      <span>對話換代</span><div class="steps">${chats || '—'}</div>
+    </div>
+    ${log ? `<div class="log">${log}</div>` : ''}
+    ${link}
+  </div>`;
+}
+
+function deduplicator() {
+  const seen = new Map();
+  return (value, section) => String(value ?? '').split(/(?<=[。！？])|\n/u).map(sentence => {
+    const key = sentence.normalize('NFKC').replace(/\s/gu, '');
+    if (!key) return '';
+    if (seen.has(key)) return `同上（${seen.get(key)}）`;
+    seen.set(key, section);
+    return sentence.trim();
+  }).filter(Boolean).join(' ');
+}
+
+function sources(rowsOfSources) {
+  return rows(rowsOfSources).map(s => join(s.type, s.file, when(s.date), s.ref)).filter(Boolean).join(' ／ ');
+}
+
+function sheetMarkup(c) {
+  const unique = deduplicator();
+  const badge = (text, cls = '') => `<span class="n ${cls}">${text}</span>`;
+  const section = (title, heading, body) => `<section class="box"><h3>${title} ${heading}</h3>${body}</section>`;
+  const threadCount = benThreads(c).length;
+  const threadSection = section('討論線', badge(`${c.threads.length} 條，${threadCount} 條等你`, threadCount ? 'ben' : ''),
+    bounded(c.threads, t => threadBox(t, unique)) || para(threadMessage(c)));
+  const asks = bounded(rows(c.asks_for_ben), a => {
+    const title = unique(a.title || a.decision, '待你決定');
+    const detail = unique(join(a.title && a.decision, a.detail), '待你決定');
+    return item(`<div class="t">${detail ? `<details><summary title="${esc(title)}">${esc(clip(title, 28))}</summary><p>${clipped(detail, 120)}</p></details>`
+      : clipped(title, 28)}</div>`);
+  });
+  const b = c.ballStats;
+  const balls = bounded(c.balls, row => item(`${clipped(unique(row.title || row.holder, '球在誰手上'), 22)}
+    <span class="r">${ROLES.find(([key]) => key === row.role)[1]} · ${row.days === null ? '天數未知'
+      : `<span class="days ${row.days >= 7 ? 'stuck' : ''}">${count(row.days)} 天</span>`}</span>`));
+  const p = c.pbcStats;
+  const missing = bounded(rows(c.pbc).filter(row => ['missing', 'partial'].includes(row.group)),
+    row => item(clipped(unique(row.title, 'PBC'), 24)));
+  const uncertainty = c.open_requests_uncertain
+    ? para(c.unknownPbc ? `另有 ${count(c.unknownPbc)} 項狀態不明` : '另有狀態不明的項目') : '';
+  const changes = c.file_changes;
+  const filesChanged = rows(changes?.counts).filter(x => ['workpapers', 'pbc_inbox'].includes(x.role))
+    .reduce((s, row) => s + changeTotal(row), 0);
+  const totals = `<div class="facts">
+    <div><b>${['ok', 'stale'].includes(changes?.status) ? filesChanged : '—'}</b>收件區／底稿 昨天起變動</div>
+    <div><b>${changes?.workpapers_recent14 == null ? '—' : count(changes.workpapers_recent14)}</b>底稿近 14 天改過</div></div>`;
+  const projectCard = p => `<div><b>${count(p.open)} ${p.overdue ? `<span class="late">逾期 ${count(p.overdue)}</span>` : ''}</b>
+    ${esc(p.project)}${p.next_date ? ` · ${when(p.next_date)}` : ''}</div>`;
+  const projects = c.projects.length ? `<div class="facts">${c.projects.slice(0, 5).map(projectCard).join('')}</div>` : '';
+  const moreProjects = c.projects.length > 5 ? `<details class="more-list"><summary>再顯示 ${c.projects.length - 5} 項</summary>
+    <div class="facts">${c.projects.slice(5).map(projectCard).join('')}</div></details>` : '';
+  return `<div class="sheet-head"><div><h2 id="sheet-title">${esc(c.name)}</h2>
+    <p>${esc(join(c.binders.map(binderName).join(' · ') || '還沒有案件資料夾', c.period, c.as_of && `每日盤點 ${when(c.as_of)}`))}</p></div>
+    <button class="close" type="button" data-close>關閉</button></div>
+    ${threadSection}
+    ${section('待你決定', badge(c.asks, c.asks ? 'ben' : ''), asks || para(c.asks ? '未提供明細' : '沒有。'))}
+    ${section('球在誰手上', badge(join(`${ballTotal(b)} 件`, b.oldest_days != null ? `最久 ${count(b.oldest_days)} 天` : '')),
+      ballTotal(b) ? bar(b, ROLES, 'bar') + barKey(b, ROLES) + balls : para('沒有待追蹤的球。'))}
+    ${section('PBC', p ? badge(`未收 ${pbcOpen(p)} / ${count(p.total)}`) : '',
+      (p ? bar(p, PBC, 'bar') + barKey(p, PBC) + missing : para('PBC 未提供')) + uncertainty)}
+    ${section('Task Hub 與檔案', '', (projects || para('Task Hub 沒有對應的未完成項目。')) + moreProjects + totals)}
+    ${evidenceDetails(c, unique)}`;
+}
+
+function evidenceDetails(c, unique) {
+  const block = (name, list, render) => list.length
+    ? `<section class="evidence-group"><h4>${name}</h4>${bounded(list, render)}</section>` : '';
+  const note = (row, cls, field) => para(unique(row[field], cls), 'detail-copy');
+  const rowDetail = (row, section, metadata, fields) => item(`<div class="t">
+    <strong>${esc(unique(row.title, section))}</strong>${para(metadata)}
+    ${fields.map(field => note(row, section, field)).join('')}${para(unique(sources(row.sources), section))}</div>`);
+  const areas = block('盤點進度', rows(c.areas), row => rowDetail(row, '盤點進度', join(row.status, row.period), ['detail']));
+  const findings = block('底稿發現', rows(c.wp_findings), row => rowDetail(row, '底稿發現', row.status, ['detail', 'question']));
+  const issues = block('議題', rows(c.issues), row => rowDetail(row, '議題', join(row.status, row.holder), ['next']));
+  const balls = block('待辦／下一步', c.balls, row => rowDetail(row, '待辦／下一步', join(row.holder, when(row.since)), ['next']));
+  const asks = block('待決事項出處', rows(c.asks_for_ben).filter(row => rows(row.sources).length),
+    row => rowDetail({ ...row, title: row.title || row.decision }, '待決事項出處', '', []));
+  const pbc = block('PBC 明細', rows(c.pbc), row => rowDetail(row, 'PBC 明細',
+    join(row.status, row.requester, row.requested_from, row.requested_at, row.due && `期限 ${when(row.due)}`), ['missing', 'delivery', 'reason']));
+  const change = c.file_changes;
+  const fileMeta = change ? join(({ baseline: '已建立首份目錄基準', scope_changed: '盤點範圍已變動', stale: '檔案變動尚未更新' })[change.status],
+    change.compared_to && `比較基準 ${when(change.compared_to)}`, change.captured && `盤點 ${when(change.captured)}`,
+    change.truncated && `另省略 ${count(change.truncated)} 筆`) : '';
+  const changes = block('檔案變動', rows(change?.items), file => rowDetail({ title: file.file }, '檔案變動',
+    join(fileKinds[file.kind], fileRoles[file.role], file.folder, when(file.modified),
+      file.to_role && `移至 ${join(fileRoles[file.to_role], file.to_folder)}`), []));
+  const files = block('其他檔案', rows(c.files), file => rowDetail(file, '其他檔案', join(file.status, when(file.date)), []));
+  const times = [['資料截至', c.as_of], ['快照上傳', c.uploaded_at], ...rows(c.source_cutoffs).map(x => [x.name, x.at])];
+  return `<details class="box evidence"><summary>全部明細與出處</summary>
+    ${para(c.next_due && `最近期限 ${when(c.next_due)}`)}${areas}${findings}${issues}${balls}${asks}${pbc}
+    ${para(fileMeta)}${changes}${files}
+    ${block('來源時間（休士頓）', times, ([name, at]) => item(`<span>${esc(name)}</span><span class="r">${when(at) || '未提供'}</span>`))}
+    ${c.truncated ? para('部分明細已省略。') : ''}</details>`;
+}
 
 const form = document.getElementById('password-form');
 const input = document.getElementById('password');
 const message = document.getElementById('message');
 const status = document.getElementById('status');
 const retry = document.getElementById('retry');
-const cards = document.getElementById('cards');
-const detail = document.getElementById('detail');
-let credential = storedCredential();
+const cards = document.getElementById('cases');
+const sheet = document.getElementById('sheet');
+const scrim = document.getElementById('scrim');
+const overview = document.getElementById('overview');
+const legend = document.getElementById('legend');
+const summary = document.getElementById('kpis');
+const asOf = document.getElementById('asof');
 let cases = [];
 let selected = null;
-let timer;
-let loading = false;
+let credential = storedCredential();
 let rememberCredential = false;
+let loading = false;
+let timer;
 
 function storedCredential() {
-  try { return localStorage.getItem(STORAGE_KEY)?.trim() || ''; } catch { return ''; }
-}
-
-function timeLabel(value) {
-  if (!value || !Number.isFinite(Date.parse(value))) return '';
-  return value.length === 10 ? value : formatTime.format(new Date(value));
-}
-
-function freshness(asOf) {
-  const at = Date.parse(asOf);
-  if (!Number.isFinite(at)) return { age: 'unknown', label: '未提供更新時間' };
-  const hours = (Date.now() - at) / HOUR_MS;
-  if (hours >= 72) return { age: 'danger', label: '已達 72 小時' };
-  if (hours > 36) return { age: 'warn', label: '超過 36 小時' };
-  return { age: 'fresh', label: '' };
-}
-
-function weeklyFocus(item) {
-  return item.ball?.find(row => row.next)?.next || item.issues?.find(row => row.next)?.next ||
-    item.asks_for_ben?.[0]?.decision || '尚無重點';
-}
-
-function fileStatus(item) {
-  const change = item.file_changes;
-  if (!change) return item.files?.length ? '有檔案紀錄' : '尚未提供';
-  switch (change.status) {
-    case 'baseline': return '已建立基準';
-    case 'scope_changed': return '範圍已變更';
-    case 'stale': return '盤點尚未更新';
-    case 'ok': {
-      if (!change.counts?.length) return '已完成盤點';
-      const total = change.counts.reduce((sum, row) => sum + row.added + row.modified + row.moved + row.deleted, 0);
-      return total ? `${total} 筆變動` : '無變動';
-    }
-    default: return '尚未提供';
-  }
-}
-
-function card(item) {
-  const { age, label } = freshness(item.as_of);
-  const updated = timeLabel(item.as_of);
-  const open = item.open_requests == null ? '未提供' : `${item.open_requests} 件${item.open_requests_uncertain ? '（已確認）' : ''}`;
-  return `<button class="case-card" type="button" data-case="${esc(item.case_key)}" aria-expanded="${selected === item.case_key}" aria-controls="detail">
-    <span class="card-title"><span>${esc(item.name || item.case_key)}<span class="stage">${esc(item.stage || '階段未提供')}</span></span><span class="chevron" aria-hidden="true">⌄</span></span>
-    <span class="age" data-age="${age}">${updated ? `更新 <time datetime="${esc(item.as_of)}">${esc(updated)}</time>${label ? ` · ${label}` : ''}` : label}</span>
-    <span class="focus"><span class="fact-label">本週重點</span>${esc(weeklyFocus(item))}</span>
-    <span class="facts"><span><span class="fact-label">PBC 未收／待補</span>${esc(open)}</span><span><span class="fact-label">檔案變動</span>${esc(fileStatus(item))}</span></span>
-  </button>`;
-}
-
-function evidence(sources) {
-  return sources?.map(source => join(source.type, source.file, timeLabel(source.date), source.ref)).filter(Boolean).join(' ／ ');
-}
-
-function detailRow(title, metadata, body, sources) {
-  return `<strong>${esc(title)}</strong>${line(metadata, 'meta')}${line(body)}${line(evidence(sources), 'meta')}`;
-}
-
-function fileChanges(item) {
-  const change = item.file_changes;
-  if (!change) return list(item.files, file => detailRow(file.title, join(file.status, timeLabel(file.date)), '', file.sources), '尚未提供檔案變動');
-  const metadata = join(timeLabel(change.compared_to) && `比較基準 ${timeLabel(change.compared_to)}`,
-    timeLabel(change.captured) && `盤點 ${timeLabel(change.captured)}`,
-    change.workpapers_recent14 != null && `近 14 天底稿修改 ${change.workpapers_recent14} 檔` || '');
-  const counts = change.status === 'ok' || change.status === 'stale'
-    ? change.counts?.map(row => `${roles[row.role] || row.role} +${row.added}／改 ${row.modified}／移 ${row.moved}／刪 ${row.deleted}`).join(' · ')
-    : '';
-  const rows = list(change.items, file => {
-    const from = [roles[file.role] || file.role, file.folder].filter(Boolean).join('／');
-    const to = [roles[file.to_role] || file.to_role, file.to_folder].filter(Boolean).join('／');
-    return detailRow(file.file, join(fileKinds[file.kind] || file.kind, from, timeLabel(file.modified)), to && `移至 ${to}`);
-  }, '沒有檔案明細');
-  return `${line(fileStatus(item))}${line(metadata, 'meta')}${line(counts, 'meta')}${rows}${change.truncated > 0 ? line(`另省略 ${change.truncated} 筆`, 'meta') : ''}`;
-}
-
-function renderDetail(item) {
-  detail.hidden = !item;
-  if (!item) {
-    detail.replaceChildren();
-    return;
-  }
-  const progress = [...(item.areas || []), ...(item.wp_findings || [])];
-  const tasks = [
-    ...(item.ball || []).map(row => [row.title || row.holder, join(row.holder, timeLabel(row.since)), row.next, row.sources]),
-    ...(item.issues || []).map(row => [row.title, join(row.status, row.holder), row.next, row.sources]),
-    ...(item.asks_for_ben || []).map(row => [row.decision, join(row.urgent ? '緊急待決' : '待決', row.title), row.detail, row.sources]),
-  ];
-  const missing = item.pbc?.filter(row => row.group !== 'received');
-  const sourceTimes = [['資料截至', item.as_of], ['快照上傳', item.uploaded_at],
-    ...(item.source_cutoffs || []).map(source => [source.name, source.at])];
-  detail.innerHTML = `
-    <div class="detail-heading">
-      <div><h2 id="detail-title">${esc(item.name || item.case_key)}</h2>${line(join(item.stage, item.period), 'meta')}</div>
-      <button class="action" type="button" data-close>收合</button>
-    </div>
-    <div class="detail-grid">
-      <section><h3>進度</h3>${list(progress, row => detailRow(row.title, join(row.status, row.period), join(row.detail, row.question), row.sources), '尚未提供進度')}</section>
-      <section><h3>待辦／下一步</h3>${item.next_due ? line(`最近期限 ${timeLabel(item.next_due)}`, 'meta') : ''}${list(tasks, row => detailRow(...row), '尚未提供待辦')}</section>
-      <section><h3>缺件清單</h3>${list(missing, row => detailRow(row.title,
-        join(pbcGroups[row.group], row.status === pbcGroups[row.group] ? '' : row.status, row.requested_from, row.due && `期限 ${timeLabel(row.due)}`),
-        join(row.missing && `待補 ${row.missing}`, row.delivery && `交件 ${row.delivery}`, row.reason), row.sources),
-        item.open_requests == null ? '尚未提供缺件資料' : item.open_requests > 0 ? '未提供缺件明細' : '無待補項目')}</section>
-      <section><h3>檔案變動</h3>${fileChanges(item)}</section>
-      <section class="sources"><h3>來源時間 <span class="meta">（休士頓）</span></h3>
-        <dl>${sourceTimes.map(([name, at]) => `<div><dt>${esc(name)}</dt><dd>${esc(timeLabel(at) || '未提供')}</dd></div>`).join('')}</dl>
-        ${item.source_cutoffs?.length ? '' : line('各來源擷取時間未提供', 'meta')}
-      </section>
-    </div>${item.truncated ? line('部分明細已省略。', 'notice') : ''}`;
+  try { return localStorage.getItem(STORAGE_KEY) || ''; } catch { return ''; }
 }
 
 function setMessage(text = '', error = false, canRetry = false) {
@@ -300,34 +693,59 @@ function setMessage(text = '', error = false, canRetry = false) {
   retry.hidden = !canRetry;
 }
 
-function closeDetail() {
-  const button = cards.querySelector('[aria-expanded="true"]');
+const cardButton = key => Array.from(cards.querySelectorAll('[data-open]')).find(button => button.dataset.open === key);
+function openDetail(key) {
+  const c = cases.find(row => row.case_key === key);
+  if (!c) return;
+  selected = key;
+  sheet.innerHTML = sheetMarkup(c);
+  sheet.hidden = scrim.hidden = false;
+  overview.inert = true;
+  document.body.classList.add('drawer-open');
+  sheet.scrollTop = 0;
+  sheet.querySelector('[data-close]').focus();
+}
+
+function closeDetail(restoreFocus = true) {
+  const key = selected;
   selected = null;
-  button?.setAttribute('aria-expanded', 'false');
-  renderDetail(null);
-  button?.focus();
+  sheet.hidden = scrim.hidden = true;
+  sheet.replaceChildren();
+  overview.inert = false;
+  document.body.classList.remove('drawer-open');
+  if (restoreFocus) (cardButton(key) || cards.querySelector('[data-open]'))?.focus({ preventScroll: true });
 }
 
 function showPassword(text = '') {
   cases = [];
-  selected = null;
-  cards.replaceChildren();
-  renderDetail(null);
+  closeDetail(false);
+  renderCases();
   setMessage(text, Boolean(text));
   form.hidden = false;
   input.value = '';
   input.focus();
 }
 
-function renderCases() {
-  const focusedCard = document.activeElement?.closest('.case-card')?.dataset.case;
-  const focusedClose = document.activeElement?.hasAttribute('data-close');
-  const item = cases.find(row => row.case_key === selected);
-  selected = item?.case_key ?? null;
-  cards.innerHTML = cases.map(card).join('');
-  renderDetail(item);
-  if (focusedCard) Array.from(cards.children).find(button => button.dataset.case === focusedCard)?.focus({ preventScroll: true });
-  if (focusedClose) detail.querySelector('[data-close]')?.focus({ preventScroll: true });
+const actions = () => Array.from(sheet.querySelectorAll('button, summary, a[href]')).filter(node => node.getClientRects().length);
+function renderCases(updatedAt) {
+  const focusedCard = document.activeElement?.dataset.open;
+  const current = cases.find(c => c.case_key === selected);
+  cards.innerHTML = cases.map(caseCard).join('');
+  summary.innerHTML = cases.length ? kpis(cases) : '';
+  legend.hidden = cases.length === 0;
+  const latest = cases.map(c => c.as_of).filter(value => Number.isFinite(Date.parse(value)))
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+  asOf.textContent = cases.length ? join(`休士頓 ${when(updatedAt)} 更新`, latest && `每日盤點 ${when(latest)}`) : '';
+  if (focusedCard) cardButton(focusedCard)?.focus({ preventScroll: true });
+  if (selected === null) return;
+  if (!current) return closeDetail();
+  const prevScroll = sheet.scrollTop;
+  const focused = actions().indexOf(document.activeElement);
+  const expanded = Array.from(sheet.querySelectorAll('details')).map(el => el.open);
+  sheet.innerHTML = sheetMarkup(current);
+  sheet.querySelectorAll('details').forEach((el, i) => { el.open = expanded[i] === true; });
+  (actions()[focused] || sheet.querySelector('[data-close]')).focus({ preventScroll: true });
+  sheet.scrollTop = prevScroll;
 }
 
 async function load() {
@@ -353,8 +771,9 @@ async function load() {
       try { localStorage.setItem(STORAGE_KEY, credential); } catch {}
       rememberCredential = false;
     }
-    cases = data.cases.filter(item => item?.case_key && !inactiveCases.has(item.case_key));
-    renderCases();
+    cases = order(data.cases.filter(row => typeof row?.case_key === 'string' && row.case_key &&
+      !inactiveCases.has(row.case_key.toLowerCase())).map(caseView));
+    renderCases(new Date().toISOString());
     setMessage(cases.length ? '' : '目前沒有進行中的案件。');
   } catch {
     setMessage('讀取失敗，', true, true);
@@ -377,18 +796,28 @@ form.addEventListener('submit', event => {
 });
 retry.addEventListener('click', load);
 cards.addEventListener('click', event => {
-  const button = event.target.closest('.case-card');
-  if (!button) return;
-  const item = cases.find(row => row.case_key === button.dataset.case);
-  if (!item || selected === item.case_key) return closeDetail();
-  cards.querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
-  selected = item.case_key;
-  button.setAttribute('aria-expanded', 'true');
-  renderDetail(item);
-  detail.focus({ preventScroll: true });
-  if (detail.getBoundingClientRect().top > innerHeight - 120) detail.scrollIntoView({ block: 'start' });
+  const button = event.target.closest('[data-open]');
+  if (button) openDetail(button.dataset.open);
 });
-detail.addEventListener('click', event => { if (event.target.closest('[data-close]')) closeDetail(); });
+sheet.addEventListener('click', event => {
+  if (event.target.closest('[data-close]')) closeDetail();
+});
+scrim.addEventListener('click', () => closeDetail());
+document.addEventListener('keydown', event => {
+  if (sheet.hidden) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeDetail();
+  }
+  if (event.key === 'Tab') {
+    const buttons = actions();
+    const first = buttons[0], last = buttons.at(-1);
+    if (event.shiftKey && document.activeElement === first || !event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
+});
 
 if (credential) {
   setMessage('讀取案件中…');
