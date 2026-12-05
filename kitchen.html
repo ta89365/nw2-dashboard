@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>今晚的晚餐</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 18px/1.5 system-ui, sans-serif;
+      color: #25291f;
+      background: #f6f3e9;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { max-width: 30rem; margin: auto; padding: 22px 16px 24px; overflow-wrap: anywhere; }
+    h1, h2, p, ul { margin: 0; }
+    h1 { font-size: 1.25rem; font-weight: 750; }
+    h2 { font-size: 1rem; }
+    #dinner, #gate {
+      margin-top: 12px;
+      padding: 16px;
+      border: 1px solid #d4d9c7;
+      border-radius: 16px;
+      background: #e9ecde;
+    }
+    #dinner h2 { font-size: 1.5rem; line-height: 1.25; }
+    #detail { margin-top: 8px; white-space: pre-line; }
+    #prep { margin-top: 8px; color: #4e5b44; }
+    #meal-status { color: #304b35; margin-top: 10px; font-weight: 650; }
+    .list { margin-top: 14px; padding: 0 2px; }
+    .list ul { list-style: none; margin-top: 4px; padding: 0; }
+    .list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0; }
+    .list li + li { border-top: 1px solid #deddd0; }
+    .list li span + span { color: #51594b; white-space: nowrap; }
+    #actions, #login { display: grid; gap: 12px; margin-top: 16px; }
+    button, input {
+      font: inherit;
+      width: 100%;
+      min-width: 0;
+      min-height: 64px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid #a6ae9d;
+      background: #fffdf6;
+      color: #253d2b;
+    }
+    button { font-weight: 700; cursor: pointer; touch-action: manipulation; }
+    button[data-choice="planned"], #login button { background: #304b35; border-color: #304b35; color: #fffdf6; }
+    button:disabled { opacity: .58; cursor: default; }
+    :focus-visible { outline: 3px solid #926224; outline-offset: 2px; }
+    #retry { margin-top: 12px; }
+    #feedback:not(:empty) { margin-top: 10px; }
+    footer { color: #51594b; margin-top: 14px; }
+  </style>
+</head>
+<body>
+<main>
+  <section id="gate">
+    <h1>今晚的晚餐</h1>
+    <p id="gate-message" role="status"></p>
+    <form id="login" hidden>
+      <label for="kitchen-pass">廚房密鑰</label>
+      <input id="kitchen-pass" type="password" required autocomplete="off" spellcheck="false" autocapitalize="none">
+      <button type="submit">解鎖</button>
+    </form>
+    <button id="retry" type="button" hidden>重新讀取</button>
+  </section>
+  <article id="view" hidden>
+    <h1 id="date"></h1>
+    <section id="dinner" aria-labelledby="title">
+      <h2 id="title"></h2>
+      <p id="detail" hidden></p>
+      <p id="prep" hidden></p>
+    </section>
+    <p id="meal-status" role="status" hidden></p>
+    <section id="thaw" class="list" aria-labelledby="thaw-title" hidden>
+      <h2 id="thaw-title">今晚要移到冷藏</h2>
+      <ul></ul>
+    </section>
+    <section id="use-first" class="list" aria-labelledby="use-title" hidden>
+      <h2 id="use-title">先吃</h2>
+      <ul></ul>
+    </section>
+    <div id="actions" aria-label="晚餐回報" role="group">
+      <button type="button" data-choice="planned">照菜單吃了</button>
+      <button type="button" data-choice="changed">換菜了</button>
+      <button type="button" data-choice="out">外食</button>
+    </div>
+    <p id="feedback" role="status"></p>
+    <footer id="updated" hidden></footer>
+  </article>
+</main>
+<script>
+  const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-kitchen';
+  const STORAGE = 'nw2.kitchen.key';
+  const $ = (id) => document.getElementById(id);
+  const buttons = Array.from(document.querySelectorAll('[data-choice]'));
+  const recorded = '這餐已經記好了，要改請跟 Pantry-Ask 說';
+  const labels = { planned: '照菜單吃了', changed: '換菜了', out: '外食' };
+  const updatedFormat = new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'America/Chicago', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  let key = '';
+  let meal;
+  let sending = false;
+
+  function showText(id, value) {
+    $(id).textContent = value;
+    $(id).hidden = !value;
+  }
+
+  function getKey() {
+    try { return localStorage.getItem(STORAGE) || ''; } catch { return ''; }
+  }
+
+  function saveKey(value) {
+    try {
+      if (value) localStorage.setItem(STORAGE, value);
+      else localStorage.removeItem(STORAGE);
+    } catch {}
+  }
+
+  function gate(message, mode) {
+    $('view').hidden = true;
+    $('gate').hidden = false;
+    $('gate-message').textContent = message;
+    $('login').hidden = mode !== 'login';
+    $('retry').hidden = mode !== 'retry';
+  }
+
+  function unauthorized() {
+    if (getKey() === key) saveKey('');
+    key = '';
+    gate('廚房密鑰未通過驗證，請重新輸入。', 'login');
+  }
+
+  function request(choice) {
+    const headers = { 'x-nw2-kitchen': key };
+    const options = { headers, cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15_000) };
+    if (choice) {
+      options.method = 'POST';
+      headers['content-type'] = 'application/json';
+      options.body = JSON.stringify({ choice });
+    }
+    return fetch(API, options);
+  }
+
+  function renderList(id, items, trailing) {
+    const section = $(id);
+    section.hidden = !items.length;
+    const rows = items.map((item) => {
+      const row = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = item.item;
+      row.append(name);
+      const value = trailing(item);
+      if (value) {
+        const side = document.createElement('span');
+        side.textContent = value;
+        row.append(side);
+      }
+      return row;
+    });
+    section.querySelector('ul').replaceChildren(...rows);
+  }
+
+  function renderChoices(confirming = false) {
+    const locked = meal.state === 'recorded' || !meal.can_tap;
+    let message = locked ? recorded : '';
+    if (!locked && Object.hasOwn(labels, meal.state)) {
+      message = `已記：${labels[meal.state]}`;
+      if (confirming && meal.state !== 'planned') message += '，晚上 Pantry-Ask 會問你吃了什麼';
+    }
+    showText('meal-status', message);
+    $('actions').hidden = locked;
+    buttons[0].hidden = meal.stale || !meal.dinner;
+  }
+
+  function render() {
+    const dinner = meal.stale ? null : meal.dinner;
+    const weekday = '日一二三四五六'[new Date(`${meal.date}T00:00:00Z`).getUTCDay()];
+    $('date').textContent = `今晚 ${meal.date.slice(5).replace('-', '/')}（${weekday}）`;
+    $('title').textContent = meal.stale ? '菜單資料還沒更新' : dinner?.title ?? '今晚沒有排菜單';
+    showText('detail', dinner?.detail ?? '');
+    showText('prep', dinner?.prep_min != null ? `約 ${dinner.prep_min} 分鐘` : '');
+    renderList('thaw', meal.thaw_tonight, ({ time }) => time);
+    renderList('use-first', meal.use_first, ({ days_left }) => days_left == null ? '' : `剩 ${days_left} 天`);
+    showText('updated', meal.updated_at ? `資料時間 ${updatedFormat.format(new Date(meal.updated_at))}（休士頓）` : '');
+    $('feedback').textContent = '';
+    renderChoices();
+    $('gate').hidden = true;
+    $('view').hidden = false;
+  }
+
+  async function load() {
+    gate('正在讀取今晚菜單…');
+    try {
+      const response = await request();
+      if (response.status === 401) return unauthorized();
+      if (!response.ok) throw new Error();
+      meal = await response.json();
+      if (meal?.version !== 'kitchen-1') throw new Error();
+      render();
+      saveKey(key);
+    } catch {
+      gate('現在讀不到今晚菜單，請稍後再試。', 'retry');
+    }
+  }
+
+  async function tap(choice) {
+    if (sending) return;
+    sending = true;
+    for (const button of buttons) button.disabled = true;
+    $('feedback').textContent = '正在回報…';
+    try {
+      const response = await request(choice);
+      if (response.status === 401) return unauthorized();
+      if (response.status === 429) {
+        $('feedback').textContent = '今天已達回報上限，請跟 Pantry-Ask 說。';
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (result.ok) {
+        meal.state = result.choice;
+        renderChoices(!result.duplicate);
+        $('feedback').textContent = result.duplicate ? '剛剛已經記過了' : '';
+      } else if (result.error === 'already_recorded') {
+        meal.state = 'recorded';
+        renderChoices();
+        $('feedback').textContent = '';
+      } else if (result.error === 'no_plan') {
+        meal.dinner = null;
+        render();
+        $('feedback').textContent = '今晚沒有排菜單，請選「換菜了」或「外食」。';
+      } else {
+        $('feedback').textContent = '這次沒能記下來，請稍後再試。';
+      }
+    } catch {
+      $('feedback').textContent = '連線失敗，請稍後再試。';
+    } finally {
+      sending = false;
+      for (const button of buttons) button.disabled = false;
+    }
+  }
+
+  for (const button of buttons) button.onclick = () => tap(button.dataset.choice);
+  $('retry').onclick = load;
+  $('login').onsubmit = (event) => {
+    event.preventDefault();
+    key = $('kitchen-pass').value.trim();
+    $('kitchen-pass').value = '';
+    if (key) load();
+  };
+
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  if (fragment.has('k')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    key = fragment.get('k').trim();
+    if (key) saveKey(key);
+  }
+  key ||= getKey();
+  if (key) load();
+  else gate('請輸入廚房密鑰。', 'login');
+</script>
+</body>
+</html>
