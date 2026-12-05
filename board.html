@@ -13,6 +13,8 @@
 <!-- dash-d39.1-2026-12-03 · Evening right column adds Waiting On below Countdown (work order dd29d265) -->
 <!-- dash-d41-2026-12-04 · 早晚看板健康小卡（0317） -->
 <!-- dash-d42-2026-12-04 · Checks 鈕只算 Ben 要動手的（工作單 ad2c8f74） -->
+<!-- dash-d43-2026-12-04 · 橫向主頁欄寬依內容分配（0337） -->
+<!-- dash-d44-2026-12-04 · Needs you 健康例行與財務待辦（0340） -->
 <!-- dash-d40.2-2026-12-04 · Header date shows the full weekday 星期X (work order 04c200f6) -->
 <!-- dash-d40.1-2026-12-03 · Health panel: system items grey, no count in the nav, no schedule text (work order e8d339f8) -->
 <!-- dash-d40-2026-12-03 · Groups card: A (source stripe + summary) in the morning, B (app badge + key tags) in the evening (0290; Ben 12/3) -->
@@ -21,7 +23,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d42-2026-12-04">
+<meta name="nw2-board" content="dash-d44-2026-12-04">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -630,7 +632,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) #nav-drawer{width:min(86vw,
 .work-grid .row .t{font-size:17px}
 body[data-dense] #app{gap:var(--gap)}
 body[data-layout="desk"] #app{padding-inline:40px}
-.work-grid.dense{grid-template-columns:minmax(0,1.15fr) minmax(0,1.65fr) minmax(0,1.15fr) minmax(0,1fr);gap:var(--gap)}
+.work-grid.dense{gap:var(--gap)}
 .work-grid.dense .stack{gap:10px;min-width:0;overflow:auto;scrollbar-width:thin}
 .work-grid.dense .col,.work-grid.dense .card:not(.next-meal){padding:10px 12px}
 .work-grid.dense .col{gap:6px}
@@ -795,7 +797,6 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-hei
 .page-cols{flex:1;grid-template-rows:minmax(0,1fr)}
 .page-cols .col.today .row{background:var(--card);color:var(--ink);border-radius:12px;padding:11px 13px}
 .daily-grid{gap:var(--gap)}
-.evening-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr)}
 .daily-grid .stack,body[data-dense] .daily-grid .stack:has(>.groups-card){gap:5px;min-width:0;overflow:auto;scrollbar-width:thin}
 .daily-grid .stack>.card,body[data-dense] .daily-grid .stack:has(>.groups-card)>.card:not(.fixed,.groups-card){flex:0 0 auto;min-height:0}
 .daily-grid .stack>.next-meal{min-height:44px}
@@ -817,6 +818,23 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-hei
 .body-line-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--sub)}
 .body-line.act .body-line-dot{background:var(--bad)}
 .body-line.watch .body-line-dot{background:var(--warn)}
+.needs-you{width:100%;min-height:44px;text-align:start;color:var(--ink);gap:5px;-webkit-tap-highlight-color:transparent}
+.needs-you:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.needs-section{display:grid;gap:2px;width:100%;min-width:0}
+.needs-section+.needs-section{padding-top:5px;border-top:1px solid var(--line)}
+.needs-label{color:var(--sub);font-size:13px;font-weight:700}
+.needs-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0;font-size:14px;line-height:1.25}
+.needs-name{min-width:0;overflow-wrap:anywhere}
+.needs-meta{color:var(--sub);font-size:12.5px;white-space:nowrap}
+.needs-status{font-weight:700}
+.needs-status.done{color:var(--good)}
+.needs-status.due,.needs-date.soon{color:var(--warn)}
+.needs-date.late{color:var(--bad)}
+.needs-detail{gap:6px;padding-block:8px}
+.needs-detail .needs-label{margin:0;font-size:16px}
+.needs-detail .needs-row{flex-wrap:wrap}
+.needs-detail .body-line-text{white-space:normal;overflow-wrap:anywhere}
+.needs-detail .btn{justify-self:start;margin-top:4px}
 .daily-grid .prow,.daily-grid .un{padding-block:4px}
 .daily-grid .tl-time{font-size:15px}
 .daily-grid :is(.tl-time .e,.move-line){font-size:12.5px}
@@ -971,7 +989,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
   <input id="key" type="password" autocomplete="off">
   <button class="btn primary big" type="submit">Start</button>
 </form></div>
-<div id="healthPanel"><div class="sheet" id="panel"><div style="display:flex;align-items:center;gap:12px"><h2 style="margin:0;font-size:22px;flex:1" id="panelTitle">System Health</h2><button class="btn" id="healthClose" type="button">Close</button></div><div class="list" id="healthBody"></div></div></div>
+<div id="healthPanel"><div class="sheet" id="panel" role="dialog" aria-labelledby="panelTitle"><div style="display:flex;align-items:center;gap:12px"><h2 style="margin:0;font-size:22px;flex:1" id="panelTitle">System Health</h2><button class="btn" id="healthClose" type="button">Close</button></div><div class="list" id="healthBody"></div></div></div>
 <div id="fyiDetail"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="fyiTitle"><div class="fyi-head"><h2 id="fyiTitle"></h2><button class="btn" id="fyiClose" type="button">Close</button></div><div id="fyiBody"></div></section></div>
 <div id="ritual"><div class="rsheet"><div class="rhead"><div style="flex:1;min-width:0"><div class="rkick" id="rKick"></div><h2 id="rTitle"></h2></div><button class="btn" id="rClose" type="button">Close</button></div><div class="list" id="rBody"></div><div class="rfoot"><span class="m" id="rCount"></span><button class="btn primary" id="rDone" type="button">Looks good</button></div></div></div>
 <div id="voice"><div class="vsheet">
@@ -1093,7 +1111,8 @@ function derive(d0) {
   const hero = d.reminders[0] || d.today_list[0] || null;
   const rest = d.today_list.filter((t) => t !== hero && t.page_id !== hero?.page_id);
   const overdue = d.today_list.filter((t) => odDays(t) > 0).sort((a, b) => odDays(b) - odDays(a));
-  return { ...d, hero, rest, overdue, ...deriveNotices(d) };
+  const weatherCards = wx && [weatherDay(wx, d.today, isWeatherToday(d.today)), weatherDay(wx, d.tomorrow)];
+  return { ...d, hero, rest, overdue, weatherCards, ...deriveNotices(d) };
 }
 
 function workloadSub(w) {
@@ -1260,12 +1279,12 @@ const LAYOUTS = {
   narrow: {
     // Schedule width follows the day. Detailed lists are available from the navbar.
     morning: { cls: 'grid3a', style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,3.4fr) minmax(0,5.6fr) minmax(0,4fr)' : 'minmax(0,4.6fr) minmax(0,4.4fr) minmax(0,4fr)'}`,
-      items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'bodyCard', 'fyi', 'groups', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
+      items: [{ cls: 'stack', items: ['weather', 'timeline'] }, { cls: 'stack', items: ['nextMeal', 'needsYou', 'fyi', 'groups', 'countdowns'] }, { cls: 'stack', items: [T.todayPlain, T.followRows] }] },
     work: { cls: 'grid4 work-grid',
       // 4th column (dash-d32, Ben 12/1): countdowns alone left a blank quarter when none was active — stack what else is worth a glance at work.
       items: [{ cls: 'stack', items: ['colSched', 'nextMeal'] }, T.colToday, T.colFollow, { cls: 'stack', items: ['countdowns', { block: 'fyi', max: 6, hideEmpty: true }, { block: 'coming', hideEmpty: true }] }] },
     // Ben 2026-10-28: evening = wrap up today | plan tomorrow (weather, schedule, tasks) | the rest of the week
-    evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'bodyCard', 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'groups', 'countdowns', 'coming'] }] },
+    evening: { cls: 'grid3a', items: [T.leftToday, { cls: 'stack', items: [{ block: 'weather', day: 1 }, { block: 'nextMeal', day: 1 }, 'needsYou', 'tmrPlan'] }, { cls: 'stack', items: ['headsUp', 'groups', 'countdowns', 'coming'] }] },
   },
 };
 // ── Reminders (dash-d3 notices) + weather (Open-Meteo, fetched by this page; if it fails the block just hides) ──
@@ -1363,25 +1382,45 @@ function upNextLines(v, dense = false) {
   return lines;
 }
 
+function healthCardContent(body) {
+  if (!body) return null;
+  const safeText = text => typeof text === 'string' && text.trim() !== '' && !/[0-9０-９]/.test(text);
+  const routines = Array.isArray(body.routines)
+    ? body.routines.filter(r => safeText(r?.label) && ['done', 'todo'].includes(r.state)).slice(0, 6) : [];
+  const lines = Array.isArray(body.lines)
+    ? body.lines.filter(l => safeText(l?.text) && ['act', 'watch', 'info'].includes(l.severity)).slice(0, 2) : [];
+  const weekly = body.weekly_ready && safeText(body.weekly_text) ? body.weekly_text : '';
+  // 0317: 有待做量測、提醒或週報時才顯示。
+  return routines.some(r => r.state === 'todo') || lines.length || weekly ? { routines, lines, weekly } : null;
+}
+
+const weatherDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' });
+const isWeatherToday = date => date === weatherDate.format(new Date());
+function weatherDay(forecast, date, isNow = false) {
+  if (!forecast?.current) return null;
+  const day = forecast.daily?.time?.indexOf(date) ?? -1; // dash-d22：依日期找預報。
+  if (day < 0) return null;
+  const code = isNow ? forecast.current.weather_code : forecast.daily.weather_code?.[day];
+  return code === undefined ? null : { day, code };
+}
+
 Object.assign(BLOCKS, {
   bodyCard: (v) => {
-    const body = v.notices?.body;
-    if (!body) return '';
-    const safeText = text => typeof text === 'string' && text.trim() !== '' && !/[0-9０-９]/.test(text);
-    const routines = Array.isArray(body.routines)
-      ? body.routines.filter(r => safeText(r?.label) && ['done', 'todo'].includes(r.state)).slice(0, 6) : [];
-    const lines = Array.isArray(body.lines)
-      ? body.lines.filter(l => safeText(l?.text) && ['act', 'watch', 'info'].includes(l.severity)).slice(0, 2) : [];
-    const weekly = body.weekly_ready && safeText(body.weekly_text)
-      ? `<span class="body-line weekly"><span class="body-line-text">${esc(body.weekly_text)}</span></span>` : '';
-    // 0317 work order: hide only when nothing is todo, there are no lines AND no Sunday weekly line (review fix).
-    if (!routines.some(r => r.state === 'todo') && !lines.length && !weekly) return '';
+    const content = healthCardContent(v.notices?.body);
+    if (!content) return '';
+    const { routines, lines, weekly } = content;
     const chips = routines.map(r => {
       const period = r.period === 'week' ? ' 本週' : r.period === '30d' ? ' 本月' : '';
       return `<span class="body-routine ${r.state}"><span class="body-routine-label">${esc(r.label)}${period}</span> ${r.state === 'done' ? '✓' : '○'}</span>`;
     }).join('');
     const reminders = lines.map(l => `<span class="body-line ${l.severity}"><span class="body-line-dot" aria-hidden="true"></span><span class="body-line-text">${esc(l.text)}</span></span>`).join('');
-    return `<button class="card fixed body-card" id="bodyDetails" type="button"><span class="body-card-title">Health</span>${chips ? `<span class="body-routines">${chips}</span>` : ''}${reminders}${weekly}</button>`;
+    const report = weekly ? `<span class="body-line weekly"><span class="body-line-text">${esc(weekly)}</span></span>` : '';
+    return `<button class="card fixed body-card" id="bodyDetails" type="button"><span class="body-card-title">Health</span>${chips ? `<span class="body-routines">${chips}</span>` : ''}${reminders}${report}</button>`;
+  },
+  needsYou: (v) => {
+    if (!Object.hasOwn(v.notices || {}, 'needs_you')) return BLOCKS.bodyCard(v);
+    const content = needsYouContent(v, false);
+    return content ? `<button class="card fixed needs-you" id="needsYouDetails" type="button" aria-haspopup="dialog"><span class="body-card-title">Needs you</span>${content}</button>` : '';
   },
   nextMeal: (v, o) => {
     const p = v.notices?.pantry;
@@ -1402,14 +1441,13 @@ Object.assign(BLOCKS, {
   },
   // Weather: now (or tomorrow's forecast with o.day = 1), high/low, umbrella hint, hourly chance-of-rain chart
   weather: (v, o) => {
-    if (!wx?.current) return '';
     const date = o.day === 1 ? v.tomorrow : v.today;
-    const day = (wx.daily.time || []).indexOf(date); if (day < 0) return ''; // dash-d22: index by date, not 0/1
     // "now" styling only for the today card on the real calendar day; the Tomorrow card is always a forecast (after midnight the
     // board's tomorrow is the real today, but Ben is still looking at it as tomorrow)
-    const isNow = o.day !== 1 && date === new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
-    const code = isNow ? wx.current.weather_code : wx.daily.weather_code?.[day];
-    if (code === undefined) return '';
+    const isNow = o.day !== 1 && isWeatherToday(date);
+    const forecastDay = weatherDay(wx, date, isNow);
+    if (!forecastDay) return '';
+    const { day, code } = forecastDay;
     const [lbl, kind] = WMO(code);
     const hi = Math.round(wx.daily.temperature_2m_max[day]), lo = Math.round(wx.daily.temperature_2m_min[day]);
     const ahead = rainAhead(wx, date, isNow ? chi().h : 7); const peak = ahead.reduce((a, b) => (b.p > a.p ? b : a), { h: null, p: 0 });
@@ -1586,31 +1624,91 @@ Object.assign(BLOCKS, {
 const denseBlock = (block, opts = {}) => ({ block, dense: true, hideEmpty: true, ...opts });
 const denseTask = (template, opts = {}) => ({ ...template, ...opts, dense: true, hideEmpty: true });
 const comingUp = denseBlock('coming', { cls: 'coming-card' });
+const balancedColumns = mode => ({
+  balanceColumns: true,
+  style: (v, columns) => 'grid-template-columns:' + columnWeights(mode, v, columns)
+    .map(weight => `minmax(0,${Number(weight.toFixed(8))}fr)`).join(' '),
+});
 function eveningLayout(comingInMiddle) {
-  return { cls: 'grid3a daily-grid evening-grid dense', items: [
+  return { cls: 'grid3a daily-grid evening-grid dense', ...balancedColumns('evening'), items: [
     denseTask(T.leftToday),
     { cls: 'stack evening-middle', items: [denseBlock('weather', { day: 1 }), denseBlock('nextMeal', { day: 1 }),
-      'bodyCard', denseBlock('tmrPlan'), ...(comingInMiddle ? [comingUp] : [])] },
+      denseBlock('needsYou'), denseBlock('tmrPlan'), ...(comingInMiddle ? [comingUp] : [])] },
     { cls: 'stack evening-right', items: ['headsUp', 'groups', 'countdowns'].map(block => denseBlock(block))
       .concat(comingInMiddle ? [] : [comingUp]).concat([denseTask(T.waitingRows)]) }, // fill the column (dash-d39.1)
   ] };
 }
 const horizontalLayouts = {
-  morning: { cls: 'grid3a daily-grid morning-grid dense',
-    style: (v) => `grid-template-columns:${v.sched.length <= 3 ? 'minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.3fr)' : 'minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.2fr)'}`,
+  morning: { cls: 'grid3a daily-grid morning-grid dense', ...balancedColumns('morning'),
     items: [
       { cls: 'stack', items: ['weather', 'timeline', 'countdowns'].map(block => denseBlock(block)) },
-      { cls: 'stack', items: ['nextMeal', 'bodyCard', 'fyi', 'groups'].map(block => denseBlock(block)) },
+      { cls: 'stack', items: ['nextMeal', 'needsYou', 'fyi', 'groups'].map(block => denseBlock(block)) },
       { cls: 'stack task-stack', items: [denseTask(T.todayPlain), denseTask(T.followRows)] },
     ] },
   evening: eveningLayout(true),
-  work: { cls: 'grid4 work-grid dense', items: [
+  work: { cls: 'grid4 work-grid dense', ...balancedColumns('work'), items: [
     { cls: 'stack', items: [{ block: 'colSched', dense: true }, 'nextMeal', 'caseGlance'] },
     { ...T.colToday, dense: true },
     { ...T.colFollow, dense: true },
     { cls: 'stack', items: ['countdowns', { block: 'fyi', max: 6, hideEmpty: true, dense: true }, { block: 'coming', hideEmpty: true, dense: true }] },
   ] },
 };
+
+function columnWeights(mode, v, keptColumns) {
+  const layout = horizontalLayouts[mode];
+  const count = rows => rows?.length ?? 0;
+  const pantry = v.notices?.pantry;
+  const moves = Number(Boolean(pantry?.thaw_tonight?.length));
+  const breakfast = Number(Boolean(pantry?.meals_tmrw?.some(meal => meal.meal === 'Breakfast')));
+  const schedule = count(v.sched);
+  const score = node => {
+    if (typeof node === 'string') node = { block: node };
+    if (!node.block) return node.items.reduce((sum, item) => sum + score(item), 0);
+    switch (node.block) {
+      case 'tasks':
+      case 'column': return count(v[node.items]);
+      case 'weather': return v.weatherCards?.[node.day ?? 0] ? 3 : 0;
+      case 'nextMeal': return (node.day === 1 ? breakfast : pantry?.meals_today?.some(meal => !meal.reported)) ? 3 : 0;
+      case 'bodyCard': return healthCardContent(v.notices?.body) ? 3 : 0;
+      case 'needsYou': { // 0340 on top of 0337: the Needs you card replaces bodyCard in the layouts.
+        const ny = v.notices?.needs_you;
+        if (!ny) return healthCardContent(v.notices?.body) ? 3 : 0;
+        const rows = count(ny.body?.routines) + Math.min(5, count(ny.finance?.pending));
+        return rows ? rows + Number(Boolean(ny.body)) + Number(Boolean(ny.finance)) : 0;
+      }
+      case 'timeline':
+      case 'colSched': return schedule + moves + Number(Boolean(v.tmrSched?.length)) + breakfast;
+      case 'countdowns': return Math.min(3, count(v.notices?.countdowns));
+      case 'caseGlance': return count(v.case_summary);
+      case 'fyi': return 1.4 * Math.min(node.max ?? 99, count(v.fyi));
+      case 'headsUp': return 1.4 * Math.min(5, count(v.fyiTmr) + count(v.fyiLater));
+      case 'groups': return 1.2 * Math.min(GROUPS_STYLE[mode] === 'b' ? 4 : 5, count(v.group_digest?.groups));
+      case 'tmrPlan': return count(v.tmrSched) + count(v.tmrTasks) + 1.4 * count(v.fyiTmr) + moves;
+      case 'coming': return count(v.upcoming) + count(v.later);
+      default: return 0;
+    }
+  };
+  const columns = (keptColumns ?? layout.items).map(column => ({
+    load: score(column),
+    min: mode === 'morning' && column === layout.items[0] && schedule > 3 ? 1.1 : 0.8,
+  })).filter(({ load }) => keptColumns || load > 0);
+  const n = columns.length;
+  if (n < 2) return n ? [1] : []; // 唯一保留的欄佔滿整列。
+
+  const total = columns.reduce((sum, { load }) => sum + load, 0);
+  const clamp = (value, min) => Math.min(1.6, Math.max(min, value));
+  const clamped = columns.map(({ load, min }) => clamp(total ? load / total * n : 1, min));
+  const scaled = factor => clamped.map((weight, i) => clamp(weight * factor, columns[i].min));
+  // 找共同倍率並保留上下限。直接等比例縮放會把已到下限的欄縮得過窄。
+  let low = 0, high = 2;
+  for (let i = 0; i < 40; i++) {
+    const middle = (low + high) / 2;
+    if (scaled(middle).reduce((sum, weight) => sum + weight, 0) < n) low = middle;
+    else high = middle;
+  }
+  return scaled((low + high) / 2);
+}
+
 // Same columns across landscape screens. Track widths and the available list height
 // grow with the viewport, while the S2 type and target sizes stay fixed.
 Object.assign(LAYOUTS, { compact: horizontalLayouts, desk: horizontalLayouts, tv: horizontalLayouts, tall: LAYOUTS.narrow });
@@ -1632,19 +1730,22 @@ function moveLine(p) {
 function build(node, v) {
   if (typeof node === 'string') return BLOCKS[node](v, {});
   if (node.block) return BLOCKS[node.block](v, node);
-  let st = typeof node.style === 'function' ? node.style(v) : node.style;
   const cls = node.cls || '';
   const parts = node.items.map((n) => build(n, v));
   if (/\bstack\b/.test(cls) && parts.every((p) => !p)) return '';
+  const style = (columns) => typeof node.style === 'function' ? node.style(v, columns) : node.style;
   if (/\bgrid/.test(cls)) {
     const kept = parts.filter(Boolean);
     if (!kept.length) return '';
-    if (kept.length < parts.length) {
+    const columns = node.balanceColumns ? node.items.filter((_, i) => parts[i]) : undefined;
+    let st = style(columns);
+    if (!node.balanceColumns && kept.length < parts.length) {
       const rest = (st || '').replace(/grid-template-columns:[^;]*;?/, '').replace(/^;+|;+$/g, '');
       st = `${rest ? rest + ';' : ''}grid-template-columns:repeat(${kept.length},minmax(0,1fr))`;
     }
     return `<div class="${cls}"${st ? ` style="${st}"` : ''}>${kept.join('')}</div>`;
   }
+  const st = style();
   return `<div${cls ? ` class="${cls}"` : ''}${st ? ` style="${st}"` : ''}>${parts.join('')}</div>`;
 }
 
@@ -2002,6 +2103,7 @@ function resetPageIdle() {
 function setPage(next) {
   if (page === next) return;
   closeFyiDetail(false);
+  if (panelKind === 'needsYou') closeHealth();
   if (page === 'codex') {
     clearInterval(codexTimer);
     codexTimer = null;
@@ -2046,7 +2148,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.repeat) return;
   // Board V4 12/1 merge (0167 + 0180): Groups panel first, then the drawer, then back to the board.
   if (fyiDetailState) closeFyiDetail();
-  else if ((panelKind === 'groups' || panelKind === 'detail') && $('healthPanel').style.display === 'flex') closeHealth();
+  else if (['groups', 'detail', 'needsYou'].includes(panelKind) && $('healthPanel').style.display === 'flex') closeHealth();
   else if (drawerOpen) closeDrawer();
   else if (page !== 'board') setPage('board');
 });
@@ -2085,6 +2187,7 @@ function render() {
     return;
   }
   if (panelKind === 'groups' && (m === 'work' || !data.group_digest?.groups?.length) && $('healthPanel').style.display === 'flex') closeHealth();
+  if (panelKind === 'needsYou' && m === 'work' && $('healthPanel').style.display === 'flex') closeHealth();
   const v = derive(data);
   renderNav(v);
   renderHeaderSummaries(v);
@@ -2368,6 +2471,45 @@ function loadQR() {
   if (qrLib) return qrLib;
   qrLib = new Promise((res, rej) => { const el = document.createElement('script'); el.src = 'qrcode.min.js'; el.onload = () => res(window.qrcode); el.onerror = () => { qrLib = null; rej(new Error('qr')); }; document.head.appendChild(el); });
   return qrLib;
+}
+function needsYouRoutine(r, day, detail) {
+  const period = r.period === 'week' ? 'this week' : r.period === '30d' ? 'this period' : 'today';
+  const counts = [r.streak > 0 && `${r.streak} in a row`, r.missed > 0 && `${r.missed} missed`].filter(Boolean);
+  const status = r.done ? '<span class="needs-status done" aria-label="Done">✓</span>'
+    : '<span class="needs-status due" aria-label="Due">○</span>';
+  const next = r.next_due === day ? 'today' : r.period === 'day' ? 'tomorrow'
+    : r.next_due === 'this week' || r.next_due === 'this period' ? r.next_due : shortDay(r.next_due);
+  if (detail) {
+    counts.unshift(`Last: ${r.last_day ? esc(r.last_day) : '—'}`, `Next: ${next}`);
+  } else if (next !== period) counts.unshift(`Next: ${next}`);
+  return `<span class="needs-row"><span class="needs-name">${esc(r.label)} ${status} <span class="needs-meta">${period}</span></span>${counts.length ? `<span class="needs-meta">${counts.join(' · ')}</span>` : ''}</span>`;
+}
+function needsYouContent(v, detail) {
+  const { body, finance } = v.notices?.needs_you ?? {};
+  const legacy = v.notices?.body;
+  const safe = text => typeof text === 'string' && text.trim() && !/[@\p{N}]/u.test(text);
+  const routines = (body?.routines || []).filter(r => safe(r.label));
+  const reminders = (legacy?.lines || []).filter(l => safe(l.text) && ['act', 'watch', 'info'].includes(l.severity)).slice(0, 2);
+  const weekly = legacy?.weekly_ready && safe(legacy.weekly_text)
+    ? `<span class="body-line weekly"><span class="body-line-text">${esc(legacy.weekly_text)}</span></span>` : '';
+  const hasHealth = reminders.length || weekly || (detail ? routines.length : body?.overdue_count || routines.some(r => r.due));
+  const section = (label, rows, id) => detail
+    ? `<section class="needs-section needs-detail"><h3 class="needs-label">${label}</h3>${rows}<button class="btn" id="${id}" type="button">Open ${label === 'Health' ? 'Body' : label} page</button></section>`
+    : `<span class="needs-section"><span class="needs-label">${label}</span>${rows}</span>`;
+  const health = hasHealth ? section('Health', routines.map(r => needsYouRoutine(r, body.day, detail)).join('')
+    + reminders.map(l => `<span class="body-line ${l.severity}"><span class="body-line-dot" aria-hidden="true"></span><span class="body-line-text">${esc(l.text)}</span></span>`).join('') + weekly, 'needsBodyPage') : '';
+  if (!finance || !(finance.pending_count || finance.questions_count)) return health;
+
+  const docs = finance.pending.map(doc => {
+    const days = doc.due_date ? (Date.parse(doc.due_date) - Date.parse(v.today)) / 864e5 : Infinity;
+    const due = doc.due_date
+      ? `<span class="needs-meta needs-date${days < 0 ? ' late' : days <= 3 ? ' soon' : ''}">${shortDay(doc.due_date)}</span>` : '';
+    return `<span class="needs-row"><span class="needs-name">${esc(doc.institution)} · ${esc(doc.kind)}</span>${due}</span>`;
+  }).join('');
+  const more = finance.pending_count - finance.pending.length;
+  const extra = more > 0 ? `<span class="needs-meta">+${more} more${detail ? ' · open Finance page' : ''}</span>` : '';
+  const questions = finance.questions_count > 0 ? `<span class="needs-meta">${finance.questions_count} questions for you</span>` : '';
+  return health + section('Finance', docs + extra + questions, 'needsFinancePage');
 }
 function openDetail(id) {
   const t = findTask(id); if (!t) return;
@@ -2838,11 +2980,31 @@ async function refreshChecks() {
 }
 function closeHealth() {
   const restoreGroupsFocus = panelKind === 'groups' && $('healthPanel').style.display === 'flex';
+  const restoreNeedsFocus = panelKind === 'needsYou' && $('healthPanel').style.display === 'flex';
   $('healthPanel').style.display = 'none';
   if (restoreGroupsFocus) $('main').querySelector('.groups-card')?.focus();
+  if (restoreNeedsFocus) $('needsYouDetails')?.focus();
 }
 function openHealth(kind = panelKind) {
   if (!data) return;
+  if (kind === 'needsYou') {
+    const markup = needsYouContent(data, true);
+    if (!markup) { closeHealth(); return; }
+    const opening = panelKind !== kind || $('healthPanel').style.display !== 'flex';
+    panelKind = kind;
+    $('panelTitle').textContent = 'Needs you';
+    const body = $('healthBody');
+    if (opening || body.dataset.needsMarkup !== markup) {
+      body.innerHTML = markup;
+      body.dataset.needsMarkup = markup;
+    }
+    showBoardOverlay('healthPanel');
+    if (opening) {
+      body.scrollTop = 0;
+      $('healthClose').focus();
+    }
+    return;
+  }
   if (kind === 'groups') {
     if (!data.group_digest?.groups?.length || curMode() === 'work') return;
     panelKind = kind;
@@ -3132,7 +3294,15 @@ document.addEventListener('click', (e) => {
   if (b.id === 'odbtn') { openHealth('overdue'); return; }
   // dash-d7: the health detail page opens inside the same iframe (the shell keeps full screen); ?view= etc. carry over.
   if (b.id === 'healthDetails') { const q = new URLSearchParams(location.search); q.delete('v'); location.href = 'health.html' + (q.toString() ? '?' + q : ''); return; }
-  if (b.id === 'bodyDetails') {
+  if (b.id === 'needsYouDetails') { openHealth('needsYou'); return; }
+  if (b.id === 'needsFinancePage') {
+    const q = new URLSearchParams(location.search);
+    q.delete('v');
+    q.set('return', 'board');
+    location.href = 'finance.html?' + q;
+    return;
+  }
+  if (b.id === 'bodyDetails' || b.id === 'needsBodyPage') {
     const q = new URLSearchParams(location.search);
     q.delete('v');
     q.set('from', 'board');

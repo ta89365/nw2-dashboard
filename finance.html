@@ -738,6 +738,24 @@
     const key = sessionKey || getKey();
     if (key) load(key);
   });
+  // Board navigation stays in the same iframe. Standalone Finance keeps its normal session.
+  if (new URLSearchParams(location.search).get('return') === 'board') {
+    const backToBoard = () => {
+      const query = new URLSearchParams(location.search);
+      for (const name of ['v', 'return', 'preset', 'from', 'to']) query.delete(name);
+      const search = query.toString();
+      location.href = 'board.html' + (search ? '?' + search : '');
+    };
+    let idle;
+    const resetIdle = () => {
+      clearTimeout(idle);
+      idle = setTimeout(backToBoard, 180_000);
+    };
+    for (const event of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll']) {
+      window.addEventListener(event, resetIdle, { passive: true, capture: true });
+    }
+    resetIdle();
+  }
   $('login').onsubmit = (event) => {
     event.preventDefault();
     const input = $('dashboard-key');
