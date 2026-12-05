@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>報告 | NW2</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f1f5f3; --surface: #fff; --ink: #152c26; --muted: #4d625a; --line: #d9e4df;
+    --accent: #117159; --good: #176c43; --watch: #8a530c; --act: #a33232; --blue: #345db2; --violet: #72539b;
+    --on-accent: #fff; --field-line: #687f75; --good-bg: #eaf5ee; --watch-bg: #fff4df;
+    font: 100%/1.55 system-ui, "Microsoft JhengHei", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --paper: #0f1318; --surface: #1a2028; --ink: #e8ecf1; --muted: #9aa5b3; --line: #2a323d;
+      --accent: #5fc9a8; --good: #5bc98a; --watch: #f0b35e; --act: #ff7a7a; --blue: #8fb0ff; --violet: #b79be0;
+      --on-accent: #0f1318; --field-line: #778699; --good-bg: #173226; --watch-bg: #3a2c14;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); overflow-wrap: anywhere; }
+  h1, h2, p, ul, dl, dd { margin: 0; }
+  h1 { font-size: clamp(1.85rem, 4vw, 2.7rem); line-height: 1.2; }
+  h2 { font-size: 1.18rem; line-height: 1.4; }
+  a { color: var(--accent); text-underline-offset: .18em; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .shell { max-width: 72rem; margin-inline: auto; padding-inline: clamp(14px, 4vw, 36px); }
+  .top { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .top .shell { display: flex; align-items: center; gap: 1em; min-height: 56px; }
+  .top strong { border-inline-start: 1px solid var(--field-line); padding-inline-start: 1em; }
+  main { padding-block: clamp(16px, 3.5vw, 32px) 40px; }
+  .panel { min-width: 0; padding: clamp(14px, 2.4vw, 24px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  #gate { max-width: 36rem; }
+  #gate form { display: grid; gap: 8px; margin-top: 14px; }
+  input, button { font: inherit; min-height: 44px; border: 1px solid var(--field-line); border-radius: 7px; padding: .45rem .8rem; }
+  input { min-width: 0; color: var(--ink); background: var(--surface); }
+  button { cursor: pointer; justify-self: start; color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+  button:disabled { cursor: wait; opacity: .65; }
+  #retry { margin-top: 10px; }
+  .report-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .report-nav a { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 44px; max-width: 100%; padding: .35rem .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 7px; }
+  .report-nav [aria-current] { border-color: var(--accent); font-weight: 700; }
+  .private { display: inline-block; padding: 0 .45em; color: var(--watch); background: var(--watch-bg); border-radius: 4px; font-size: .8rem; vertical-align: middle; white-space: nowrap; }
+  .report-cards { margin-top: 14px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .report-card { display: block; color: var(--ink); text-decoration: none; }
+  .report-card h2 { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+  .report-card p, .section-note { color: var(--muted); margin-top: 4px; }
+  .report-header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .report-header .private { margin-inline-start: .6em; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); margin-top: 6px; }
+  .period { color: var(--ink); font-weight: 650; font-size: 1.05rem; }
+  .version-warning { color: var(--watch); margin-top: 6px; }
+  .headline { display: grid; gap: 4px; background: var(--good-bg); border-inline-start: 4px solid var(--accent); border-radius: 7px; padding: 12px 16px; color: var(--ink); font-size: 1.12rem; font-weight: 700; }
+  .quality { color: var(--muted); font-size: .875rem; padding: 12px 2px 0; }
+  .quality h2 { font-size: .95rem; }
+  .quality ul { padding-inline-start: 1.2em; }
+  .quality strong { color: var(--watch); }
+  .sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+  .section-body { margin-top: 10px; min-width: 0; }
+  .empty, .delta { color: var(--muted); }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 680px) { .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1060px) { .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .stat { padding: 9px 10px; background: var(--paper); border-radius: 7px; min-width: 0; border-inline-start: 3px solid transparent; }
+  .stat dt, .delta { font-size: .875rem; }
+  .stat dd strong { font-size: clamp(1rem, 4.8vw, 1.75rem); }
+  .num { white-space: nowrap; }
+  .stat dd { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .35em; }
+  .stat dd strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .stat.good { border-color: var(--good); }
+  .stat.warn { border-color: var(--watch); }
+  .stat.bad { border-color: var(--act); }
+  .table-wrap { position: relative; overflow-x: auto; max-width: 100%; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: .94rem; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); min-width: 7rem; max-width: 18rem; }
+  thead th { background: var(--paper); }
+  th:first-child, td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 2px 0 0 var(--line); }
+  thead th:first-child { background: var(--paper); }
+  .right { text-align: right; }
+  .bars { list-style: none; padding: 0; display: grid; gap: 7px 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr) auto; }
+  .bars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+  .bar-track { height: .78rem; background: var(--paper); border-radius: 3px; overflow: hidden; }
+  .bar-fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .bar-fill.positive { min-width: 3px; }
+  .plot { display: block; width: 100%; max-width: 46rem; height: auto; }
+  .plot text { fill: var(--muted); font-size: 13px; }
+  @media (max-width: 510px) {
+    .plot text { font-size: 16px; }
+    .plot .extra-tick { display: none; }
+  }
+  .gridline { stroke: var(--field-line); }
+  .trace { fill: none; stroke-width: 2.5; }
+  .series-0 { --series-color: var(--accent); }
+  .series-1 { --series-color: var(--blue); stroke-dasharray: 7 4; }
+  .series-2 { --series-color: var(--violet); stroke-dasharray: 1 4; stroke-linecap: round; }
+  .series-3 { --series-color: var(--watch); stroke-dasharray: 8 4 1 4; stroke-linecap: round; }
+  .trace, .legend line { stroke: var(--series-color); }
+  .point { fill: var(--series-color); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; list-style: none; }
+  .legend li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .legend svg { width: 34px; height: 12px; flex: none; }
+  .legend line { stroke-width: 3; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--accent); min-height: 44px; padding: 10px 0; }
+  .entries { padding-inline-start: 1.3em; }
+  .entries li + li { margin-top: 6px; }
+  .entries small { display: block; color: var(--muted); }
+  .plain-text { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header class="top"><div class="shell"><a href="hq.html">← Launchpad</a><strong>報告</strong></div></header>
+<main class="shell">
+  <div id="gate" class="panel">
+    <p id="message" role="status"></p>
+    <form id="login" hidden>
+      <label for="dashboard-key">看板密鑰</label>
+      <input id="dashboard-key" type="password" autocomplete="off" required>
+      <button type="submit">進入</button>
+    </form>
+    <button id="retry" type="button" hidden>重試</button>
+  </div>
+  <div id="view" hidden></div>
+</main>
+<script>
+'use strict';
+const STORAGE = 'nw2.key';
+const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-report-view';
+const EMPTY = '這段期間沒有資料';
+const UPDATE = '這個區塊需要更新頁面';
+const UNAVAILABLE = '這份報告暫時產生不出來';
+const REPORT_NAME = /^[a-z][a-z0-9_]{1,39}$/;
+const SECTION_ID = /^[a-z][a-z0-9_]{0,39}$/;
+const params = new URLSearchParams(location.search);
+const current = params.get('report');
+const endpoint = new URL(API);
+for (const value of params.getAll('report')) endpoint.searchParams.append('report', value);
+for (const name of ['weeks', 'days', 'year']) {
+  for (const value of params.getAll(name)) {
+    if (/^[+-]?\d+$/.test(value)) endpoint.searchParams.append(name, value);
+  }
+}
+
+const $ = id => document.getElementById(id);
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isText = value => typeof value === 'string';
+const isNumber = Number.isFinite;
+const isValue = value => isText(value) || isNumber(value);
+const optional = (value, test) => value === undefined || test(value);
+const isArray = (value, test, max) => Array.isArray(value) && value.length <= max && value.every(test);
+const isTone = value => ['neutral', 'good', 'warn', 'bad'].includes(value);
+const timeFormat = new Intl.DateTimeFormat('zh-TW', {
+  timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+const axisFormat = new Intl.NumberFormat('zh-TW', { notation: 'compact', maximumSignificantDigits: 3 });
+
+function element(tag, className = '', text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function svgElement(tag, attrs, text) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function badge(parent, access) {
+  if (access === 'private') parent.append(element('span', 'private', '私人'));
+}
+
+function listEntries(reports) {
+  return Array.isArray(reports) ? reports.filter(report => isObject(report) &&
+    isText(report.name) && REPORT_NAME.test(report.name) && isText(report.title)) : [];
+}
+
+function reportHref(name) {
+  return 'report.html?' + new URLSearchParams({ report: name });
+}
+
+function navigation(reports) {
+  const nav = element('nav', 'report-nav');
+  nav.setAttribute('aria-label', '報告導覽');
+  const all = element('a', '', '所有報告');
+  all.href = 'report.html';
+  nav.append(all);
+  for (const report of reports) {
+    const link = element('a', '', report.title);
+    link.href = reportHref(report.name);
+    badge(link, report.access);
+    if (report.name === current) link.setAttribute('aria-current', 'page');
+    nav.append(link);
+  }
+  return nav;
+}
+
+function renderList(title, reports) {
+  const view = $('view');
+  view.replaceChildren(element('h1', '', title));
+  if (current !== null) view.prepend(navigation([]));
+  if (!reports.length) {
+    view.append(element('p', 'section-note', '目前沒有可看的報告'));
+    return;
+  }
+  const cards = element('div', 'report-cards');
+  for (const report of reports) {
+    const link = element('a', 'report-card panel');
+    link.href = reportHref(report.name);
+    const heading = element('h2', '', report.title);
+    link.append(heading);
+    if (report.access === 'private') {
+      heading.append(document.createTextNode(' '));
+      badge(heading, report.access);
+    }
+    if (isText(report.description) && report.description) link.append(element('p', '', report.description));
+    cards.append(link);
+  }
+  view.append(cards);
+}
+
+function renderStats({ items }) {
+  if (!items.length) return element('p', 'empty', EMPTY);
+  const grid = element('dl', 'stat-grid');
+  for (const item of items) {
+    const card = element('div', 'stat');
+    if (item.tone) card.classList.add(item.tone);
+    const details = element('dd');
+    const amount = element('strong', 'num', item.value);
+    amount.title = String(item.value);
+    details.append(amount);
+    if (item.unit) details.append(element('span', 'num', item.unit));
+    card.append(element('dt', '', item.label), details);
+    if (item.delta !== undefined) {
+      const delta = element('dd', 'delta');
+      const signed = item.delta === 0 ? '±0' : (item.delta > 0 ? '+' : '') + item.delta;
+      delta.append(element('span', 'num', signed));
+      if (item.delta_label) delta.append(element('span', '', item.delta_label));
+      card.append(delta);
+    }
+    grid.append(card);
+  }
+  return grid;
+}
+
+function renderTable({ title, columns, rows }) {
+  if (!rows.length) return element('p', 'empty', EMPTY);
+  const wrap = element('div', 'table-wrap');
+  wrap.tabIndex = 0;
+  wrap.setAttribute('role', 'region');
+  wrap.setAttribute('aria-label', title);
+  const table = element('table');
+  const header = table.createTHead().insertRow();
+  for (const column of columns) {
+    const th = element('th', column.align === 'right' ? 'right' : '', column.label);
+    th.scope = 'col';
+    header.append(th);
+  }
+  const body = table.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    for (const [index, column] of columns.entries()) {
+      const value = row[column.key];
+      const cell = element(index ? 'td' : 'th', column.align === 'right' ? 'right' : '');
+      if (!index) cell.scope = 'row';
+      if (isNumber(value) || (isText(value) && /^[+±-]?\d+(?:\.\d+)?$/.test(value))) {
+        cell.append(element('span', 'num', value));
+      } else {
+        cell.textContent = value ?? '—';
+      }
+      tr.append(cell);
+    }
+  }
+  wrap.append(table);
+  return wrap;
+}
+
+function renderBars({ items }) {
+  if (!items.length) return element('p', 'empty', EMPTY);
+  const list = element('ul', 'bars');
+  const max = Math.max(0, ...items.map(item => item.value));
+  for (const item of items) {
+    const row = element('li');
+    const track = element('span', 'bar-track');
+    const fill = element('span', item.value > 0 ? 'bar-fill positive' : 'bar-fill');
+    fill.style.width = (max ? 100 * (item.value / max) : 0) + '%';
+    track.setAttribute('aria-hidden', 'true');
+    track.append(fill);
+    row.append(element('span', '', item.label), track,
+      element('span', 'num', item.value + (item.unit ? ' ' + item.unit : '')));
+    list.append(row);
+  }
+  return list;
+}
+
+function renderLine({ title, x, series }) {
+  const values = series.flatMap(item => item.values.filter(isNumber));
+  if (!values.length) return element('p', 'empty', EMPTY);
+  const block = element('div');
+  const colorClass = index => 'series-' + index;
+  const displayLabel = item => item.label + (item.unit ? '（' + item.unit + '）' : '');
+  const svg = svgElement('svg', { viewBox: '0 0 480 176', class: 'plot', role: 'img', 'aria-label': title });
+  const left = 61, right = 448, top = 16, bottom = 139;
+  const scale = Math.max(...values.map(Math.abs)) || 1;
+  let low = Math.min(...values.map(value => value / scale));
+  let high = Math.max(...values.map(value => value / scale));
+  if (low === high) { low = Math.min(low, 0); high = Math.max(high, low === 0 ? 1 : 0); }
+  const xAt = i => x.length === 1 ? (left + right) / 2 : left + i * (right - left) / (x.length - 1);
+  const yAt = value => bottom - (value - low) * (bottom - top) / (high - low);
+
+  for (const tick of [low, (low + high) / 2, high]) {
+    const y = yAt(tick);
+    svg.append(svgElement('line', { x1: left, x2: right, y1: y, y2: y, class: 'gridline' }));
+    svg.append(svgElement('text', { x: left - 7, y: y + 4, 'text-anchor': 'end', class: 'y-tick' },
+      axisFormat.format(tick * scale)));
+  }
+  const labelCount = Math.min(x.length, 8);
+  const mobileTicks = new Set(Array.from({ length: 5 }, (_, j) => Math.round(j * (labelCount - 1) / 4)));
+  for (let j = 0; j < labelCount; j++) {
+    const i = labelCount === 1 ? 0 : Math.round(j * (x.length - 1) / (labelCount - 1));
+    const chars = Array.from(x[i]);
+    const label = svgElement('text', { x: xAt(i), y: bottom + 22, 'text-anchor': 'middle',
+      class: mobileTicks.has(j) ? 'x-tick' : 'x-tick extra-tick' },
+      chars.length > 7 ? chars.slice(0, 6).join('') + '…' : x[i]);
+    label.append(svgElement('title', {}, x[i]));
+    svg.append(label);
+  }
+
+  const legend = element('ul', 'legend');
+  series.forEach((item, index) => {
+    let path = '';
+    let startsSegment = true;
+    item.values.forEach((value, i) => {
+      if (value === null) {
+        startsSegment = true;
+        return;
+      }
+      path += (startsSegment ? 'M' : 'L') + xAt(i) + ' ' + yAt(value / scale) + ' ';
+      if (startsSegment && !isNumber(item.values[i + 1])) {
+        svg.append(svgElement('circle', { cx: xAt(i), cy: yAt(value / scale), r: 3,
+          class: 'point ' + colorClass(index) }));
+      }
+      startsSegment = false;
+    });
+    if (path) svg.append(svgElement('path', { d: path.trim(), class: 'trace ' + colorClass(index) }));
+    const entry = element('li');
+    const swatch = svgElement('svg', { viewBox: '0 0 34 12', 'aria-hidden': 'true' });
+    swatch.append(svgElement('line', { x1: 1, y1: 6, x2: 33, y2: 6, class: colorClass(index) }));
+    entry.append(swatch, element('span', '', displayLabel(item)));
+    legend.append(entry);
+  });
+
+  const details = element('details');
+  const columns = [{ key: 'x', label: '期間' }].concat(series.map((item, i) => ({
+    key: 's' + i, label: displayLabel(item), align: 'right',
+  })));
+  const rows = x.map((label, index) => {
+    const row = { x: label };
+    series.forEach((item, i) => { row['s' + i] = item.values[index]; });
+    return row;
+  });
+  details.append(element('summary', '', '看數字'), renderTable({ title: title + '數字', columns, rows }));
+  block.append(svg, legend, details);
+  return block;
+}
+
+function renderEntries({ items }) {
+  if (!items.length) return element('p', 'empty', EMPTY);
+  const list = element('ul', 'entries');
+  for (const item of items) {
+    const row = element('li');
+    row.append(element('span', '', item.text));
+    if (item.sub) row.append(element('small', '', item.sub));
+    list.append(row);
+  }
+  return list;
+}
+
+const labeledValue = item => isObject(item) && isText(item.label) && optional(item.unit, isText);
+const isColumn = column => isObject(column) && isText(column.key) && isText(column.label) &&
+  optional(column.align, align => ['left', 'right'].includes(align));
+const validRows = (rows, columns) => isArray(rows, row => isObject(row) && columns.every(
+  ({ key }) => Object.hasOwn(row, key) && (row[key] === null || isValue(row[key]))), 50);
+
+function sectionContent(section) {
+  switch (section.kind) {
+    case 'stats':
+      if (isArray(section.items, item => labeledValue(item) && isValue(item.value) &&
+        optional(item.delta, isNumber) && optional(item.delta_label, isText) && optional(item.tone, isTone), 12)) {
+        return renderStats(section);
+      }
+      break;
+    case 'table':
+      if (isArray(section.columns, isColumn, 8) && section.columns.length && validRows(section.rows, section.columns)) {
+        return renderTable(section);
+      }
+      break;
+    case 'bars':
+      if (isArray(section.items, item => labeledValue(item) && isNumber(item.value) && item.value >= 0 &&
+        optional(item.tone, isTone), 20)) return renderBars(section);
+      break;
+    case 'line':
+      if (isArray(section.x, isText, 400) && isArray(section.series, item => labeledValue(item) &&
+        isArray(item.values, value => value === null || isNumber(value), section.x.length) &&
+        item.values.length === section.x.length, 4) && section.series.length) return renderLine(section);
+      break;
+    case 'list':
+      if (isArray(section.items, item => isObject(item) && isText(item.text) &&
+        optional(item.sub, isText), 30)) return renderEntries(section);
+      break;
+    case 'text':
+      if (isText(section.body) && section.body.length <= 600) {
+        return element('p', section.body ? 'plain-text' : 'empty', section.body || EMPTY);
+      }
+      break;
+  }
+  return element('p', 'empty', UPDATE);
+}
+
+function renderReport(payload, key) {
+  const report = payload.report;
+  const view = $('view');
+  const title = isText(report.title) ? report.title : (isText(payload.title) ? payload.title : '報告');
+  const header = element('header', 'report-header');
+  const intro = element('div');
+  const heading = element('h1', '', title);
+  if (payload.access === 'private') {
+    heading.append(document.createTextNode(' '));
+    badge(heading, payload.access);
+  }
+  intro.append(heading);
+  if (report.version !== 'report-1') {
+    intro.append(element('p', 'version-warning', '這份報告的格式比頁面新，請更新頁面'));
+  }
+  const meta = element('p', 'meta');
+  if (isText(report.period?.label)) meta.append(element('span', 'period', report.period.label));
+  const generated = isText(report.generated_at) ? Date.parse(report.generated_at) : NaN;
+  if (Number.isFinite(generated)) {
+    const time = element('time', '', '產生於 ' + timeFormat.format(generated) + '（休士頓）');
+    time.dateTime = new Date(generated).toISOString();
+    meta.append(time);
+  }
+  const refresh = element('button', '', '重新整理');
+  refresh.type = 'button';
+  refresh.onclick = () => load(key, refresh);
+  intro.append(meta);
+  header.append(intro, refresh);
+  view.replaceChildren(navigation(listEntries(payload.reports)), header);
+
+  if (Array.isArray(report.headline)) {
+    const lines = report.headline.filter(isText).slice(0, 3);
+    if (lines.length) {
+      const headline = element('div', 'headline');
+      headline.append(...lines.map(line => element('p', '', line)));
+      view.append(headline);
+    }
+  }
+  if (Array.isArray(report.data_quality)) {
+    const list = element('ul');
+    for (const entry of report.data_quality) {
+      if (!isObject(entry) || !isText(entry.text)) continue;
+      const item = element('li');
+      if (entry.level === 'warn') item.append(element('strong', '', '注意 '));
+      item.append(element('span', '', entry.text));
+      list.append(item);
+    }
+    if (list.childElementCount) {
+      const quality = element('aside', 'quality');
+      quality.append(element('h2', '', '資料說明'), list);
+      view.append(quality);
+    }
+  }
+  const sections = element('div', 'sections');
+  if (!Array.isArray(report.sections) || !report.sections.length) sections.append(element('p', 'empty', EMPTY));
+  for (const section of (Array.isArray(report.sections) ? report.sections : [])) {
+    const wrapper = element('section', 'panel');
+    const titled = isObject(section) && isText(section.title) && section.title.length > 0;
+    const valid = titled && isText(section.id) && SECTION_ID.test(section.id) && optional(section.note, isText);
+    const body = element('div', 'section-body');
+    if (titled) wrapper.append(element('h2', '', section.title));
+    if (valid && section.note) wrapper.append(element('p', 'section-note', section.note));
+    body.append(valid ? sectionContent(section) : element('p', 'empty', UPDATE));
+    wrapper.append(body);
+    sections.append(wrapper);
+  }
+  view.append(sections);
+  return refresh;
+}
+
+function getKey() {
+  try { return localStorage.getItem(STORAGE) || ''; } catch { return ''; }
+}
+
+function saveKey(key) {
+  try {
+    if (key) localStorage.setItem(STORAGE, key);
+    else localStorage.removeItem(STORAGE);
+  } catch {}
+}
+
+function gate(message, retryKey = '', login = false) {
+  $('view').hidden = true;
+  $('view').replaceChildren();
+  $('gate').hidden = false;
+  $('message').textContent = message;
+  $('login').hidden = !login;
+  $('retry').hidden = !retryKey;
+  $('retry').onclick = retryKey ? () => load(retryKey) : null;
+  if (login) $('dashboard-key').focus();
+}
+
+let loading = false;
+async function load(key, refresh) {
+  if (loading) return;
+  loading = true;
+  const restoreFocus = refresh && document.activeElement === refresh;
+  if (refresh) {
+    refresh.disabled = true;
+    $('view').setAttribute('aria-busy', 'true');
+  } else {
+    gate('正在讀取報告…');
+  }
+  try {
+    const response = await fetch(endpoint, {
+      headers: { 'x-nw2-dash': key }, cache: 'no-store', credentials: 'omit',
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (response.status === 401) {
+      if (getKey() === key) saveKey('');
+      gate('密鑰未通過驗證，請重新輸入。', '', true);
+      return;
+    }
+    if (!response.ok && response.status !== 404) {
+      gate(response.status === 400 ? '報告網址的參數格式不正確。' : UNAVAILABLE, key);
+      if (restoreFocus) $('retry').focus();
+      return;
+    }
+    const payload = await response.json();
+    if (!isObject(payload)) throw new Error('invalid response');
+    if (response.status === 404 && payload.error === 'unknown_report') {
+      renderList('找不到這份報告', listEntries(payload.reports));
+    } else if (response.ok && payload.ok === true && current === null && Array.isArray(payload.reports)) {
+      renderList('所有報告', listEntries(payload.reports));
+    } else if (response.ok && payload.ok === true && current !== null && isObject(payload.report)) {
+      refresh = renderReport(payload, key);
+    } else {
+      throw new Error('invalid response');
+    }
+    saveKey(key);
+    $('gate').hidden = true;
+    $('view').hidden = false;
+    if (restoreFocus && refresh?.isConnected) refresh.focus();
+  } catch {
+    gate(UNAVAILABLE, key);
+    if (restoreFocus) $('retry').focus();
+  } finally {
+    loading = false;
+    $('view').removeAttribute('aria-busy');
+    if (refresh) refresh.disabled = false;
+  }
+}
+
+$('login').onsubmit = event => {
+  event.preventDefault();
+  const input = $('dashboard-key');
+  const key = input.value.trim();
+  input.value = '';
+  if (key) load(key);
+};
+const savedKey = getKey();
+if (savedKey) load(savedKey);
+else gate('請輸入看板密鑰以查看報告。', '', true);
+</script>
+</body>
+</html>
