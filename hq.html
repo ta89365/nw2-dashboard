@@ -124,11 +124,11 @@ const GROUPS = [
   { label: "Body",       cls: "body",   test: (r) => r.role.startsWith("Body-") },
   { label: "其他",       cls: "hq",     test: () => true },
 ];
-const ORDER = ["HQ","NW2-Build","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Lab","NW2-Board","Pantry-Ask","Pantry-Inbox","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Audit-Build","Body-Build","Body-Coach"];
+const ORDER = ["HQ","NW2-Build","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Finance","NW2-Board","Pantry-Ask","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Audit-Build","Body-Build","Body-Coach"];
 const DESC = {
   "HQ": "跨專案總控、進度與換代", "NW2-Build": "維護、部署、待辦", "NW2-Ask": "每天 12:10／20:30 問你", "NW2-Inbox": "直接輸入：要做的事、提醒、記事",
-  "NW2-Lookup": "查證：訊息、會議、錄音", "NW2-Lab": "研發、原型、交接單", "NW2-Board": "Surface 看板",
-  "Pantry-Ask": "每天 20:20 確認今天、備明天", "Pantry-Inbox": "吃了什麼、庫存變動", "Pantry-Kitchen": "怎麼煮、怎麼加熱、果昔", "Pantry-Shop": "週六採買", "Pantry-Build": "Pantry 系統",
+  "NW2-Lookup": "查證：訊息、會議、錄音", "NW2-Finance": "財務資料上傳與整理", "NW2-Board": "Surface 看板",
+  "Pantry-Ask": "每天 20:20 確認今天、備明天；吃了什麼在這裡講", "Pantry-Kitchen": "怎麼煮、怎麼加熱、果昔", "Pantry-Shop": "採買：幫你操作瀏覽器放購物車", "Pantry-Build": "Pantry 系統（併入 NW2-Build 中）",
   "Audit-Build": "審計系統：案件×階段、AuditReview", "Body-Build": "體態數據系統", "Body-Coach": "體態管理：分析與策略（claude.ai 聊天）",
 };
 // v3（11/10，Ben 選「清單上鎖、跳轉不鎖」）：清單要帶看板密碼。和看板同網域，直接用看板存的 localStorage nw2.key；
