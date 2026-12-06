@@ -174,6 +174,11 @@ h1,h2,h3,p{margin:0}
 .box h3{font-size:16px;display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
 .box h3 .n{font:600 14px var(--numeric);color:var(--sub)}
 .box h3 .n.ben{color:var(--ben-ink)}
+.pbc-progress h3{flex-wrap:wrap;gap:2px 8px}
+.pbc-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pbc-lists>div+div{border-left:1px solid var(--line);padding-left:12px}
+.pbc-lists h4{font-size:14px;margin:0 0 4px}
+.pbc-lists time{display:block;color:var(--sub);font:12.5px var(--numeric);margin-top:2px}
 .thread{border-top:1px solid var(--line);padding:10px 0 8px}
 .thread:first-of-type{border-top:0;padding-top:2px}
 .thread-top{display:flex;align-items:center;gap:10px}
@@ -525,6 +530,27 @@ function bounded(list, render, max = 5, more = '再顯示', unit = '項') {
   return hidden > 0 ? `${shown}<details class="more-list"><summary>${more} ${hidden} ${unit}</summary>${list.slice(max).map(render).join('')}</details>` : shown;
 }
 
+function pbcProgress(c) {
+  const progress = c.pbc_progress;
+  if (!progress) return '';
+  const arrivals = rows(progress.arrivals);
+  const requests = rows(progress.requests);
+  const arrivalCount = count(progress.arrival_count);
+  const requestCount = count(c.open_requests);
+  const arrivalRows = bounded(arrivals, ({ file, date }) => item(`<div class="t"><span>${esc(file)}</span>
+    <time datetime="${esc(date)}">${esc(date)}</time></div>`), 5, '再顯示', '筆');
+  const requestRows = bounded(requests, title => item(`<span class="t">${esc(title)}</span>`));
+  return `<section class="box pbc-progress" aria-labelledby="pbc-progress-title">
+    <h3 id="pbc-progress-title">PBC 進度 <span class="n">新到件 ${progress.history_unavailable && !arrivalCount ? '—' : arrivalCount}、還沒對到的請求 ${c.open_requests == null ? '—' : requestCount}</span></h3>
+    <div class="pbc-lists">
+      <div><h4>新到件</h4>${arrivalRows || (arrivalCount ? '' : para(progress.history_unavailable ? '暫時沒有可顯示的到件資料。' : '近 14 天沒有新到件。'))}
+        ${progress.history_unavailable ? para('近 14 天的歷史暫時讀不到。') : ''}
+        ${arrivalCount > arrivals.length ? para(`另有 ${arrivalCount - arrivals.length} 筆未提供檔名。`) : ''}</div>
+      <div><h4>還沒對到的請求</h4>${requestRows || (requestCount ? '' : para(c.open_requests == null ? '請求帳未提供。' : '沒有未完成的請求。'))}
+        ${requestCount > requests.length ? para(`另有 ${requestCount - requests.length} 項未顯示。`) : ''}</div>
+    </div></section>`;
+}
+
 function threadBox(t, unique) {
   const cur = t.doc_version;
   const final = t.final_version;
@@ -628,6 +654,7 @@ function sheetMarkup(c) {
       ballTotal(b) ? bar(b, ROLES, 'bar') + barKey(b, ROLES) + balls : para('沒有待追蹤的球。'))}
     ${section('PBC', p ? badge(`未收 ${pbcOpen(p)} / ${count(p.total)}`) : '',
       (p ? bar(p, PBC, 'bar') + barKey(p, PBC) + missing : para('PBC 未提供')) + uncertainty)}
+    ${pbcProgress(c)}
     ${section('Task Hub 與檔案', '', (projects || para('Task Hub 沒有對應的未完成項目。')) + moreProjects + totals)}
     ${evidenceDetails(c, unique)}`;
 }

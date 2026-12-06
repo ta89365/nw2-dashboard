@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>人物 · NW2</title>
+<style>
+  :root { color-scheme: light dark; --paper:#f1f5f3; --surface:#fff; --ink:#171f25; --muted:#50626a;
+    --line:#cedbd5; --field:#839990; --accent:#17634c; --soft:#e4efe9; --waiting:#784810; --warm:#faf0db; }
+  @media (prefers-color-scheme:dark) { :root { --paper:#0f1318; --surface:#182025; --ink:#edf4f0;
+    --muted:#b2c5be; --line:#3b504a; --field:#6b8b80; --accent:#8ad7b6; --soft:#233c34; --waiting:#f4ce94; --warm:#3b3022; } }
+  *, *::before, *::after { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif; }
+  main { width:min(100%, 76rem); padding:24px clamp(16px, 4vw, 40px) 40px; margin-inline:auto; }
+  a { color:var(--accent); }
+  h1,h2,h3,p,ul,dl,dd { margin:0; }
+  h1 { margin:12px 0 18px; font-size:2.25rem; line-height:1.2; }
+  h2 { font-size:1.32rem; line-height:1.35; }
+  h3 { font-size:1rem; }
+  .panel, .person { background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+  .panel { padding:16px; }
+  .toolbar { display:grid; grid-template-columns:minmax(0, 1fr) minmax(10rem, auto) auto; gap:12px; align-items:end; }
+  label { display:grid; gap:4px; font-size:.9rem; font-weight:650; }
+  input, select, button { color:inherit; min-width:0; min-height:44px; font:inherit; background:var(--surface);
+    border:1px solid var(--field); border-radius:8px; padding:8px 12px; }
+  input,select { width:100%; }
+  button { color:var(--accent); font-weight:650; cursor:pointer; }
+  button:disabled { opacity:.65; cursor:wait; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  #gate { max-width:32rem; }
+  #gate form { display:grid; gap:10px; margin-top:12px; }
+  #gate button { justify-self:start; }
+  #retry { margin-top:12px; }
+  #results { color:var(--muted); margin:13px 0 10px; }
+  .cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; align-items:start; }
+  .person { padding:18px; min-width:0; overflow-wrap:anywhere; }
+  .person-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; }
+  .relation { color:var(--muted); font-size:.88rem; }
+  .contact { display:grid; gap:2px; margin-top:10px; padding:9px 11px; color:var(--accent); background:var(--soft); border-radius:8px; }
+  .contact dt { font-size:.8rem; font-weight:650; }
+  .contact dd { font-size:.92rem; }
+  .section { border-top:1px solid var(--line); margin-top:13px; padding-top:11px; display:grid; gap:4px; }
+  .summary { white-space:pre-line; }
+  .muted { color:var(--muted); }
+  .waiting { display:grid; list-style:none; padding:0; gap:6px; }
+  .waiting li { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:8px; }
+  .who { display:inline-block; color:var(--waiting); background:var(--warm); border-radius:5px; padding:1px 6px; font-size:.77rem; font-weight:650; }
+  .agenda { padding-inline-start:1.25rem; }
+  .agenda li + li { margin-top:3px; }
+  @media (max-width:900px) { .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:600px) { .cards { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:480px) { .toolbar { grid-template-columns:minmax(0,1fr) auto; }
+    .toolbar label:first-child { grid-column:1/-1; } }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="看板導覽"><a href="hq.html">← Launchpad</a></nav>
+  <h1>人物</h1>
+  <div id="gate" class="panel">
+    <p id="message" role="status">正在讀取人物…</p>
+    <form id="login" hidden>
+      <label>看板密鑰 <input id="dashboard-key" type="password" autocomplete="off" required></label>
+      <button type="submit">進入</button>
+    </form>
+    <button id="retry" type="button" hidden>重試</button>
+  </div>
+  <div id="view" hidden>
+    <div class="toolbar panel">
+      <label>搜尋 <input id="search" type="search" placeholder="姓名、近況或待辦"></label>
+      <label>排序 <select id="sort"><option value="recent">最近聯絡</option><option value="name">姓名</option></select></label>
+      <button id="refresh" type="button">重新整理</button>
+    </div>
+    <p id="results" role="status"></p>
+    <div id="cards" class="cards" aria-label="人物卡"></div>
+  </div>
+</main>
+<script>
+'use strict';
+const STORAGE = 'nw2.key';
+const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-report-view?view=people';
+const $ = id => document.getElementById(id);
+const nameOrder = new Intl.Collator('zh-Hant', { numeric: true });
+const dateFormat = new Intl.DateTimeFormat('zh-TW', {
+  timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+const relations = new Map(Object.entries({ work:'工作', client:'客戶', family:'家人', friend:'朋友', vendor:'供應商', other:'其他' }));
+const channels = new Map(Object.entries({ outlook:'Outlook', line:'LINE', teams:'Teams', wechat:'WeChat', imessage:'iMessage', instagram:'Instagram', phone:'電話', other:'其他' }));
+const waitingFor = new Map([['them','等對方回'], ['ben','等我回']]);
+let people = [];
+let activeKey = '';
+let loading = false;
+
+function contactTime(person) {
+  const stamp = Date.parse(person.last_contact_at);
+  return Number.isFinite(stamp) ? stamp : -Infinity;
+}
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function section(title, content) {
+  const wrapper = element('section', '', 'section');
+  wrapper.append(element('h3', title), content);
+  return wrapper;
+}
+
+function card(person) {
+  const node = element('article', '', 'person');
+  const heading = element('div', '', 'person-head');
+  const relation = relations.get(person.relation);
+  heading.append(element('h2', person.name));
+  const label = [relation, person.active === false ? '停用' : ''].filter(Boolean).join(' · ');
+  if (label) heading.append(element('span', label, 'relation'));
+
+  const contact = element('dl', '', 'contact');
+  const detail = element('dd');
+  const stamp = contactTime(person);
+  if (Number.isFinite(stamp)) {
+    const time = element('time', dateFormat.format(stamp) + '（休士頓）');
+    time.dateTime = person.last_contact_at;
+    detail.append(time);
+  }
+  if (person.last_channel) {
+    detail.append((detail.hasChildNodes() ? ' · ' : '') + (channels.get(person.last_channel) || person.last_channel));
+  }
+  if (!detail.hasChildNodes()) detail.textContent = '尚無聯絡紀錄';
+  contact.append(element('dt', '上次聯絡'), detail);
+
+  const waiting = element('ul', '', 'waiting');
+  for (const item of person.waiting) {
+    const row = element('li');
+    row.append(element('span', waitingFor.get(item.who), 'who'), element('span', item.title));
+    waiting.append(row);
+  }
+  const agenda = element('ul', '', 'agenda');
+  for (const item of person.agenda) agenda.append(element('li', item));
+  node.append(heading, contact,
+    section('近況', element('p', person.summary || '尚無近況摘要', person.summary ? 'summary' : 'muted')),
+    section('誰欠誰', waiting.childElementCount ? waiting : element('p', '目前沒有待回覆事項', 'muted')),
+    section('通話要講的事', agenda.childElementCount ? agenda : element('p', '目前沒有未結議題', 'muted')));
+  return node;
+}
+
+function render() {
+  const terms = $('search').value.trim().toLowerCase().split(/\s+/u).filter(Boolean);
+  const recent = $('sort').value === 'recent';
+  const matches = people.filter(person => {
+    if (!terms.length) return true;
+    const text = [person.name, person.summary, relations.get(person.relation),
+      channels.get(person.last_channel) || person.last_channel,
+      ...person.waiting.flatMap(item => [waitingFor.get(item.who), item.title]), ...person.agenda].join(' ').toLowerCase();
+    return terms.every(term => text.includes(term));
+  }).sort((a, b) => {
+    const byName = nameOrder.compare(a.name, b.name);
+    if (!recent) return byName;
+    return (contactTime(b) - contactTime(a)) || byName;
+  });
+  $('results').textContent = !people.length ? '目前沒有任何人物' : !matches.length ? '找不到符合搜尋的人物' :
+    `顯示 ${matches.length} 人，共 ${people.length} 人`;
+  $('cards').replaceChildren(...matches.map(card));
+}
+
+function savedKey() {
+  try { return localStorage.getItem(STORAGE) || ''; } catch { return ''; }
+}
+
+function saveKey(value) {
+  try {
+    if (value) localStorage.setItem(STORAGE, value);
+    else localStorage.removeItem(STORAGE);
+  } catch {}
+}
+
+function gate(message, login = false, retry = '') {
+  people = [];
+  activeKey = '';
+  $('cards').replaceChildren();
+  $('search').value = '';
+  $('results').textContent = '';
+  $('view').hidden = true;
+  $('gate').hidden = false;
+  $('message').textContent = message;
+  $('login').hidden = !login;
+  $('retry').hidden = !retry;
+  $('retry').onclick = retry ? () => load(retry) : null;
+  if (login) $('dashboard-key').focus();
+}
+
+async function load(value, refresh = false) {
+  if (loading) return;
+  loading = true;
+  const focused = document.activeElement;
+  $('refresh').disabled = true;
+  $('view').setAttribute('aria-busy', 'true');
+  if (!refresh) gate('正在讀取人物…');
+  try {
+    const response = await fetch(API, {
+      headers: { 'x-nw2-dash': value }, cache: 'no-store', credentials: 'omit',
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (response.status === 401) {
+      if (savedKey() === value) saveKey('');
+      gate('密鑰未通過驗證，請重新輸入。', true);
+      return;
+    }
+    if (!response.ok) throw new Error('people unavailable');
+    const payload = await response.json();
+    if (payload?.ok !== true || !Array.isArray(payload.people)) throw new Error('invalid response');
+    people = payload.people;
+    render();
+    activeKey = value;
+    saveKey(value);
+    $('gate').hidden = true;
+    $('view').hidden = false;
+    if (!refresh) $('search').focus({ preventScroll: true });
+  } catch {
+    gate('目前無法讀取人物，請稍後重試。', false, value);
+    if (focused === $('refresh') || focused === $('retry')) $('retry').focus();
+  } finally {
+    loading = false;
+    $('refresh').disabled = false;
+    $('view').removeAttribute('aria-busy');
+    if (focused === $('refresh') && !$('view').hidden) $('refresh').focus();
+  }
+}
+
+$('login').onsubmit = event => {
+  event.preventDefault();
+  const input = $('dashboard-key');
+  const value = input.value.trim();
+  input.value = '';
+  if (value) load(value);
+};
+$('search').oninput = render;
+$('sort').onchange = render;
+$('refresh').onclick = () => load(activeKey, true);
+const saved = savedKey();
+if (saved) load(saved);
+else gate('請輸入看板密鑰以查看人物。', true);
+</script>
+</body>
+</html>
