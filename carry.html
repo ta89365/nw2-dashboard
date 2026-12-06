@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>今天出門要帶什麼</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 18px/1.5 system-ui, "Microsoft JhengHei", sans-serif;
+      background: #f3f2eb;
+      color: #232b26;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { max-width: 34rem; margin: 0 auto; padding: 24px 16px; }
+    header {
+      background: #173b30;
+      color: #fffef7;
+      border-radius: 18px;
+      padding: 22px 18px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: clamp(24px, 7vw, 34px); line-height: 1.25; }
+    #date { display: block; margin-top: 8px; font-size: 15px; color: #d0e3d7; }
+    #items { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    #items li, .panel {
+      background: #fffefa;
+      border: 1px solid #dbe0d5;
+      border-radius: 14px;
+      padding: 14px;
+    }
+    #items li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 12px; }
+    .item-text { min-width: 0; overflow-wrap: anywhere; }
+    .label { display: block; font-weight: 650; }
+    .detail { display: block; margin-top: 4px; color: #506157; font-size: 15px; }
+    button, input { font: inherit; min-height: 48px; border-radius: 9px; }
+    button {
+      flex: none;
+      padding: 6px 10px;
+      border: 1px solid #bacfc2;
+      background: #e6f1e9;
+      color: #214734;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; cursor: wait; }
+    :is(button, input):focus-visible { outline: 3px solid #237152; outline-offset: 3px; }
+    label, input { display: block; width: 100%; }
+    input { margin: 4px 0 10px; border: 1px solid #87978c; padding: 6px 10px; }
+    #message, #empty, #status { margin: 0; }
+    #retry, #login { margin-top: 10px; }
+    #status { color: #405248; font-size: 16px; }
+    #status:not(:empty) { margin-top: 12px; }
+    @media (max-width: 340px) { .label { font-size: 17px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>今天出門要帶什麼</h1>
+    <time id="date" hidden></time>
+  </header>
+  <section id="gate" class="panel" aria-label="清單連線狀態">
+    <p id="message" role="status">正在讀取清單…</p>
+    <form id="login" hidden>
+      <label for="passphrase">廚房密鑰</label>
+      <input id="passphrase" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button type="submit">解鎖</button>
+    </form>
+    <button id="retry" type="button" hidden>重新讀取</button>
+  </section>
+  <section id="view" aria-label="出門清單" hidden>
+    <ul id="items"></ul>
+    <p id="empty" class="panel" hidden>今天不用帶東西</p>
+    <p id="status" role="status"></p>
+  </section>
+</main>
+<script>
+  const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-kitchen';
+  const STORAGE = 'nw2.kitchen.key';
+  const $ = id => document.getElementById(id);
+  let key = '';
+
+  function getKey() {
+    try { return localStorage.getItem(STORAGE) || ''; } catch { return ''; }
+  }
+
+  function saveKey(value) {
+    try {
+      if (value) localStorage.setItem(STORAGE, value);
+      else localStorage.removeItem(STORAGE);
+    } catch {}
+  }
+
+  function gate(message, mode) {
+    $('view').hidden = true;
+    $('date').hidden = true;
+    $('gate').hidden = false;
+    $('message').textContent = message;
+    $('login').hidden = mode !== 'login';
+    $('retry').hidden = mode !== 'retry';
+  }
+
+  function unauthorized() {
+    if (getKey() === key) saveKey('');
+    key = '';
+    gate('廚房密鑰未通過驗證，請重新輸入。', 'login');
+  }
+
+  function request(itemKey) {
+    const headers = { 'x-nw2-kitchen': key };
+    const options = { headers, cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15_000) };
+    if (itemKey) {
+      options.method = 'POST';
+      headers['content-type'] = 'application/json';
+      options.body = JSON.stringify({ action: 'carry_done', key: itemKey });
+    }
+    return fetch(itemKey ? API : API + '?view=carry', options);
+  }
+
+  function showEmpty() {
+    $('empty').hidden = $('items').childElementCount !== 0;
+  }
+
+  function render(data) {
+    $('date').dateTime = data.date;
+    $('date').textContent = data.date;
+    $('date').hidden = false;
+    $('items').replaceChildren();
+    for (const item of data.items) {
+      const row = document.createElement('li');
+      const text = document.createElement('div');
+      text.className = 'item-text';
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = item.label;
+      text.append(label);
+      if (item.detail) {
+        const detail = document.createElement('span');
+        detail.className = 'detail';
+        detail.textContent = `退貨期限 ${item.detail}`;
+        text.append(detail);
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = '帶了';
+      button.setAttribute('aria-label', `帶了：${item.label}`);
+      button.addEventListener('click', () => done(item.key, row));
+      row.append(text, button);
+      $('items').append(row);
+    }
+    showEmpty();
+    $('gate').hidden = true;
+    $('view').hidden = false;
+  }
+
+  async function load(message = '') {
+    gate('正在讀取清單…');
+    $('status').textContent = '';
+    try {
+      const response = await request();
+      if (response.status === 401) return unauthorized();
+      if (!response.ok) throw new Error();
+      render(await response.json());
+      $('status').textContent = message;
+    } catch {
+      gate('現在讀不到出門清單，請稍後再試。', 'retry');
+    }
+  }
+
+  async function done(itemKey, row) {
+    const buttons = [...$('items').querySelectorAll('button')];
+    buttons.forEach(button => { button.disabled = true; });
+    $('status').textContent = '正在勾除…';
+    try {
+      const response = await request(itemKey);
+      if (response.status === 401) return unauthorized();
+      if (response.status === 404) return load('清單已更新。');
+      if (response.status === 429) {
+        $('status').textContent = '今天已達勾除與晚餐回報上限。';
+        return;
+      }
+      if (!response.ok || (await response.json()).ok !== true) throw new Error();
+      row.remove();
+      showEmpty();
+      $('status').textContent = '已勾除。';
+    } catch {
+      $('status').textContent = '這次沒能勾除，請稍後再試。';
+    } finally {
+      buttons.forEach(button => { button.disabled = false; });
+    }
+  }
+
+  $('login').addEventListener('submit', event => {
+    event.preventDefault();
+    const field = $('passphrase');
+    key = field.value.trim();
+    if (!key) return;
+    field.value = '';
+    saveKey(key);
+    load();
+  });
+  $('retry').addEventListener('click', () => load());
+
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  if (fragment.has('k')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    key = fragment.get('k').trim();
+    if (key) saveKey(key);
+  }
+  key ||= getKey();
+  if (key) load();
+  else gate('請輸入廚房密鑰。', 'login');
+</script>
+</body>
+</html>
