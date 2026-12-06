@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d45 · Service usage (0391) -->
 <!-- dash-d29 · Groups -->
 <!-- dash-d30 · Right-side page drawer -->
 <!-- dash-d32 · Empty columns collapse; work 4th column stacks countdowns + FYI + Coming Up -->
@@ -23,7 +24,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d44-2026-12-04">
+<meta name="nw2-board" content="dash-d45-2026-12-05">
 <title>Daily Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -522,8 +523,10 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .usage-tone{--usage-color:var(--sub)}
 .usage-tone[data-status="ok"]{--usage-color:var(--good)}
 .usage-tone[data-status="watch"]{--usage-color:var(--warn)}
-.usage-tone[data-status="over"]{--usage-color:var(--bad)}
+.usage-tone:is([data-status="over"],[data-status="alert"]){--usage-color:var(--bad)}
+.usage-chip[data-status="stale"]{--usage-color:var(--warn)}
 .hC .usage-chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--usage-color)}
+.hC .usage-chip[data-service]{white-space:normal;overflow-wrap:anywhere;text-align:left}
 .usage-chip::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .case-chip.needs-decision{color:var(--bad);font-weight:700}
 #app:has(.usage-content){gap:16px}
@@ -536,7 +539,7 @@ body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-co
 .usage-badge{border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--usage-color) 12%,transparent);color:var(--usage-color);font-size:12px;font-weight:700;white-space:nowrap}
 .usage-tone[data-status="ok"] .usage-badge{background:var(--good-bg)}
 .usage-tone[data-status="watch"] .usage-badge{background:var(--amberbg)}
-.usage-tone[data-status="over"] .usage-badge{background:var(--bad-bg)}
+.usage-tone:is([data-status="over"],[data-status="alert"]) .usage-badge{background:var(--bad-bg)}
 .usage-figure{font-size:54px;font-weight:600;line-height:1.05;margin:7px 0 11px}
 .usage-card[data-status="unknown"] .usage-figure,.usage-card[data-status="unknown"] .usage-read{color:var(--sub)}
 .usage-track{height:12px;border-radius:6px;background:var(--line);position:relative;margin:0 4px 19px}
@@ -564,6 +567,12 @@ body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-co
 .usage-legend span:last-child::before{border-top:2px dashed var(--sub)}
 .usage-card[data-status="unknown"] .usage-legend span:first-child::before{border-color:var(--sub)}
 .usage-small{color:var(--sub);font-size:13px;margin:0;line-height:1.45}
+.service-usage{margin-top:12px}
+.service-usage>h2{font-size:18px;margin:0 0 8px}
+.service-usage .usage-card{overflow-wrap:anywhere}
+.service-usage .usage-card h3{font-size:18px;margin:0}
+.service-usage .usage-figure{color:var(--usage-color)}
+.service-usage .usage-small+.usage-small{margin-top:3px}
 /* Ben 12/4：標籤固定 39px 在大字模式會壓到長條。改成兩組（標籤｜長條｜金額）共用欄寬：標籤、金額依最寬的字自動撐開，長條吃剩下的寬度，緊密但不重疊。 */
 .usage-bars{display:grid;grid-template-columns:max-content minmax(16px,1fr) max-content max-content minmax(16px,1fr) max-content;align-items:center;gap:3px 6px}
 .usage-bar-row{display:contents;font-size:12px}
@@ -1173,11 +1182,18 @@ const USAGE_CARDS = [
   ['api_month', 'API', 'API monthly'],
 ];
 const USAGE_LABELS = { ok: 'OK', watch: 'Watch', over: 'Over', unknown: 'Unknown' };
+const SERVICE_USAGE_LABELS = { ok: '正常', watch: '留意', alert: '警示', over: '超額', stale: '資料過期' };
 const usageStatus = (meter) => !meter?.stale && Number.isFinite(meter?.used_pct) && Object.hasOwn(USAGE_LABELS, meter.status)
   ? meter.status : 'unknown';
 const usagePercent = (n) => Number.isFinite(n) ? `${Number(n.toFixed(1))}%` : '—';
 function usageChipState(summary) {
   const meter = summary?.worst, name = USAGE_CARDS.find(([id]) => id === meter?.meter)?.[1];
+  if (meter?.label_zh && Object.hasOwn(SERVICE_USAGE_LABELS, meter.status)) {
+    const { status } = meter;
+    const suffix = status === 'stale' ? ' · 資料過期' : Number.isFinite(meter.projected_at_reset)
+      ? ` · 預估 ${usagePercent(meter.projected_at_reset)}` : '';
+    return { status, text: `${meter.label_zh} ${usagePercent(meter.used_pct)}${suffix}`, service: true };
+  }
   const status = usageStatus(meter);
   if (!name) return { status: 'unknown', text: 'Unavailable' };
   const projection = Number.isFinite(meter.projected_at_reset) && status !== 'unknown'
@@ -1185,8 +1201,8 @@ function usageChipState(summary) {
   return { status, text: `${name} ${usagePercent(meter.used_pct)}${projection}` };
 }
 function usageChip(summary) {
-  const { status, text } = usageChipState(summary);
-  return `<button class="hchip usage-chip usage-tone" type="button" data-page="usage" data-status="${status}" aria-controls="main"><b>AI Usage</b><span>${text}</span></button>`;
+  const { status, text, service } = usageChipState(summary);
+  return `<button class="hchip usage-chip usage-tone" type="button" data-page="usage" data-status="${status}"${service ? ' data-service' : ''} aria-controls="main"><b>AI Usage</b><span>${esc(text)}</span></button>`;
 }
 
 const BLOCKS = {
@@ -1945,7 +1961,7 @@ function detailPage(v, m, dense = denseLayout()) {
   if (codex) {
     columns = codexPage(codexCache, v.usage, usageCache);
   } else if (usage) {
-    columns = usagePage(usageCache, data.budget, bud3);
+    columns = usagePage(usageCache, data.budget, bud3, serviceUsageCache);
   } else if (cases) {
     columns = casesPage();
   } else if (checks) {
@@ -1983,7 +1999,7 @@ function renderNav(v) {
   $('nav-pantry').classList.toggle('urgent', shopping.some(x => x.urgent));
   const usageState = usageChipState(v.usage);
   $('nav-usage').textContent = usageState.text;
-  $('nav-usage').classList.toggle('urgent', usageState.status === 'over');
+  $('nav-usage').classList.toggle('urgent', ['over', 'alert'].includes(usageState.status));
   const cases = v.case_summary;
   const decisions = cases?.filter(item => item.needs_ben).length || 0;
   $('nav-cases').textContent = cases ? `${plural(cases.length, 'case')} · ${decisions} ${decisions === 1 ? 'needs' : 'need'} you` : 'Unavailable';
@@ -2834,7 +2850,8 @@ function codexQuota(summary, detail) {
     .filter(m => usageStatus(m) !== 'unknown' && Number.isFinite(m.projected_at_reset))
     .sort((a, b) => b.projected_at_reset - a.projected_at_reset)[0];
   const knownForecast = m => usageStatus(m) !== 'unknown' && Number.isFinite(m.projected_at_reset);
-  const worst = knownForecast(summary?.worst) ? summary.worst : detailWorst;
+  const quotaWorst = summary?.worst?.label_zh ? summary.quota_worst : summary?.worst;
+  const worst = knownForecast(quotaWorst) ? quotaWorst : detailWorst;
   const label = USAGE_CARDS.find(([id]) => id === worst?.meter)?.[1];
   const weekly = detail?.codex_week;
   const resetAt = Date.parse(weekly?.resets_at);
@@ -3092,7 +3109,7 @@ function shoppingPanel({ emptyFooter = false, pantry = data.notices?.pantry } = 
 }
 const usageDollars = (n) => Number.isFinite(n) ? `$${n.toFixed(2)}` : '—';
 const USAGE_DAY_MS = 86_400_000;
-let usageCache, usageBusy = false, bud3, bud3Busy = false, bud3ReadAt = 0;
+let usageCache, serviceUsageCache, usageBusy = false, bud3, bud3Busy = false, bud3ReadAt = 0;
 
 function usageTime(ms) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
@@ -3202,12 +3219,49 @@ function usageCard([id, , title], meter, budget, days) {
     ${id === 'claude_max_week' ? '<span>Daily snapshot · Houston time</span>' : ''}</div>
     <div class="usage-history">${usageHistory(meter, id === 'api_month')}</div>${extra}</section>`;
 }
-function usagePage(usage, budget, days) {
+const servicePeriodDate = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'numeric', day: 'numeric' });
+function serviceUsageValue(value, unit) {
+  if (!Number.isFinite(value)) return '—';
+  if (unit === 'bytes') {
+    const mb = value / 1024 ** 2;
+    return mb >= 1024 ? `${Number((mb / 1024).toFixed(2))} GB` : `${Number(mb.toFixed(2))} MB`;
+  }
+  if (unit === 'count') return `${value.toLocaleString('en-US')} 次`;
+  if (unit === 'usd') return usageDollars(value);
+  return `${value} 分鐘`;
+}
+function serviceUsageStale(lastReading, now = Date.now()) {
+  const captured = Date.parse(lastReading);
+  if (!Number.isFinite(captured)) return '尚未更新';
+  const minutes = Math.max(0, Math.floor((now - captured) / 60_000));
+  if (minutes >= 1440) return `已 ${Math.floor(minutes / 1440)} 天未更新`;
+  if (minutes >= 60) return `已 ${Math.floor(minutes / 60)} 小時未更新`;
+  return minutes ? `已 ${minutes} 分鐘未更新` : '上次更新在 1 分鐘內';
+}
+function serviceUsageSection(services) {
+  if (services === undefined) return '';
+  if (!services.length) return '<p class="service-usage usage-small">服務用量還沒有資料</p>';
+  const cards = services.map(({ key, label_zh, status, unit, used, included, pct, projected_pct, period_end, last_reading_at }) => {
+    const end = Date.parse(period_end);
+    const forecast = Number.isFinite(projected_pct) && Number.isFinite(end)
+      ? `<p class="usage-small">照目前速度到 ${servicePeriodDate.format(end)}：${usagePercent(projected_pct)}</p>` : '';
+    const stale = status === 'stale' ? `<p class="usage-small">${serviceUsageStale(last_reading_at)}</p>` : '';
+    const githubBudget = key === 'github_actions_minutes' ? '<p class="usage-small">付費預算上限 $40（12/5 設）</p>' : '';
+    return `<section class="usage-card usage-tone" data-meter="${esc(key)}" data-status="${esc(status)}">
+      <div class="usage-card-head"><h3>${esc(label_zh)}</h3><span class="usage-badge">${SERVICE_USAGE_LABELS[status]}</span></div>
+      <div class="usage-figure num">${usagePercent(pct)}</div>
+      <p class="usage-small">已用 ${serviceUsageValue(used, unit)}／含 ${serviceUsageValue(included, unit)}</p>
+      ${forecast}${stale}${githubBudget}</section>`;
+  });
+  return `<section class="service-usage"><h2>服務用量</h2><div class="usage-grid">${cards.join('')}</div></section>`;
+}
+function usagePage(usage, budget, days, services) {
   const notes = USAGE_CARDS.flatMap(([id, name]) => (usage?.[id]?.notes || []).map(note => ({ ...note, name })))
     .sort((a, b) => b.day.localeCompare(a.day));
   return `<div class="usage-content">
     ${usage == null ? `<p class="usage-small" role="status">${usage === undefined ? 'Loading usage…' : 'Usage forecast unavailable'}</p>` : ''}
     <div class="usage-grid">${USAGE_CARDS.map(card => usageCard(card, usage?.[card[0]], budget, days)).join('')}</div>
+    ${serviceUsageSection(services)}
     <section class="usage-notes"><h2>Main usage · last 7 days</h2>
     ${notes.length ? `<ul>${notes.map(n => `<li><b>${esc(shortDay(n.day))} · ${n.name}</b>${esc(n.note)}</li>`).join('')}</ul>`
       : '<p class="usage-small">No usage notes yet</p>'}</section></div>`;
@@ -3219,8 +3273,10 @@ async function refreshUsagePage() {
   try {
     const r = await fetch(API + '?section=usage', { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
     if (!r.ok) throw new Error();
-    usageCache = (await r.json()).usage ?? null;
-  } catch { usageCache = null; }
+    const { usage, services } = await r.json();
+    usageCache = usage ?? null;
+    serviceUsageCache = Array.isArray(services) ? services : [];
+  } catch { usageCache = null; serviceUsageCache = []; }
   finally { usageBusy = false; }
   if (page === 'usage' && !screenOff) render();
 }
