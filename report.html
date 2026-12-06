@@ -135,7 +135,8 @@ const STORAGE = 'nw2.key';
 const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-report-view';
 const EMPTY = '這段期間沒有資料';
 const UPDATE = '這個區塊需要更新頁面';
-const UNAVAILABLE = '這份報告暫時產生不出來';
+const UNAVAILABLE = '這份報告目前算不出來';
+const NOTIFIED = UNAVAILABLE + '（已通知 Build）';
 const REPORT_NAME = /^[a-z][a-z0-9_]{1,39}$/;
 const SECTION_ID = /^[a-z][a-z0-9_]{0,39}$/;
 const params = new URLSearchParams(location.search);
@@ -157,6 +158,9 @@ const optional = (value, test) => value === undefined || test(value);
 const isArray = (value, test, max) => Array.isArray(value) && value.length <= max && value.every(test);
 const isTone = value => ['neutral', 'good', 'warn', 'bad'].includes(value);
 const timeFormat = new Intl.DateTimeFormat('zh-TW', {
+  timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+const dateTimeFormat = new Intl.DateTimeFormat('zh-TW', {
   timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
@@ -444,10 +448,13 @@ function renderReport(payload, key) {
   }
   const meta = element('p', 'meta');
   if (isText(report.period?.label)) meta.append(element('span', 'period', report.period.label));
-  const generated = isText(report.generated_at) ? Date.parse(report.generated_at) : NaN;
+  const cacheTime = isText(payload.generated_at) ? Date.parse(payload.generated_at) : NaN;
+  const reportTime = isText(report.generated_at) ? Date.parse(report.generated_at) : NaN;
+  const generated = Number.isFinite(cacheTime) ? cacheTime : reportTime;
   if (Number.isFinite(generated)) {
-    const time = element('time', '', '產生於 ' + timeFormat.format(generated) + '（休士頓）');
+    const time = element('time', '', '資料時間 ' + timeFormat.format(generated));
     time.dateTime = new Date(generated).toISOString();
+    time.title = dateTimeFormat.format(generated) + '（休士頓）';
     meta.append(time);
   }
   const refresh = element('button', '', '重新整理');
@@ -541,7 +548,10 @@ async function load(key, refresh) {
       return;
     }
     if (!response.ok && response.status !== 404) {
-      gate(response.status === 400 ? '報告網址的參數格式不正確。' : UNAVAILABLE, key);
+      const failure = response.status === 502 ? await response.json().catch(() => null) : null;
+      const message = response.status === 400 ? '報告網址的參數格式不正確。'
+        : failure?.notified === true ? NOTIFIED : UNAVAILABLE;
+      gate(message, key);
       if (restoreFocus) $('retry').focus();
       return;
     }
