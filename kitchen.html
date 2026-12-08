@@ -16,7 +16,8 @@
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; }
-    main { max-width: 30rem; margin: auto; padding: 22px 16px 24px; overflow-wrap: anywhere; }
+    main { max-width: 68rem; margin: auto; padding: 22px 16px 28px; overflow-wrap: anywhere; }
+    #gate, #view, #kitchen-tabs { max-width: 30rem; margin-inline: auto; }
     h1, h2, p, ul { margin: 0; }
     h1 { font-size: 1.25rem; font-weight: 750; }
     h2 { font-size: 1rem; }
@@ -55,6 +56,84 @@
     #retry { margin-top: 12px; }
     #feedback:not(:empty) { margin-top: 10px; }
     footer { color: #51594b; margin-top: 14px; }
+    #kitchen-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+    #kitchen-tabs:has([aria-selected="true"][data-tab="inventory"]) { max-width: none; }
+    [aria-selected="true"], [aria-pressed="true"], .primary { background: #304b35; color: #fffdf6; border-color: #304b35; }
+    #inventory { color: #25291f; }
+    #inventory h1 { font-size: clamp(1.45rem, 3vw, 2rem); }
+    #inventory h2 { font-size: 1.16rem; }
+    #inventory button, #inventory select, #inventory input, dialog button, dialog select, dialog input, .stock-card summary {
+      min-height: 46px; border-radius: 9px; padding: 7px 10px;
+    }
+    #inventory select, dialog select {
+      font: inherit; min-width: 0; max-width: 100%; background: #fffdf6; color: #253d2b;
+      border: 1px solid #a6ae9d;
+    }
+    #meal-panel { background: #e9ecde; border: 1px solid #d4d9c7; border-radius: 16px; padding: 14px; }
+    .section-head, .inventory-toolbar, .purpose, .dialog-actions {
+      display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: space-between; align-items: center;
+    }
+    .section-head select, .purpose select { flex: 0 1 auto; }
+    #meal-title { color: #4e5b44; margin-block: 4px 6px; }
+    .meal-grid, .stock-grid { display: grid; gap: 10px; }
+    .meal-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+    .stock-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+    .meal-item, .stock-card {
+      background: #fffdf6; border: 1px solid #d4d9c7; border-radius: 12px; padding: 10px;
+    }
+    .meal-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .item-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .meal-item .item-main { flex: 1 1 10rem; }
+    .item-main strong { display: block; font-size: 1.03rem; line-height: 1.3; }
+    .item-main small, .subdued, .meal-qty { color: #505b49; font-size: .82rem; }
+    .item-image {
+      display: grid; place-items: center; flex: 0 0 auto; width: 58px; height: 58px;
+      overflow: hidden; border-radius: 10px; background: #ecede3; font-size: 1.55rem;
+    }
+    .item-image img { width: 100%; height: 100%; object-fit: contain; background: white; }
+    .stock-heading { justify-content: space-between; }
+    .stock-heading .item-main { flex: 1; }
+    .stock-qty { color: #304b35; text-align: right; font-weight: 750; flex: 0 0 auto; }
+    .stock-qty strong { font-size: 1.45rem; }
+    .stock-qty small { display: block; font-size: .78rem; }
+    #stock-panel { margin-top: 18px; }
+    .inventory-toolbar { margin: 8px 0; }
+    .location-buttons { display: grid; grid-template-columns: repeat(2, minmax(5rem, 1fr)); gap: 6px; }
+    .purpose { justify-content: flex-start; margin-bottom: 9px; }
+    .stock-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+    .stock-actions button { flex: 1 1 auto; width: auto; }
+    .stock-actions button:first-child { background: #e9ecde; }
+    .measured-take {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px;
+    }
+    .measured-take label { display: flex; flex: 1 1 5rem; align-items: center; gap: 6px; white-space: nowrap; }
+    .measured-take button { width: auto; }
+    .measured-qty { appearance: textfield; }
+    .measured-qty::-webkit-inner-spin-button, .measured-qty::-webkit-outer-spin-button { appearance: none; }
+    #add-leftover, .meal-item button, #inventory-retry, #inventory-refresh { width: auto; }
+    #inventory-retry, #inventory-refresh { margin-top: 5px; }
+    .stock-card summary { display: list-item; align-content: center; color: #3a4f34; cursor: pointer; }
+    .stock-card ul { list-style: none; padding: 0; font-size: .85rem; }
+    .stock-card li { border-top: 1px solid #e4e6db; padding: 5px 4px; }
+    #inventory-status { min-height: 1.5em; margin-block: 4px; color: #304b35; }
+    #inventory-status:empty { min-height: 0; margin: 0; }
+    dialog {
+      width: min(100% - 24px, 26rem); max-height: 90dvh; overflow: auto; padding: 16px;
+      border: 1px solid #a6ae9d; background: #f6f3e9; color: #25291f; border-radius: 16px;
+    }
+    dialog::backdrop { background: #17241680; }
+    dialog h2 { font-size: 1.2rem; margin-bottom: 6px; }
+    dialog label { display: grid; gap: 4px; margin-top: 10px; }
+    dialog .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; }
+    #action-confirmation { margin-top: 10px; padding: 8px; background: #e9ecde; border-radius: 8px; }
+    #action-warning { margin-top: 8px; color: #753c22; }
+    @media (max-width: 430px) {
+      main:has(#inventory:not([hidden])) { padding: 12px 12px 22px; }
+      #meal-panel { padding: 10px; }
+      .inventory-toolbar { align-items: stretch; }
+      .location-buttons { flex: 1 1 auto; }
+      .purpose { justify-content: space-between; }
+    }
   </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -92,7 +171,11 @@ html.nw2-locked body > .nw2-lock-form {
     <p id="gate-message" role="status"></p>
     <button id="retry" type="button" hidden>重新讀取</button>
   </section>
-  <article id="view" hidden>
+  <nav id="kitchen-tabs" aria-label="冰箱" role="tablist" hidden>
+    <button type="button" id="menu-tab" role="tab" aria-controls="view" aria-selected="true" data-tab="menu">今晚菜單／做法</button>
+    <button type="button" id="inventory-tab" role="tab" aria-controls="inventory" aria-selected="false" data-tab="inventory">庫存</button>
+  </nav>
+  <article id="view" role="tabpanel" aria-labelledby="menu-tab" hidden>
     <h1 id="date"></h1>
     <section id="dinner" aria-labelledby="title">
       <h2 id="title"></h2>
@@ -116,6 +199,56 @@ html.nw2-locked body > .nw2-lock-form {
     <p id="feedback" role="status"></p>
     <footer id="updated" hidden></footer>
   </article>
+  <article id="inventory" role="tabpanel" aria-labelledby="inventory-tab" hidden>
+    <h1>冰箱庫存</h1>
+    <p id="inventory-status" role="status" aria-live="polite"></p>
+    <button type="button" id="inventory-retry" hidden>重試同一筆</button>
+    <button type="button" id="inventory-refresh" hidden>重新讀取</button>
+    <div id="inventory-content" hidden>
+      <section id="meal-panel" aria-labelledby="meal-heading">
+        <div class="section-head">
+          <h2 id="meal-heading">這一餐</h2>
+          <select id="current-meal" aria-label="選擇今天的餐別"></select>
+        </div>
+        <p id="meal-title"></p>
+        <div id="meal-items" class="meal-grid"></div>
+      </section>
+      <section id="stock-panel" aria-label="依地點查看庫存">
+        <div class="inventory-toolbar">
+          <div class="location-buttons" role="group" aria-label="庫存地點">
+            <button type="button" data-location="Freezer" aria-pressed="true">冷凍</button>
+            <button type="button" data-location="Fridge" aria-pressed="false">冷藏</button>
+          </div>
+          <button type="button" id="add-leftover">記成剩菜盒</button>
+        </div>
+        <label class="purpose" for="take-purpose">取用用途
+          <select id="take-purpose"><option value="meal_take">這一餐</option><option value="offmenu">菜單外吃喝</option></select>
+        </label>
+        <div id="stock-items" class="stock-grid"></div>
+        <p class="subdued">按錯了晚上跟 Ask 說</p>
+      </section>
+    </div>
+  </article>
+  <template id="inventory-dialog-template">
+  <dialog id="inventory-dialog" aria-labelledby="action-title">
+    <form id="inventory-form">
+      <h2 id="action-title"></h2>
+      <label id="operation-label" hidden>動作<select id="operation"></select></label>
+      <label id="leftover-label" hidden>剩菜品項<select id="leftover-item"></select></label>
+      <label id="destination-label" hidden>放到哪裡
+        <select id="destination"><option value="Fridge">冷藏</option><option value="Freezer">冷凍</option></select>
+      </label>
+      <label id="boxes-label" hidden>盒數<input id="leftover-boxes" type="number" min="1" max="100" step="1" value="1"></label>
+      <label id="qty-label"><span id="qty-title">數量</span><input id="action-qty" type="number" inputmode="decimal" required></label>
+      <p id="action-confirmation"></p>
+      <p id="action-warning" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-inventory">取消</button>
+        <button type="submit" class="primary">確認送出</button>
+      </div>
+    </form>
+  </dialog>
+  </template>
 </main>
 <script>
 // Store a proof only after the backend accepts this credential.
@@ -216,6 +349,8 @@ const pageLock = (() => {
 
   function gate(message, mode) {
     $('view').hidden = true;
+    $('inventory').hidden = true;
+    $('kitchen-tabs').hidden = true;
     $('gate').hidden = false;
     $('gate-message').textContent = message;
     $('retry').hidden = mode !== 'retry';
@@ -224,19 +359,24 @@ const pageLock = (() => {
   function unauthorized(proof) {
     if (getKey() === key) saveKey('');
     key = '';
+    inventoryData = null;
+    pendingAction = null;
+    $('inventory-content').hidden = true;
+    $('inventory-retry').hidden = true;
+    if (dialog?.open) dialog.close();
     gate('');
     pageLock.reject(proof, 'Wrong password. Try again.');
   }
 
-  function request(choice) {
+  function request(choice, view = '', payload) {
     const headers = { 'x-nw2-kitchen': key };
     const options = { headers, cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15_000) };
-    if (choice) {
+    if (choice || payload) {
       options.method = 'POST';
       headers['content-type'] = 'application/json';
-      options.body = JSON.stringify({ choice });
+      options.body = JSON.stringify(payload || { choice });
     }
-    return fetch(API, options);
+    return fetch(view ? `${API}?view=${view}` : API, options);
   }
 
   function renderList(id, items, trailing) {
@@ -283,7 +423,8 @@ const pageLock = (() => {
     $('feedback').textContent = '';
     renderChoices();
     $('gate').hidden = true;
-    $('view').hidden = false;
+    $('kitchen-tabs').hidden = false;
+    selectTab(activeTab);
   }
 
   async function load() {
@@ -323,6 +464,7 @@ const pageLock = (() => {
       const result = await response.json();
       if (result.ok) {
         meal.state = result.choice;
+        inventoryData = null;
         renderChoices(!result.duplicate);
         $('feedback').textContent = result.duplicate ? '剛剛已經記過了' : '';
       } else if (result.error === 'already_recorded') {
@@ -343,6 +485,404 @@ const pageLock = (() => {
       for (const button of buttons) button.disabled = false;
     }
   }
+
+  const tabPreference = 'nw2.kitchen.tab';
+  const mealNames = { Breakfast: '早餐', Lunch: '午餐', Dinner: '晚餐', Snack: '宵夜' };
+  const places = { Freezer: '冷凍', Fridge: '冷藏' };
+  const states = { Sealed: '未開封', Opened: '已開封', Cooked: '熟食', Thawed: '已退冰' };
+  const units = { serving: '份', piece: '個', bun: '顆', egg: '顆', bottle: '瓶',
+    bag: '袋', pack: '包', box: '盒', bowl: '碗', slice: '片', cup: '杯' };
+  const measuredUnits = new Set(['g', 'kg', 'gram', 'grams', 'ml', 'l', 'oz', 'lb', 'tbsp', 'tsp',
+    '克', '公克', '公斤', '毫升', '公升']);
+  const isMeasured = item => measuredUnits.has(item.unit?.trim().toLowerCase());
+  const unitLabel = item => units[item.unit] ?? item.unit;
+  const maxQuantity = 100000;
+  const icons = { Protein: '🥩', Vegetable: '🥬', Staple: '🍚', Fruit: '🍎', Dairy: '🥛',
+    ReadyMeal: '🍱', Leftover: '🍲', Snack: '🍪', Drink: '🧃', Seasoning: '🧂' };
+  const operations = { meal_take: '這一餐拿出來', meal_return: '放回這一餐',
+    offmenu: '菜單外吃喝', discard: '丟掉', thaw: '移到冷藏（退冰）', freeze: '移到冷凍',
+    leftover: '記成剩菜盒' };
+  const messages = {
+    insufficient_stock: '帳上不夠，請跟 Ask 說實際還剩多少。',
+    return_exceeds_taken: '超過這一餐可以放回的量。',
+    already_thawed: '已退冰的批次無法移回冷凍。',
+    stale_date: '日期已切換，請依重新讀取的餐別操作。',
+    too_many: '操作太頻繁，請稍後再試。',
+    bad_quantity: '請核對數量與單位。',
+    meal_needs_check: '這餐的用量需要核對，請跟 Ask 說。',
+  };
+  const formatQty = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 3 });
+  const amount = (qty, item) => `${formatQty.format(qty)} ${unitLabel(item)}`;
+  let activeTab = 'menu';
+  try {
+    if (localStorage.getItem(tabPreference) === 'inventory') activeTab = 'inventory';
+  } catch {}
+  let inventoryData;
+  let inventoryLoading = false;
+  let inventorySending = false;
+  let selectedMeal;
+  let selectedPlace = 'Freezer';
+  let pendingAction;
+  let currentDialog;
+  let menuDirty = false;
+  let dialog;
+
+  function node(tag, text, css) {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    if (css) el.className = css;
+    return el;
+  }
+
+  function button(text, label, handler) {
+    const el = node('button', text);
+    el.type = 'button';
+    if (label) el.setAttribute('aria-label', label);
+    el.onclick = handler;
+    return el;
+  }
+
+  function selectTab(tab) {
+    activeTab = tab;
+    try { localStorage.setItem(tabPreference, tab); } catch {}
+    for (const el of $('kitchen-tabs').querySelectorAll('button')) {
+      const chosen = el.dataset.tab === tab;
+      el.setAttribute('aria-selected', String(chosen));
+      el.tabIndex = chosen ? 0 : -1;
+    }
+    $('view').hidden = tab !== 'menu';
+    $('inventory').hidden = tab !== 'inventory';
+    if (tab === 'inventory') {
+      mountInventoryDialog();
+      if (!pendingAction && !inventorySending) loadInventory();
+    }
+    if (tab === 'menu' && menuDirty) {
+      menuDirty = false;
+      load();
+    }
+  }
+
+  function itemIdentity(item) {
+    const row = node('div', null, 'item-main');
+    const image = node('div', icons[item.category] ?? '🍴', 'item-image');
+    image.setAttribute('aria-hidden', 'true');
+    if (typeof item.image_url === 'string' && item.image_url.startsWith('https://')) {
+      const photo = node('img');
+      photo.alt = '';
+      photo.loading = 'lazy';
+      photo.onerror = () => { image.textContent = icons[item.category] ?? '🍴'; };
+      image.replaceChildren(photo);
+      photo.src = item.image_url;
+    }
+    const names = node('div');
+    names.append(node('strong', item.zh));
+    if (item.en) {
+      const en = node('small', item.en);
+      en.lang = 'en';
+      names.append(en);
+    }
+    row.append(image, names);
+    return row;
+  }
+
+  function selectedMenu() {
+    return inventoryData.meals.find(({ meal }) => meal === selectedMeal);
+  }
+
+  function returnButton(item, available) {
+    const measured = isMeasured(item);
+    return button(measured ? '放回' : '＋ 放回', `${item.zh}放回這一餐`,
+      () => openAction('meal_return', item, { qty: measured ? null : Math.min(available, 1), max: available }));
+  }
+
+  function renderMealItems() {
+    const menu = selectedMenu();
+    $('meal-title').textContent = menu?.title || '這餐沒有排菜單';
+    const rows = (menu?.items ?? []).filter((item) => item.planned != null || item.returnable > 0 ||
+      item.deducted > 0 || menu.title).map((item) => {
+      const row = node('div', null, 'meal-item');
+      const info = node('div', null, 'meal-qty');
+      info.append(node('div', item.planned == null ? '預定量未填' : `預定 ${amount(item.planned, item)}`));
+      info.append(node('div', `${item.deducted > 0 ? `已扣 ${amount(item.deducted, item)} · ` : ''}帳上剩 ${amount(item.on_hand, item)}`));
+      row.append(itemIdentity(item), info);
+      if (item.returnable > 0) row.append(returnButton(item, item.returnable));
+      return row;
+    });
+    $('meal-items').replaceChildren(...rows);
+  }
+
+  function quickTake(item, qty) {
+    const action = $('take-purpose').value;
+    const draft = { location: item.location, max: item.qty, qty: qty ?? Math.min(item.qty, 1) };
+    if (action === 'meal_take' && qty != null) {
+      submitInventory(actionPayload(action, item, qty, item.location));
+    } else {
+      openAction(action, item, draft);
+    }
+  }
+
+  function measuredTake(item, planned) {
+    const form = node('form', null, 'measured-take');
+    const label = node('label');
+    const input = node('input', null, 'measured-qty');
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.required = true;
+    input.step = input.min = '0.001';
+    input.max = maxQuantity;
+    input.setAttribute('aria-label', `${item.zh}用掉數量（${unitLabel(item)}）`);
+    label.append(input, node('span', unitLabel(item)));
+    const submit = node('button', '用掉', 'primary');
+    submit.type = 'submit';
+    form.append(label, submit);
+
+    const confirmTake = qty => openAction($('take-purpose').value, item, {
+      location: item.location, qty, max: item.qty,
+    });
+    form.onsubmit = event => {
+      event.preventDefault();
+      confirmTake(input.valueAsNumber);
+    };
+    if (planned > 0) {
+      form.append(button(`−${amount(planned, item)}`, `${item.zh}這一餐預定量 ${amount(planned, item)}`,
+        () => confirmTake(planned)));
+    }
+    return form;
+  }
+
+  function stockCard(item) {
+    const card = node('article', null, 'stock-card');
+    card.setAttribute('aria-label', item.zh);
+    const heading = node('div', null, 'section-head stock-heading');
+    const qty = node('div', null, 'stock-qty');
+    qty.append(node('strong', formatQty.format(item.qty)), node('small', unitLabel(item)));
+    heading.append(itemIdentity(item), qty);
+    card.append(heading);
+    const actions = node('div', null, 'stock-actions');
+    const measured = isMeasured(item);
+    const mealItem = selectedMenu()?.items.find(({ id }) => id === item.id);
+    if (measured) {
+      card.append(measuredTake(item, mealItem?.planned));
+    } else {
+      for (const [count, label] of [[1, '−1'], ...(item.split ? [[0.5, '−½']] : [])]) {
+        const take = button(label, `${item.zh}拿出 ${amount(count, item)}`, () => quickTake(item, count));
+        take.disabled = item.qty < count;
+        actions.append(take);
+      }
+      actions.append(button('自訂', `${item.zh}自訂數量`, () => quickTake(item)));
+    }
+    const returnable = mealItem?.returnable;
+    if (returnable > 0) actions.append(returnButton(item, returnable));
+    actions.append(button('更多', `${item.zh}更多動作`, () => {
+      const choices = ['discard'];
+      if (item.location === 'Freezer') choices.push('thaw');
+      else if (item.freezable > 0) choices.push('freeze');
+      if (inventoryData.leftovers.length) choices.push('leftover');
+      openAction(choices[0], item, {
+        choices, location: item.location, qty: measured ? null : Math.min(item.qty, 1), max: item.qty,
+      });
+    }));
+    const details = node('details');
+    details.append(node('summary', `批次與到期日（${item.batches.length}）`));
+    const lots = node('ul');
+    for (const batch of item.batches) {
+      lots.append(node('li', `${states[batch.state] ?? batch.state} · ${amount(batch.qty, item)} · ${batch.expiry ?? '無到期日'}`));
+    }
+    details.append(lots);
+    card.append(actions, details);
+    return card;
+  }
+
+  function renderStock() {
+    for (const el of $('inventory').querySelectorAll('[data-location]')) {
+      el.setAttribute('aria-pressed', String(el.dataset.location === selectedPlace));
+    }
+    const items = inventoryData.stock.filter(({ location }) => location === selectedPlace).map(stockCard);
+    $('stock-items').replaceChildren(...items.length ? items : [node('p', `目前沒有${places[selectedPlace]}庫存。`)]);
+    $('add-leftover').disabled = inventoryData.leftovers.length === 0;
+  }
+
+  async function loadInventory(message = '') {
+    if (inventoryLoading) return;
+    inventoryLoading = true;
+    $('inventory-refresh').hidden = true;
+    $('inventory-status').textContent = message || '正在讀取冰箱庫存…';
+    $('inventory-content').inert = true;
+    try {
+      const response = await request(null, 'inventory');
+      if (response.status === 401) return unauthorized(proof);
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (data?.version !== 'kitchen-inventory-1') throw new Error();
+      if (!inventoryData || inventoryData.date !== data.date) {
+        selectedMeal = data.next_meal;
+        $('take-purpose').value = 'meal_take';
+      }
+      inventoryData = data;
+      $('current-meal').replaceChildren(...data.meals.map(({ meal }) => new Option(mealNames[meal], meal)));
+      $('current-meal').value = selectedMeal;
+      renderMealItems();
+      renderStock();
+      $('inventory-status').textContent = message;
+      $('inventory-content').hidden = false;
+    } catch {
+      $('inventory-status').textContent = message
+        ? `${message} 庫存讀取失敗，請重新讀取。`
+        : '現在讀不到庫存，請重新讀取。';
+      $('inventory-refresh').hidden = false;
+    } finally {
+      inventoryLoading = false;
+      $('inventory-content').inert = !!pendingAction || inventorySending || !$('inventory-refresh').hidden;
+    }
+  }
+
+  function actionPayload(action, item, qty, location, boxes) {
+    return { id: crypto.randomUUID(), date: inventoryData.date, action, item: item.id, qty,
+      meal: action.startsWith('meal_') ? selectedMeal : null, location: location ?? null,
+      boxes: boxes ?? null, confirmed: !action.startsWith('meal_') || (action === 'meal_take' && isMeasured(item)) };
+  }
+
+  function dialogValues() {
+    const action = $('operation').value;
+    const leftover = action === 'leftover';
+    const item = leftover ? inventoryData.leftovers.find(({ id }) => id === Number($('leftover-item').value))
+      : currentDialog.item;
+    const boxed = leftover && ['box', '盒'].includes(item.unit);
+    const location = leftover ? $('destination').value : currentDialog.location;
+    const boxes = leftover ? $('leftover-boxes').valueAsNumber : null;
+    const qty = boxed ? boxes : $('action-qty').valueAsNumber;
+    return { action, leftover, item, boxed, location, boxes, qty };
+  }
+
+  function updateDialog(resetQty = false) {
+    const { action, leftover, item, boxed, location, boxes } = dialogValues();
+    const measured = isMeasured(item);
+    const allowsOverage = measured && (action === 'meal_take' || action === 'offmenu');
+    const max = leftover || allowsOverage ? maxQuantity : action === 'freeze' ? item.freezable : currentDialog.max;
+    $('action-title').textContent = operations[action];
+    $('leftover-label').hidden = $('boxes-label').hidden = $('destination-label').hidden = !leftover;
+    $('qty-label').hidden = boxed;
+    const qtyInput = $('action-qty');
+    qtyInput.disabled = boxed;
+    qtyInput.classList.toggle('measured-qty', measured);
+    qtyInput.step = item.split ? '0.001' : '1';
+    qtyInput.min = qtyInput.step;
+    qtyInput.max = max;
+    $('qty-title').textContent = `數量（${unitLabel(item)}）`;
+    if (resetQty) {
+      qtyInput.value = currentDialog.qty == null || (measured && leftover) ? ''
+        : allowsOverage ? currentDialog.qty : Math.min(currentDialog.qty, max);
+    }
+    const qty = boxed ? boxes : qtyInput.valueAsNumber;
+    const destination = {
+      meal_take: mealNames[selectedMeal], meal_return: `${mealNames[selectedMeal]}原扣的地點`,
+      offmenu: '記到今天菜單外攝取', discard: '丟掉', thaw: '冷藏', freeze: '冷凍',
+      leftover: places[location],
+    }[action];
+    const source = location && !leftover ? `。${places[location]}取出` : '';
+    const boxText = leftover && !boxed && Number.isFinite(boxes) ? `（${boxes} 盒）` : '';
+    $('action-confirmation').textContent =
+      `${item.zh} ${Number.isFinite(qty) ? amount(qty, item) : ''}${boxText}${source} → ${destination}`;
+    const warning = $('action-warning');
+    warning.hidden = !allowsOverage || !(qty > currentDialog.max);
+    warning.textContent = warning.hidden ? '' : `帳上只剩 ${amount(currentDialog.max, item)}，照你輸入的扣，晚上跟 Ask 核對`;
+  }
+
+  function openAction(action, item, { choices = [action], location, qty = 1, max } = {}) {
+    if (pendingAction || inventorySending || inventoryLoading) return;
+    currentDialog = { item, location, qty, max };
+    $('operation-label').hidden = choices.length === 1;
+    $('operation').replaceChildren(...choices.map((value) => new Option(operations[value], value)));
+    $('operation').value = action;
+    $('leftover-item').replaceChildren(...inventoryData.leftovers.map((row) => new Option(row.zh, row.id)));
+    if (inventoryData.leftovers.some(({ id }) => id === item?.id)) $('leftover-item').value = item.id;
+    $('destination').value = 'Fridge';
+    $('leftover-boxes').value = 1;
+    $('leftover-boxes').disabled = !choices.includes('leftover');
+    updateDialog(true);
+    dialog.showModal();
+  }
+
+  function mountInventoryDialog() {
+    if (dialog) return;
+    const template = $('inventory-dialog-template');
+    template.after(template.content.cloneNode(true));
+    dialog = $('inventory-dialog');
+    $('cancel-inventory').onclick = () => dialog.close();
+    for (const id of ['operation', 'leftover-item']) $(id).onchange = () => updateDialog(true);
+    for (const id of ['destination', 'leftover-boxes', 'action-qty']) $(id).oninput = () => updateDialog();
+    $('inventory-form').onsubmit = (event) => {
+      event.preventDefault();
+      const { action, item, qty, location, boxes } = dialogValues();
+      if (!Number.isFinite(qty) || (action === 'leftover' && !Number.isInteger(boxes))) return;
+      dialog.close();
+      submitInventory(actionPayload(action, item, qty, location, boxes));
+    };
+  }
+
+  async function submitInventory(payload) {
+    if (inventorySending || inventoryLoading || sending) return;
+    pendingAction = payload;
+    inventorySending = true;
+    $('inventory-content').inert = true;
+    $('inventory-retry').hidden = true;
+    $('inventory-status').textContent = '正在記錄…';
+    let refresh = '';
+    try {
+      const response = await request(null, 'inventory', payload);
+      if (response.status === 401) {
+        pendingAction = null;
+        inventoryData = null;
+        return unauthorized(proof);
+      }
+      const result = await response.json();
+      if (response.status >= 500 || typeof result.ok !== 'boolean') throw new Error();
+      pendingAction = null;
+      if (result.ok) {
+        if (payload.meal === 'Dinner') menuDirty = true;
+        refresh = `已記錄${operations[payload.action]}。`;
+        if (result.stock_adjustment > 0) refresh += ' 帳上差額請晚上跟 Ask 核對。';
+      } else {
+        const message = messages[result.error] || '這次沒有記下來，請跟 Ask 核對。';
+        if (['stale_date', 'return_exceeds_taken', 'insufficient_stock', 'already_thawed'].includes(result.error)) {
+          refresh = message;
+        } else {
+          $('inventory-status').textContent = message;
+        }
+      }
+    } catch {
+      $('inventory-status').textContent = '連線中斷，請重試同一筆以確認結果。';
+      $('inventory-retry').hidden = false;
+    } finally {
+      inventorySending = false;
+      if (refresh) await loadInventory(refresh);
+      else $('inventory-content').inert = !!pendingAction;
+      if (menuDirty && activeTab === 'menu') selectTab('menu');
+    }
+  }
+
+  for (const el of $('kitchen-tabs').querySelectorAll('button')) {
+    el.onclick = () => selectTab(el.dataset.tab);
+    el.onkeydown = (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 'menu' : event.key === 'End' ? 'inventory'
+        : activeTab === 'menu' ? 'inventory' : 'menu';
+      selectTab(next);
+      $(`${next}-tab`).focus();
+    };
+  }
+  for (const el of $('inventory').querySelectorAll('[data-location]')) {
+    el.onclick = () => { selectedPlace = el.dataset.location; renderStock(); };
+  }
+  $('current-meal').onchange = (event) => {
+    selectedMeal = event.target.value;
+    renderMealItems();
+    renderStock();
+  };
+  $('add-leftover').onclick = () => openAction('leftover');
+  $('inventory-refresh').onclick = () => loadInventory();
+  $('inventory-retry').onclick = () => submitInventory(pendingAction);
 
   for (const button of buttons) button.onclick = () => tap(button.dataset.choice);
   $('retry').onclick = load;
