@@ -14,7 +14,9 @@
      v8（NW2-Build V41 2026-12-03，工作單 5211b8c4，Ben：「Launchpad 上面也要把 Inbox 拿去置顶，这样我可以快速的寄东西进来」）：
         最上面一顆 NW2-Inbox 大按鈕，固定入口 hq-go?role=NW2-Inbox（不用看板密碼、換代沿用）。
          v8.1（工作單 8ba2cb05，Body-Build V2）：Body 區加 Body-Coach 排序與說明。
-      v9（0298）：審計討論線移到獨立頁，並加入入口。 -->
+      v9（0298）：審計討論線移到獨立頁，並加入入口。
+      v10（NW2-Build V49 2026-12-07 23:5x，Ben：「之前说 Pantry Ask 要拿掉，那你把 Launchpad 的顺序改一下，Build 放到最前面」）：
+         對話區 NW2 組移到最前面（第一張是 NW2-Build），HQ 第二；Pantry-Ask 移到 Pantry 組最後、說明改「即將退休」（工作單 246bf814 新流程上線後拿掉）。 -->
 <style>
   :root {
     color-scheme: light dark;
@@ -210,18 +212,18 @@ const ACCESS_ENTRIES = [
   { name: "系統健康", url: "health.html", description: "查看服務與排程的健康狀態。", check: "page" },
 ];
 const GROUPS = [
-  { label: "HQ 總控",    cls: "hq",     test: (r) => r.role === "HQ" },
   { label: "NW2",        cls: "nw2",    test: (r) => r.role.startsWith("NW2-") },
+  { label: "HQ 總控",    cls: "hq",     test: (r) => r.role === "HQ" },
   { label: "Pantry",     cls: "pantry", test: (r) => r.role.startsWith("Pantry-") },
   { label: "Audit 審計", cls: "audit",  test: (r) => r.role.startsWith("Audit-") },
   { label: "Body",       cls: "body",   test: (r) => r.role.startsWith("Body-") },
   { label: "其他",       cls: "hq",     test: () => true },
 ];
-const ORDER = ["HQ","NW2-Build","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Finance","NW2-Board","Pantry-Ask","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Audit-Build","Body-Build","Body-Coach"];
+const ORDER = ["NW2-Build","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Finance","NW2-Board","HQ","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Pantry-Ask","Audit-Build","Body-Build","Body-Coach"];
 const DESC = {
   "HQ": "跨專案總控、進度與換代", "NW2-Build": "維護、部署、待辦", "NW2-Ask": "每天 12:10／21:30 問你", "NW2-Inbox": "直接輸入：要做的事、提醒、記事",
   "NW2-Lookup": "查證：訊息、會議、錄音", "NW2-Finance": "財務資料上傳與整理", "NW2-Board": "Surface 看板",
-  "Pantry-Ask": "每天 20:20 確認今天、備明天；吃了什麼在這裡講", "Pantry-Kitchen": "怎麼煮、怎麼加熱、果昔", "Pantry-Shop": "採買：幫你操作瀏覽器放購物車", "Pantry-Build": "Pantry 系統（併入 NW2-Build 中）",
+  "Pantry-Ask": "即將退休：題目改併進 NW2-Ask 一起問（新流程上線前照舊）", "Pantry-Kitchen": "怎麼煮、怎麼加熱、果昔", "Pantry-Shop": "採買：幫你操作瀏覽器放購物車", "Pantry-Build": "Pantry 系統（併入 NW2-Build 中）",
   "Audit-Build": "審計系統：案件×階段、AuditReview", "Body-Build": "體態數據系統", "Body-Coach": "體態管理：分析與策略（claude.ai 聊天）",
 };
 // The list uses the board password; hq-go?role= links are public redirects.
