@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d46 · Nothing but a neutral password form until the key is verified (0455; Ben 12/7: English, no mention of a board) -->
 <!-- dash-d45.1 · Groups card fallback label Evening 21:50 (work order e9e2f591) -->
 <!-- dash-d45 · Service usage (0391) -->
 <!-- dash-d29 · Groups -->
@@ -25,8 +26,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d45.1-2026-12-07">
-<title>Daily Board</title>
+<meta name="nw2-board" content="dash-d46-2026-12-07">
+<title>NW2</title>
+<style>
+body.nw2-locked > :not(#login){display:none!important}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -117,7 +121,9 @@ body.night .who{background:#24364F;color:#C3D4FF}
 .day .c{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600}
 .day:not(.busy) .c{color:var(--sub)}
 #login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center}
-#login form{background:var(--card);padding:36px;border-radius:20px;display:flex;flex-direction:column;gap:14px;width:520px}
+body.nw2-locked > #login{display:flex}
+#login form{background:var(--card);padding:clamp(20px,5vw,36px);border-radius:20px;display:flex;flex-direction:column;gap:14px;width:min(520px,calc(100% - 32px))}
+#login button:disabled{opacity:.65;cursor:default}
 #login input{height:52px;font-size:18px;padding:0 14px;border-radius:12px;border:1px solid var(--line)}
 .hchip{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;display:flex;align-items:center;gap:8px}
 .dot{width:10px;height:10px;border-radius:5px;flex:none;background:var(--good)}
@@ -941,7 +947,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
 }
 </style>
 </head>
-<body>
+<body class="nw2-locked">
 <div id="app">
   <header class="hC">
     <div class="util">
@@ -993,11 +999,10 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
     <button type="button" data-panel="health" aria-controls="healthPanel"><span class="nav-name"><span class="nav-icon" aria-hidden="true">✚</span>Health</span><small id="nav-health"></small></button>
   </nav>
 </div>
-<div id="login"><form id="loginForm">
-  <div style="font-size:22px;font-weight:700">Daily Board</div>
-  <label for="key" style="color:var(--sub)">Enter the board key (one time only; it stays in this browser)</label>
-  <input id="key" type="password" autocomplete="off">
-  <button class="btn primary big" type="submit">Start</button>
+<div id="login"><form id="loginForm" lang="en">
+  <label id="loginPrompt" for="key" aria-live="polite" style="color:var(--sub)">Enter password</label>
+  <input id="key" type="password" aria-label="Password" autocomplete="off">
+  <button class="btn primary big" id="loginSubmit" type="submit">Enter</button>
 </form></div>
 <div id="healthPanel"><div class="sheet" id="panel" role="dialog" aria-labelledby="panelTitle"><div style="display:flex;align-items:center;gap:12px"><h2 style="margin:0;font-size:22px;flex:1" id="panelTitle">System Health</h2><button class="btn" id="healthClose" type="button">Close</button></div><div class="list" id="healthBody"></div></div></div>
 <div id="fyiDetail"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="fyiTitle"><div class="fyi-head"><h2 id="fyiTitle"></h2><button class="btn" id="fyiClose" type="button">Close</button></div><div id="fyiBody"></div></section></div>
@@ -1013,13 +1018,25 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
 <script>
 const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-dashboard';
 const POLL_MS = 60_000;
-const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
-let key = store.get('nw2.key');
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  remove(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const BOARD_KEY = 'nw2.key', VERIFIED_KEY = 'nw2.board.verified';
+let key = store.get(BOARD_KEY);
 let sysOpen = false; // health panel: the grey self-repair list stays open across refreshes once Ben opens it (dash-d12)
 let mode = store.get('nw2.mode') || 'auto';
 let page = 'board', pageUntil = 0, pageTicker = null;
 let data = null, lastOk = 0, failing = false, seenKeys = null;
 const $ = (id) => document.getElementById(id);
+const boardLocked = () => document.body.classList.contains('nw2-locked');
+async function keyFingerprint(value) {
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const WDL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -2032,8 +2049,8 @@ function renderNavDot() {
     : $('nav-pantry').classList.contains('urgent') ? 'shopping' : '';
 }
 function drawerAvailable() {
-  return !document.body.classList.contains('resting') && $('off').style.display !== 'block'
-    && !['login', 'healthPanel', 'ritual', 'voice'].some(id => $(id).style.display === 'flex');
+  return !boardLocked() && !document.body.classList.contains('resting') && $('off').style.display !== 'block'
+    && !['healthPanel', 'ritual', 'voice'].some(id => $(id).style.display === 'flex');
 }
 function resetDrawerIdle() {
   if (!drawerOpen) return;
@@ -2330,8 +2347,8 @@ function renderBatt() {
 try { navigator.getBattery?.().then((b) => { batt = b; const on = () => { renderBatt(); load(true); }; b.addEventListener('chargingchange', on); b.addEventListener('levelchange', renderBatt); on(); }).catch(() => {}); } catch {}
 let loadFlight = null, loadFollowUp = null, loadController = null, loadSequence = 0;
 function load(afterCurrent = false) {
-  if (screenOff) return;
-  if (!key) return showLogin();
+  // A restored screen-off state can only be shown after the board has authenticated.
+  if ((screenOff && !boardLocked()) || !key) return;
   if (loadFlight) {
     if (!afterCurrent) return loadFlight;
     return loadFollowUp ??= loadFlight.then(() => {
@@ -2339,23 +2356,26 @@ function load(afterCurrent = false) {
       return load();
     });
   }
+  const validating = boardLocked();
+  if (validating) $('loginSubmit').disabled = true;
   const controller = loadController = new AbortController();
-  loadFlight = loadSnapshot(++loadSequence, controller).finally(() => {
+  loadFlight = loadSnapshot(++loadSequence, controller, key).finally(() => {
     loadFlight = null;
     loadController = null;
+    if (validating) $('loginSubmit').disabled = false;
   });
   return loadFlight;
 }
-async function loadSnapshot(sequence, controller) {
-  const current = () => sequence === loadSequence && !screenOff;
+async function loadSnapshot(sequence, controller, credential) {
+  const current = () => sequence === loadSequence && (!screenOff || boardLocked());
   const timer = setTimeout(() => controller.abort(), 30_000);
   const cancelled = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true }));
   try {
     const b = battInfo();
     const r = await Promise.race([fetch(b ? `${API}?bat=${b.pct}&ac=${b.ac ? 1 : 0}` : API,
-      { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: controller.signal }), cancelled]);
+      { headers: { 'x-nw2-dash': credential }, cache: 'no-store', signal: controller.signal }), cancelled]);
     if (!current()) return;
-    if (r.status === 401) { key = null; return showLogin('That key didn\'t work. Please try again.'); }
+    if (r.status === 401) { lockBoard(); return; }
     if (!r.ok) throw new Error(r.status);
     const fresh = await Promise.race([r.json(), cancelled]);
     if (!current()) return;
@@ -2365,12 +2385,28 @@ async function loadSnapshot(sequence, controller) {
     (fresh.notices?.meetings || []).forEach((mm) => keys.add(mKey({ start: mm.start, title: mm.subject })));
     if (seenKeys) { freshKeys = new Set([...keys].filter((k) => !seenKeys.has(k))); clearTimeout(load.ft); load.ft = setTimeout(() => { freshKeys = new Set(); }, 15_000); }
     seenKeys = keys;
+    if (boardLocked()) {
+      const fingerprint = await keyFingerprint(credential);
+      if (!current()) return;
+      store.set(BOARD_KEY, credential);
+      if (fingerprint) store.set(VERIFIED_KEY, fingerprint);
+      unlockBoard();
+    }
     data = fresh; lastOk = Date.now(); failing = false; render();
     if (page === 'usage') refreshUsagePage();
     if ($('healthPanel').style.display === 'flex') openHealth();
     if (ritual) renderRitual();
   } catch {
     if (!current()) return;
+    if (boardLocked()) {
+      const fingerprint = await keyFingerprint(credential);
+      if (!current()) return;
+      if (!fingerprint || fingerprint !== store.get(VERIFIED_KEY)) {
+        $('loginPrompt').textContent = 'Cannot connect. Try again later.';
+        return;
+      }
+      unlockBoard();
+    }
     failing = true;
     if (!data) render();
   } finally { clearTimeout(timer); }
@@ -2916,7 +2952,7 @@ function codexPage(c, summary, detail) {
     </div></div>`;
 }
 async function refreshCodex() {
-  if (!key || screenOff || codexBusy) return;
+  if (!key || screenOff || boardLocked() || codexBusy) return;
   codexBusy = true;
   try {
     const r = await fetch(API + '?section=codex', { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
@@ -2981,7 +3017,7 @@ function checksPage(health) {
     ${section('alerts', 'Alerts', alerts)}${section('hints', 'Hints', hints)}${section('open', shortCopy('Open alerts (nw2_health_alerts)', 'Open alerts', true), open)}${footer}</div>`;
 }
 async function refreshChecks() {
-  if (!key || screenOff || checksBusy) return;
+  if (!key || screenOff || boardLocked() || checksBusy) return;
   checksBusy = true;
   try {
     const r = await fetch(API + '?section=checks', { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
@@ -3314,10 +3350,38 @@ $('healthPanel').addEventListener('click', (e) => {
   if (e.target.id === 'healthPanel') closeHealth();
 });
 function toast(html, ms = 2500) { const t = $('toastMessage'); t.innerHTML = html; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, ms); }
-function showLogin(msg) { showBoardOverlay('login'); if (msg) toast(msg); $('key').focus(); }
-$('loginForm').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value.trim(); store.set('nw2.key', key); $('login').style.display = 'none'; load(); });
-$('loginForm').addEventListener('submit', refreshCodex);
-$('loginForm').addEventListener('submit', refreshChecks);
+function lockBoard() {
+  document.body.classList.add('nw2-locked');
+  document.title = 'NW2';
+  key = null;
+  store.remove(BOARD_KEY);
+  store.remove(VERIFIED_KEY);
+  data = null;
+  lastOk = 0;
+  seenKeys = null;
+  closeDrawer(false); closeFyiDetail(false); closeHealth(); closeRitual(false); closeVoice();
+  setPage('board');
+  $('toastMessage').hidden = true;
+  $('loginPrompt').textContent = 'Wrong password. Try again.';
+  $('key').value = '';
+  $('key').focus();
+}
+function unlockBoard() {
+  document.body.classList.remove('nw2-locked');
+  document.title = 'Daily Board';
+  $('key').value = '';
+  refreshCodex();
+  refreshChecks();
+  if (Date.now() - wxAt > 30 * 60e3) loadWxNow();
+}
+$('loginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!boardLocked() || loadFlight) return;
+  key = $('key').value.trim() || key;
+  if (!key) return;
+  $('loginPrompt').textContent = 'Enter password';
+  load();
+});
 document.addEventListener('click', (e) => {
   if (e.target.closest('.cds')) { openHealth('countdowns'); return; }
   const mb = e.target.closest('[data-mrep]');
@@ -3456,26 +3520,25 @@ let firstTap = true;
 document.addEventListener('pointerdown', (e) => {
   if (!firstTap) return;
   if (fsOn()) { firstTap = false; return; }
-  if (e.target.closest('#fs, #login')) return;
+  if (boardLocked() || e.target.closest('#fs')) return;
   toggleFs().then(() => { if (fsOn()) firstTap = false; });
 }, { capture: true });
 // Ben 2026-10-27: the Surface start-up script sends one harmless key (F13) after opening the board, so it goes full screen
 // by itself. Any first key except Escape counts; never while the key-entry box is showing.
 document.addEventListener('keydown', (e) => {
-  if (!firstTap || e.key === 'Escape' || $('login').style.display === 'flex') return;
+  if (!firstTap || e.key === 'Escape' || boardLocked()) return;
   if (fsOn()) { firstTap = false; return; }
   toggleFs().then(() => { if (fsOn()) firstTap = false; });
 }, { capture: true });
 if (screenOff) { $('off').style.display = 'block'; document.body.classList.add('resting'); }
 // While the screen is off nothing is fetched; waking catches up at once (setScreenOff(false)).
 let wxAt = 0;
-function loadWxNow() { if (!screenOff) { wxAt = Date.now(); loadWx(); } }
-wake(); tick(); render(); load(); fsLabel(); setInterval(() => { if (!screenOff) load(); }, POLL_MS);
-refreshCodex();
+function loadWxNow() { if (!screenOff && !boardLocked()) { wxAt = Date.now(); loadWx(); } }
+wake(); tick(); render(); load(); fsLabel(); setInterval(load, POLL_MS);
+if (!key) $('key').focus();
 setInterval(() => { if (codexTimer === null) refreshCodex(); }, 5 * 60_000);
-refreshChecks();
 setInterval(() => { if (checksTimer === null) refreshChecks(); }, 5 * 60_000);
-loadWxNow(); setInterval(() => { if (!screenOff) loadWxNow(); }, 30 * 60e3);
+setInterval(loadWxNow, 30 * 60e3);
 // Once a day (04:00) reload to pick up a new version of this page, but only when there is one
 // (compares the HTML on the server with the copy fetched at start-up; inside the shell only this board reloads).
 let selfHtml = null;
