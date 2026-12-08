@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="nw2-locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>人物 · NW2</title>
+<title>NW2</title>
 <style>
   :root { color-scheme: light dark; --paper:#f1f5f3; --surface:#fff; --ink:#171f25; --muted:#50626a;
     --line:#cedbd5; --field:#839990; --accent:#17634c; --soft:#e4efe9; --waiting:#784810; --warm:#faf0db; }
@@ -55,17 +55,41 @@
   @media (max-width:480px) { .toolbar { grid-template-columns:minmax(0,1fr) auto; }
     .toolbar label:first-child { grid-column:1/-1; } }
 </style>
+<style>
+html.nw2-locked { color-scheme: light dark; }
+html.nw2-locked body {
+  display: grid; place-items: center; min-height: 100vh; min-height: 100dvh;
+  box-sizing: border-box; margin: 0; padding: 20px;
+  background: Canvas; color: CanvasText;
+}
+.nw2-lock-form, html.nw2-locked body > :not(.nw2-lock-form) { display: none !important; }
+html.nw2-locked body > .nw2-lock-form {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px; width: min(100%, 24rem); box-sizing: border-box; margin: 0;
+  color: CanvasText; font: 16px/1.5 system-ui, sans-serif;
+}
+.nw2-lock-form > p { grid-column: 1 / -1; margin: 0; text-align: center; }
+.nw2-lock-form > :is(input, button) {
+  appearance: none; min-width: 0; min-height: 48px; box-sizing: border-box; margin: 0;
+  padding: 8px 16px; border: 1px solid GrayText; border-radius: 8px; font: inherit;
+}
+.nw2-lock-form > input { width: 100%; background: Field; color: FieldText; }
+.nw2-lock-form > button { background: ButtonFace; color: ButtonText; cursor: pointer; }
+.nw2-lock-form > button:disabled { color: GrayText; cursor: wait; }
+.nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+</style>
 </head>
 <body>
+<form class="nw2-lock-form" id="login" lang="zh-Hant">
+  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
+  <input id="dashboard-key" type="password" aria-label="看板密鑰" autocomplete="off" required>
+  <button type="submit">進入</button>
+</form>
 <main>
   <nav aria-label="看板導覽"><a href="hq.html">← Launchpad</a></nav>
   <h1>人物</h1>
   <div id="gate" class="panel">
     <p id="message" role="status">正在讀取人物…</p>
-    <form id="login" hidden>
-      <label>看板密鑰 <input id="dashboard-key" type="password" autocomplete="off" required></label>
-      <button type="submit">進入</button>
-    </form>
     <button id="retry" type="button" hidden>重試</button>
   </div>
   <div id="view" hidden>
@@ -79,6 +103,70 @@
   </div>
 </main>
 <script>
+// Store a proof only after the backend accepts this credential.
+const pageLock = (() => {
+  const root = document.documentElement;
+  const form = document.querySelector('.nw2-lock-form');
+  const prompt = document.getElementById('nw2-lock-prompt');
+  const field = form.querySelector('input');
+  const button = form.querySelector('button');
+  const proofSlot = 'nw2.key' + '.verified';
+  let memoryProof = '';
+
+  const locked = () => root.classList.contains('nw2-locked');
+  function open() {
+    document.title = '人物 · NW2';
+    root.classList.remove('nw2-locked');
+  }
+  function close(message, focus = false) {
+    root.classList.add('nw2-locked');
+    document.title = 'NW2';
+    prompt.textContent = message;
+    button.disabled = false;
+    if (focus) field.focus({ preventScroll: true });
+  }
+  function readProof() {
+    try { return localStorage.getItem(proofSlot); } catch { return memoryProof; }
+  }
+  function writeProof(proof) {
+    memoryProof = proof;
+    try {
+      if (proof) localStorage.setItem(proofSlot, proof);
+      else localStorage.removeItem(proofSlot);
+    } catch {}
+  }
+  return {
+    locked,
+    async begin(credential) {
+      if (locked()) {
+        prompt.textContent = '請輸入密碼';
+        button.disabled = true;
+      }
+      try {
+        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(credential));
+        return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+      } catch { return ''; }
+    },
+    accept(proof) {
+      if (proof) writeProof(proof);
+      open();
+    },
+    reject(proof, message) {
+      if (proof && proof === readProof()) writeProof('');
+      field.value = '';
+      close(message, true);
+    },
+    recover(proof) {
+      if (proof && proof === readProof()) {
+        open();
+        return true;
+      }
+      close('連不上，稍後再試');
+      return false;
+    },
+  };
+})();
+
 'use strict';
 const STORAGE = 'nw2.key';
 const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-report-view?view=people';
@@ -180,7 +268,7 @@ function saveKey(value) {
   } catch {}
 }
 
-function gate(message, login = false, retry = '') {
+function gate(message, retry = '') {
   people = [];
   activeKey = '';
   $('cards').replaceChildren();
@@ -189,16 +277,15 @@ function gate(message, login = false, retry = '') {
   $('view').hidden = true;
   $('gate').hidden = false;
   $('message').textContent = message;
-  $('login').hidden = !login;
   $('retry').hidden = !retry;
   $('retry').onclick = retry ? () => load(retry) : null;
-  if (login) $('dashboard-key').focus();
 }
 
 async function load(value, refresh = false) {
   if (loading) return;
   loading = true;
   const focused = document.activeElement;
+  const proof = await pageLock.begin(value);
   $('refresh').disabled = true;
   $('view').setAttribute('aria-busy', 'true');
   if (!refresh) gate('正在讀取人物…');
@@ -209,7 +296,8 @@ async function load(value, refresh = false) {
     });
     if (response.status === 401) {
       if (savedKey() === value) saveKey('');
-      gate('密鑰未通過驗證，請重新輸入。', true);
+      gate('');
+      pageLock.reject(proof, '密鑰未通過驗證，請重新輸入。');
       return;
     }
     if (!response.ok) throw new Error('people unavailable');
@@ -219,11 +307,12 @@ async function load(value, refresh = false) {
     render();
     activeKey = value;
     saveKey(value);
+    pageLock.accept(proof);
     $('gate').hidden = true;
     $('view').hidden = false;
     if (!refresh) $('search').focus({ preventScroll: true });
   } catch {
-    gate('目前無法讀取人物，請稍後重試。', false, value);
+    if (pageLock.recover(proof)) gate('目前無法讀取人物，請稍後重試。', value);
     if (focused === $('refresh') || focused === $('retry')) $('retry').focus();
   } finally {
     loading = false;
@@ -245,7 +334,6 @@ $('sort').onchange = render;
 $('refresh').onclick = () => load(activeKey, true);
 const saved = savedKey();
 if (saved) load(saved);
-else gate('請輸入看板密鑰以查看人物。', true);
 </script>
 </body>
 </html>

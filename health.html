@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="nw2-locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>System Health</title>
+<title>NW2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <!-- System health detail page (dash-d7, NW2-Lab handoff 2026-11-04). Opened from the board's health panel ("Details");
@@ -23,6 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',s
 button{font-family:inherit;cursor:pointer}
 .num{font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
 #app{min-height:100vh;display:flex;flex-direction:column;padding:28px 40px 32px;gap:18px;max-width:1800px;margin:0 auto}
+#app[hidden]{display:none}
 header{display:flex;align-items:center;gap:20px}
 header h1{margin:0;font-size:30px;font-weight:700;flex:1}
 .clock{font-size:22px;color:var(--sub)}
@@ -85,8 +86,36 @@ tr.open td{background:var(--badbg)}
 /* tall portrait monitor */
 @media (min-aspect-ratio:1/1) and (min-width:1800px){ #app{padding:36px 56px} .tile .big{font-size:56px} table{font-size:16px} }
 </style>
+<style>
+html.nw2-locked { color-scheme: light dark; }
+html.nw2-locked body {
+  display: grid; place-items: center; min-height: 100vh; min-height: 100dvh;
+  box-sizing: border-box; margin: 0; padding: 20px;
+  background: Canvas; color: CanvasText;
+}
+.nw2-lock-form, html.nw2-locked body > :not(.nw2-lock-form) { display: none !important; }
+html.nw2-locked body > .nw2-lock-form {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px; width: min(100%, 24rem); box-sizing: border-box; margin: 0;
+  color: CanvasText; font: 16px/1.5 system-ui, sans-serif;
+}
+.nw2-lock-form > p { grid-column: 1 / -1; margin: 0; text-align: center; }
+.nw2-lock-form > :is(input, button) {
+  appearance: none; min-width: 0; min-height: 48px; box-sizing: border-box; margin: 0;
+  padding: 8px 16px; border: 1px solid GrayText; border-radius: 8px; font: inherit;
+}
+.nw2-lock-form > input { width: 100%; background: Field; color: FieldText; }
+.nw2-lock-form > button { background: ButtonFace; color: ButtonText; cursor: pointer; }
+.nw2-lock-form > button:disabled { color: GrayText; cursor: wait; }
+.nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+</style>
 </head>
 <body>
+<form class="nw2-lock-form" id="login" lang="zh-Hant">
+  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
+  <input id="dashboard-key" type="password" aria-label="看板密碼" autocomplete="current-password" required>
+  <button type="submit">解鎖</button>
+</form>
 <div id="app">
   <header><h1>System Health</h1><span class="clock num" id="clock"></span><button class="back" id="back" type="button">← Back</button></header>
   <div class="status" id="status">Loading…</div>
@@ -99,9 +128,74 @@ tr.open td{background:var(--badbg)}
 </div>
 <div id="msg"><div id="msgText"></div><button class="back" type="button" data-back>← Back to the board</button></div>
 <script>
+// Store a proof only after the backend accepts this credential.
+const pageLock = (() => {
+  const root = document.documentElement;
+  const form = document.querySelector('.nw2-lock-form');
+  const prompt = document.getElementById('nw2-lock-prompt');
+  const field = form.querySelector('input');
+  const button = form.querySelector('button');
+  const proofSlot = 'nw2.key' + '.verified';
+  let memoryProof = '';
+
+  const locked = () => root.classList.contains('nw2-locked');
+  function open() {
+    document.title = 'System Health';
+    root.classList.remove('nw2-locked');
+  }
+  function close(message, focus = false) {
+    root.classList.add('nw2-locked');
+    document.title = 'NW2';
+    prompt.textContent = message;
+    button.disabled = false;
+    if (focus) field.focus({ preventScroll: true });
+  }
+  function readProof() {
+    try { return localStorage.getItem(proofSlot); } catch { return memoryProof; }
+  }
+  function writeProof(proof) {
+    memoryProof = proof;
+    try {
+      if (proof) localStorage.setItem(proofSlot, proof);
+      else localStorage.removeItem(proofSlot);
+    } catch {}
+  }
+  return {
+    locked,
+    async begin(credential) {
+      if (locked()) {
+        prompt.textContent = '請輸入密碼';
+        button.disabled = true;
+      }
+      try {
+        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(credential));
+        return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+      } catch { return ''; }
+    },
+    accept(proof) {
+      if (proof) writeProof(proof);
+      open();
+    },
+    reject(proof, message) {
+      if (proof && proof === readProof()) writeProof('');
+      field.value = '';
+      close(message, true);
+    },
+    recover(proof) {
+      if (proof && proof === readProof()) {
+        open();
+        return true;
+      }
+      close('連不上，稍後再試');
+      return false;
+    },
+  };
+})();
+
 const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-dashboard';
+const STORAGE = 'nw2.key';
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } } };
-const key = store.get('nw2.key');
+let key = store.get(STORAGE);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const usd = (n) => n == null ? '—' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -142,14 +236,43 @@ const tick = () => { const c = chi(); $('clock').textContent = c.hm; document.bo
 tick(); setInterval(tick, 15e3);
 
 let data = null;
+let loading = false;
+let retryTimer;
 async function load() {
-  if (!key) { showMsg('Open the board once to enter the key, then come back here.'); return; }
+  if (loading || !key) return;
+  loading = true;
+  clearTimeout(retryTimer);
+  const proof = await pageLock.begin(key);
   try {
-    const r = await fetch(API + '?section=health_detail', { headers: { 'x-nw2-dash': key }, cache: 'no-store' });
-    if (r.status === 401) { showMsg('The saved key was not accepted. Go back to the board and enter it again.'); return; }
-    if (!r.ok) throw new Error(r.status);
-    data = await r.json(); $('msg').style.display = 'none'; render();
-  } catch { if (!data) showMsg("Can't reach NW2 right now. It'll retry in a minute."); setTimeout(load, 60e3); }
+    const r = await fetch(API + '?section=health_detail', {
+      headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(20_000),
+    });
+    if (r.status === 401) {
+      try { if (store.get(STORAGE) === key) localStorage.removeItem(STORAGE); } catch {}
+      key = '';
+      data = null;
+      $('app').hidden = true;
+      pageLock.reject(proof, '密碼不對，請再試一次');
+      return;
+    }
+    if (!r.ok) throw new Error('Health data unavailable');
+    const payload = await r.json();
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Invalid health data');
+    data = payload;
+    $('app').hidden = false;
+    pageLock.accept(proof);
+    render();
+    $('msg').style.display = 'none';
+    try { localStorage.setItem(STORAGE, key); } catch {}
+  } catch {
+    if (pageLock.recover(proof)) {
+      if (!data) $('app').hidden = true;
+      showMsg("Can't reach NW2 right now. It'll retry in a minute.");
+    }
+    retryTimer = setTimeout(load, 60_000);
+  } finally {
+    loading = false;
+  }
 }
 function showMsg(t) { $('msgText').textContent = t; $('msg').style.display = 'flex'; }
 
@@ -310,7 +433,16 @@ function failuresTable() {
   }</tbody></table>`;
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => data && render(), 150); });
-load(); setInterval(load, 5 * 60e3);
+$('login').addEventListener('submit', event => {
+  event.preventDefault();
+  if (loading) return;
+  const field = $('dashboard-key');
+  key = field.value.trim();
+  field.value = '';
+  if (key) void load();
+});
+void load();
+setInterval(load, 5 * 60e3);
 </script>
 </body>
 </html>

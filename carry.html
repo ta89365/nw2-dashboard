@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="nw2-locked">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <title>今天出門要帶什麼</title>
+  <title>NW2</title>
   <style>
     :root {
       color-scheme: light;
@@ -52,13 +52,41 @@
     label, input { display: block; width: 100%; }
     input { margin: 4px 0 10px; border: 1px solid #87978c; padding: 6px 10px; }
     #message, #empty, #status { margin: 0; }
-    #retry, #login { margin-top: 10px; }
+    #retry { margin-top: 10px; }
     #status { color: #405248; font-size: 16px; }
     #status:not(:empty) { margin-top: 12px; }
     @media (max-width: 340px) { .label { font-size: 17px; } }
   </style>
+<style>
+html.nw2-locked { color-scheme: light dark; }
+html.nw2-locked body {
+  display: grid; place-items: center; min-height: 100vh; min-height: 100dvh;
+  box-sizing: border-box; margin: 0; padding: 20px;
+  background: Canvas; color: CanvasText;
+}
+.nw2-lock-form, html.nw2-locked body > :not(.nw2-lock-form) { display: none !important; }
+html.nw2-locked body > .nw2-lock-form {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px; width: min(100%, 24rem); box-sizing: border-box; margin: 0;
+  color: CanvasText; font: 16px/1.5 system-ui, sans-serif;
+}
+.nw2-lock-form > p { grid-column: 1 / -1; margin: 0; text-align: center; }
+.nw2-lock-form > :is(input, button) {
+  appearance: none; min-width: 0; min-height: 48px; box-sizing: border-box; margin: 0;
+  padding: 8px 16px; border: 1px solid GrayText; border-radius: 8px; font: inherit;
+}
+.nw2-lock-form > input { width: 100%; background: Field; color: FieldText; }
+.nw2-lock-form > button { background: ButtonFace; color: ButtonText; cursor: pointer; }
+.nw2-lock-form > button:disabled { color: GrayText; cursor: wait; }
+.nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+</style>
 </head>
 <body>
+<form class="nw2-lock-form" id="login" lang="zh-Hant">
+  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
+  <input id="passphrase" type="password" aria-label="廚房密鑰" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+  <button type="submit">解鎖</button>
+</form>
 <main>
   <header>
     <h1>今天出門要帶什麼</h1>
@@ -66,11 +94,6 @@
   </header>
   <section id="gate" class="panel" aria-label="清單連線狀態">
     <p id="message" role="status">正在讀取清單…</p>
-    <form id="login" hidden>
-      <label for="passphrase">廚房密鑰</label>
-      <input id="passphrase" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-      <button type="submit">解鎖</button>
-    </form>
     <button id="retry" type="button" hidden>重新讀取</button>
   </section>
   <section id="view" aria-label="出門清單" hidden>
@@ -80,10 +103,76 @@
   </section>
 </main>
 <script>
+// Store a proof only after the backend accepts this credential.
+const pageLock = (() => {
+  const root = document.documentElement;
+  const form = document.querySelector('.nw2-lock-form');
+  const prompt = document.getElementById('nw2-lock-prompt');
+  const field = form.querySelector('input');
+  const button = form.querySelector('button');
+  const proofSlot = 'nw2.kitchen.key' + '.verified';
+  let memoryProof = '';
+
+  const locked = () => root.classList.contains('nw2-locked');
+  function open() {
+    document.title = '今天出門要帶什麼';
+    root.classList.remove('nw2-locked');
+  }
+  function close(message, focus = false) {
+    root.classList.add('nw2-locked');
+    document.title = 'NW2';
+    prompt.textContent = message;
+    button.disabled = false;
+    if (focus) field.focus({ preventScroll: true });
+  }
+  function readProof() {
+    try { return localStorage.getItem(proofSlot); } catch { return memoryProof; }
+  }
+  function writeProof(proof) {
+    memoryProof = proof;
+    try {
+      if (proof) localStorage.setItem(proofSlot, proof);
+      else localStorage.removeItem(proofSlot);
+    } catch {}
+  }
+  return {
+    locked,
+    async begin(credential) {
+      if (locked()) {
+        prompt.textContent = '請輸入密碼';
+        button.disabled = true;
+      }
+      try {
+        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(credential));
+        return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+      } catch { return ''; }
+    },
+    accept(proof) {
+      if (proof) writeProof(proof);
+      open();
+    },
+    reject(proof, message) {
+      if (proof && proof === readProof()) writeProof('');
+      field.value = '';
+      close(message, true);
+    },
+    recover(proof) {
+      if (proof && proof === readProof()) {
+        open();
+        return true;
+      }
+      close('連不上，稍後再試');
+      return false;
+    },
+  };
+})();
+
   const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-kitchen';
   const STORAGE = 'nw2.kitchen.key';
   const $ = id => document.getElementById(id);
   let key = '';
+  let proof;
+  let loading = false;
 
   function getKey() {
     try { return localStorage.getItem(STORAGE) || ''; } catch { return ''; }
@@ -101,14 +190,14 @@
     $('date').hidden = true;
     $('gate').hidden = false;
     $('message').textContent = message;
-    $('login').hidden = mode !== 'login';
     $('retry').hidden = mode !== 'retry';
   }
 
-  function unauthorized() {
+  function unauthorized(proof) {
     if (getKey() === key) saveKey('');
     key = '';
-    gate('廚房密鑰未通過驗證，請重新輸入。', 'login');
+    gate('');
+    pageLock.reject(proof, '廚房密鑰未通過驗證，請重新輸入。');
   }
 
   function request(itemKey) {
@@ -159,16 +248,23 @@
   }
 
   async function load(message = '') {
+    if (loading) return;
+    loading = true;
+    proof = await pageLock.begin(key);
     gate('正在讀取清單…');
     $('status').textContent = '';
     try {
       const response = await request();
-      if (response.status === 401) return unauthorized();
+      if (response.status === 401) return unauthorized(proof);
       if (!response.ok) throw new Error();
       render(await response.json());
       $('status').textContent = message;
+      saveKey(key);
+      pageLock.accept(proof);
     } catch {
-      gate('現在讀不到出門清單，請稍後再試。', 'retry');
+      if (pageLock.recover(proof)) gate('現在讀不到出門清單，請稍後再試。', 'retry');
+    } finally {
+      loading = false;
     }
   }
 
@@ -178,7 +274,7 @@
     $('status').textContent = '正在勾除…';
     try {
       const response = await request(itemKey);
-      if (response.status === 401) return unauthorized();
+      if (response.status === 401) return unauthorized(proof);
       if (response.status === 404) return load('清單已更新。');
       if (response.status === 429) {
         $('status').textContent = '今天已達勾除與晚餐回報上限。';
@@ -197,11 +293,11 @@
 
   $('login').addEventListener('submit', event => {
     event.preventDefault();
+    if (loading) return;
     const field = $('passphrase');
     key = field.value.trim();
     if (!key) return;
     field.value = '';
-    saveKey(key);
     load();
   });
   $('retry').addEventListener('click', () => load());
@@ -210,11 +306,9 @@
   if (fragment.has('k')) {
     history.replaceState(null, '', location.pathname + location.search);
     key = fragment.get('k').trim();
-    if (key) saveKey(key);
   }
   key ||= getKey();
   if (key) load();
-  else gate('請輸入廚房密鑰。', 'login');
 </script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="nw2-locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NW2 Launchpad</title>
+<title>NW2</title>
 <!-- hq-go 清單頁 v3（Board 2026-11-10：清單要看板密碼；v2 HQ 2026-11-10）。Edge Function 只給 JSON，這頁放 GitHub Pages，讀 hq-go?format=json。
      每張卡的連結是固定網址 hq-go?role=<角色>，換代後不用改；想固定就把卡片名稱拖到書籤列。
      v2：按專案分組（HQ／NW2／Pantry）、卡片、版本徽章、生成中標記、手機一欄、可直接複製固定連結。
@@ -78,8 +78,36 @@
   footer code { font-size:12px; background:var(--card); border:1px solid var(--line); padding:1px 5px; border-radius:5px; }
   @media (max-width:520px) { body { padding:14px 12px 32px; } .grid { grid-template-columns:1fr; } }
 </style>
+<style>
+html.nw2-locked { color-scheme: light dark; }
+html.nw2-locked body {
+  display: grid; place-items: center; min-height: 100vh; min-height: 100dvh;
+  box-sizing: border-box; margin: 0; padding: 20px;
+  background: Canvas; color: CanvasText;
+}
+.nw2-lock-form, html.nw2-locked body > :not(.nw2-lock-form) { display: none !important; }
+html.nw2-locked body > .nw2-lock-form {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px; width: min(100%, 24rem); box-sizing: border-box; margin: 0;
+  color: CanvasText; font: 16px/1.5 system-ui, sans-serif;
+}
+.nw2-lock-form > p { grid-column: 1 / -1; margin: 0; text-align: center; }
+.nw2-lock-form > :is(input, button) {
+  appearance: none; min-width: 0; min-height: 48px; box-sizing: border-box; margin: 0;
+  padding: 8px 16px; border: 1px solid GrayText; border-radius: 8px; font: inherit;
+}
+.nw2-lock-form > input { width: 100%; background: Field; color: FieldText; }
+.nw2-lock-form > button { background: ButtonFace; color: ButtonText; cursor: pointer; }
+.nw2-lock-form > button:disabled { color: GrayText; cursor: wait; }
+.nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+</style>
 </head>
 <body>
+<form class="nw2-lock-form" id="keyForm" lang="zh-Hant">
+  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
+  <input id="keyIn" type="password" aria-label="看板密碼" autocomplete="current-password" required>
+  <button type="submit">進入</button>
+</form>
 <header>
   <h1>NW2 Launchpad</h1>
   <div class="hint" id="updated">讀取中…</div>
@@ -101,6 +129,70 @@
   點「開啟」進現任對話。每個角色的固定入口是 <code>hq-go?role=角色</code>，可先複製存成書籤，登記現任連結後即可使用，換代也沿用。橘色卡＝接班人正在出生中。
 </footer>
 <script>
+// Store a proof only after the backend accepts this credential.
+const pageLock = (() => {
+  const root = document.documentElement;
+  const form = document.querySelector('.nw2-lock-form');
+  const prompt = document.getElementById('nw2-lock-prompt');
+  const field = form.querySelector('input');
+  const button = form.querySelector('button');
+  const proofSlot = 'nw2.key' + '.verified';
+  let memoryProof = '';
+
+  const locked = () => root.classList.contains('nw2-locked');
+  function open() {
+    document.title = 'NW2 Launchpad';
+    root.classList.remove('nw2-locked');
+  }
+  function close(message, focus = false) {
+    root.classList.add('nw2-locked');
+    document.title = 'NW2';
+    prompt.textContent = message;
+    button.disabled = false;
+    if (focus) field.focus({ preventScroll: true });
+  }
+  function readProof() {
+    try { return localStorage.getItem(proofSlot); } catch { return memoryProof; }
+  }
+  function writeProof(proof) {
+    memoryProof = proof;
+    try {
+      if (proof) localStorage.setItem(proofSlot, proof);
+      else localStorage.removeItem(proofSlot);
+    } catch {}
+  }
+  return {
+    locked,
+    async begin(credential) {
+      if (locked()) {
+        prompt.textContent = '請輸入密碼';
+        button.disabled = true;
+      }
+      try {
+        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(credential));
+        return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+      } catch { return ''; }
+    },
+    accept(proof) {
+      if (proof) writeProof(proof);
+      open();
+    },
+    reject(proof, message) {
+      if (proof && proof === readProof()) writeProof('');
+      field.value = '';
+      close(message, true);
+    },
+    recover(proof) {
+      if (proof && proof === readProof()) {
+        open();
+        return true;
+      }
+      close('連不上，稍後再試');
+      return false;
+    },
+  };
+})();
+
 const API = "https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/hq-go?format=json";
 const roleURL = (role) => new URL(`?role=${encodeURIComponent(role)}`, API).href;
 const ACCESS_ENTRIES = [
@@ -132,23 +224,17 @@ const DESC = {
   "Pantry-Ask": "每天 20:20 確認今天、備明天；吃了什麼在這裡講", "Pantry-Kitchen": "怎麼煮、怎麼加熱、果昔", "Pantry-Shop": "採買：幫你操作瀏覽器放購物車", "Pantry-Build": "Pantry 系統（併入 NW2-Build 中）",
   "Audit-Build": "審計系統：案件×階段、AuditReview", "Body-Build": "體態數據系統", "Body-Coach": "體態管理：分析與策略（claude.ai 聊天）",
 };
-// v3（11/10，Ben 選「清單上鎖、跳轉不鎖」）：清單要帶看板密碼。和看板同網域，直接用看板存的 localStorage nw2.key；
-// 沒有或 401 → 顯示輸入框（存回同一個 nw2.key，看板也能用）。卡片連結 hq-go?role= 不用密碼。
-const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
-let key = store.get("nw2.key");
-function askKey(msg, focus = true) {
-  const mount = document.getElementById("main");
-  document.getElementById("updated").textContent = "";
-  mount.innerHTML = `<form id="keyForm" class="empty" style="display:flex;flex-direction:column;gap:10px;align-items:center">
-    <div>${msg}</div>
-    <input id="keyIn" type="password" autocomplete="current-password" placeholder="看板密碼" style="font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #8886;min-width:240px">
-    <button type="submit" class="copy" style="padding:8px 18px">進入</button></form>`;
-  document.getElementById("keyForm").addEventListener("submit", (e) => {
-    e.preventDefault(); key = document.getElementById("keyIn").value.trim();
-    if (!key) return; store.set("nw2.key", key); load();
-  });
-  if (focus) document.getElementById("keyIn").focus({ preventScroll: true });
-}
+// The list uses the board password; hq-go?role= links are public redirects.
+const STORAGE = "nw2.key";
+let key;
+try { key = localStorage.getItem(STORAGE); } catch {}
+const keyInput = document.getElementById("keyIn");
+document.getElementById("keyForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  key = keyInput.value.trim();
+  keyInput.value = "";
+  if (key) void load();
+});
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (s) => (s || "").replace("T", " ").slice(5, 16).replace("-", "/") || "—";
 const short = (role) => role.replace(/^(NW2|Pantry|Audit|Body)-/, "");
@@ -253,66 +339,67 @@ function showRoleAccess(currentByRole, reason, status = "建置中") {
   });
 }
 
-function load() {
-const dash = key;
-if (!dash) {
-  showRoleAccess(null, "請先在本頁輸入看板密碼，以確認現任連結。");
-  askKey("請輸入看板密碼（和 Surface 看板同一組；這台瀏覽器開過看板就不用再輸入）", false);
-  return;
-}
-showRoleAccess(null, "正在確認現任連結。", "檢查中");
-document.getElementById("main").innerHTML = '<div class="empty">讀取中…</div>';
-fetch(API, {
-  cache: "no-store", headers: { "x-nw2-dash": dash }, signal: globalThis.AbortSignal?.timeout?.(30_000),
-}).then((res) => {
-  if (res.status === 401) { const e = new Error("unauthorized"); e.auth = true; throw e; }
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-}).then((j) => {
-  if (dash !== key) return;
-  if (!Array.isArray(j.rows)) throw new Error("Invalid list");
-  const rows = j.rows.slice().sort((a, b) => {
-    const ia = ORDER.indexOf(a.role), ib = ORDER.indexOf(b.role);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.role.localeCompare(b.role) || (a.version ?? 0) - (b.version ?? 0);
+function checkPageCards() {
+  ACCESS_ENTRIES.forEach((entry, i) => {
+    if (entry.check === "page") void checkPageAccess(entry, accessSlots[i]);
   });
-  const main = document.getElementById("main");
-  const currentByRole = new Map(rows.filter((r) => r.status === "Current" && r.has_url === true).map((r) => [r.role, r]));
-  showRoleAccess(currentByRole, "現任連結尚未登記。");
-  if (!rows.length) {
-    main.innerHTML = '<div class="empty">目前沒有登記的對話</div>';
+}
+
+async function load() {
+  const dash = key;
+  if (!dash) return;
+  const proof = await pageLock.begin(dash);
+  try {
+    const res = await fetch(API, {
+      cache: "no-store", headers: { "x-nw2-dash": dash }, signal: globalThis.AbortSignal?.timeout?.(30_000),
+    });
+    if (res.status === 401) {
+      try { if (localStorage.getItem(STORAGE) === dash) localStorage.removeItem(STORAGE); } catch {}
+      key = "";
+      pageLock.reject(proof, "密碼不對，請再試一次");
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const j = await res.json();
+    if (!Array.isArray(j.rows)) throw new Error("Invalid list");
+    const rows = j.rows.slice().sort((a, b) => {
+      const ia = ORDER.indexOf(a.role), ib = ORDER.indexOf(b.role);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.role.localeCompare(b.role) || (a.version ?? 0) - (b.version ?? 0);
+    });
+    const main = document.getElementById("main");
+    const currentByRole = new Map(rows.filter((r) => r.status === "Current" && r.has_url === true).map((r) => [r.role, r]));
+    showRoleAccess(currentByRole, "現任連結尚未登記。");
+    if (!rows.length) {
+      main.innerHTML = '<div class="empty">目前沒有登記的對話</div>';
+      document.getElementById("updated").textContent = "";
+    } else {
+      const used = new Set(); let html = "";
+      for (const g of GROUPS) {
+        const mine = rows.filter((r) => !used.has(r) && g.test(r));
+        if (!mine.length) continue;
+        mine.forEach((r) => used.add(r));
+        html += `<section><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid">${mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("")}</div></section>`;
+      }
+      main.innerHTML = html;
+      const now = new Date();
+      document.getElementById("updated").textContent = `${rows.length} 個對話 · ${now.toLocaleTimeString("zh-Hant", { hour: "2-digit", minute: "2-digit" })} 更新`;
+      if (!main.dataset.bound) main.dataset.bound = "1", main.parentElement.addEventListener("click", (e) => {
+        const button = e.target.closest(".copy[data-link]");
+        if (button) void copyRoleLink(button);
+      });
+    }
+    try { localStorage.setItem(STORAGE, dash); } catch {}
+    pageLock.accept(proof);
+    checkPageCards();
+  } catch {
+    if (!pageLock.recover(proof)) return;
+    checkPageCards();
+    showRoleAccess(null, "目前無法確認現任連結，請稍後重新整理。");
+    document.getElementById("main").innerHTML = '<div class="err">讀不到清單，請稍後重新整理。</div>';
     document.getElementById("updated").textContent = "";
-    return;
   }
-  const used = new Set(); let html = "";
-  for (const g of GROUPS) {
-    const mine = rows.filter((r) => !used.has(r) && g.test(r));
-    if (!mine.length) continue;
-    mine.forEach((r) => used.add(r));
-    html += `<section><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid">${mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("")}</div></section>`;
-  }
-  main.innerHTML = html;
-  const now = new Date();
-  document.getElementById("updated").textContent = `${rows.length} 個對話 · ${now.toLocaleTimeString("zh-Hant", { hour: "2-digit", minute: "2-digit" })} 更新`;
-  if (!main.dataset.bound) main.dataset.bound = "1", main.parentElement.addEventListener("click", (e) => {
-    const button = e.target.closest(".copy[data-link]");
-    if (button) void copyRoleLink(button);
-  });
-}).catch((err) => {
-  if (dash !== key) return;
-  if (err && err.auth) {
-    showRoleAccess(null, "請重新輸入看板密碼，以確認現任連結。");
-    askKey("密碼不對或已更換，請重新輸入看板密碼");
-    return;
-  }
-  showRoleAccess(null, "目前無法確認現任連結，請稍後重新整理。");
-  document.getElementById("main").innerHTML = '<div class="err">讀不到清單，請稍後重新整理。</div>';
-  document.getElementById("updated").textContent = "";
-});
 }
-ACCESS_ENTRIES.forEach((entry, i) => {
-  if (entry.check === "page") void checkPageAccess(entry, accessSlots[i]);
-});
-load();
+void load();
 </script>
 </body>
 </html>

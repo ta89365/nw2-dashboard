@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="nw2-locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>報告 | NW2</title>
+<title>NW2</title>
 <style>
   :root {
     color-scheme: light;
@@ -114,22 +114,109 @@
   .entries small { display: block; color: var(--muted); }
   .plain-text { white-space: pre-wrap; }
 </style>
+<style>
+html.nw2-locked { color-scheme: light dark; }
+html.nw2-locked body {
+  display: grid; place-items: center; min-height: 100vh; min-height: 100dvh;
+  box-sizing: border-box; margin: 0; padding: 20px;
+  background: Canvas; color: CanvasText;
+}
+.nw2-lock-form, html.nw2-locked body > :not(.nw2-lock-form) { display: none !important; }
+html.nw2-locked body > .nw2-lock-form {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px; width: min(100%, 24rem); box-sizing: border-box; margin: 0;
+  color: CanvasText; font: 16px/1.5 system-ui, sans-serif;
+}
+.nw2-lock-form > p { grid-column: 1 / -1; margin: 0; text-align: center; }
+.nw2-lock-form > :is(input, button) {
+  appearance: none; min-width: 0; min-height: 48px; box-sizing: border-box; margin: 0;
+  padding: 8px 16px; border: 1px solid GrayText; border-radius: 8px; font: inherit;
+}
+.nw2-lock-form > input { width: 100%; background: Field; color: FieldText; }
+.nw2-lock-form > button { background: ButtonFace; color: ButtonText; cursor: pointer; }
+.nw2-lock-form > button:disabled { color: GrayText; cursor: wait; }
+.nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+</style>
 </head>
 <body>
+<form class="nw2-lock-form" id="login" lang="zh-Hant">
+  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
+  <input id="dashboard-key" type="password" aria-label="看板密鑰" autocomplete="off" required>
+  <button type="submit">進入</button>
+</form>
 <header class="top"><div class="shell"><a href="hq.html">← Launchpad</a><strong>報告</strong></div></header>
 <main class="shell">
   <div id="gate" class="panel">
     <p id="message" role="status"></p>
-    <form id="login" hidden>
-      <label for="dashboard-key">看板密鑰</label>
-      <input id="dashboard-key" type="password" autocomplete="off" required>
-      <button type="submit">進入</button>
-    </form>
     <button id="retry" type="button" hidden>重試</button>
   </div>
   <div id="view" hidden></div>
 </main>
 <script>
+// Store a proof only after the backend accepts this credential.
+const pageLock = (() => {
+  const root = document.documentElement;
+  const form = document.querySelector('.nw2-lock-form');
+  const prompt = document.getElementById('nw2-lock-prompt');
+  const field = form.querySelector('input');
+  const button = form.querySelector('button');
+  const proofSlot = 'nw2.key' + '.verified';
+  let memoryProof = '';
+
+  const locked = () => root.classList.contains('nw2-locked');
+  function open() {
+    document.title = '報告 | NW2';
+    root.classList.remove('nw2-locked');
+  }
+  function close(message, focus = false) {
+    root.classList.add('nw2-locked');
+    document.title = 'NW2';
+    prompt.textContent = message;
+    button.disabled = false;
+    if (focus) field.focus({ preventScroll: true });
+  }
+  function readProof() {
+    try { return localStorage.getItem(proofSlot); } catch { return memoryProof; }
+  }
+  function writeProof(proof) {
+    memoryProof = proof;
+    try {
+      if (proof) localStorage.setItem(proofSlot, proof);
+      else localStorage.removeItem(proofSlot);
+    } catch {}
+  }
+  return {
+    locked,
+    async begin(credential) {
+      if (locked()) {
+        prompt.textContent = '請輸入密碼';
+        button.disabled = true;
+      }
+      try {
+        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(credential));
+        return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+      } catch { return ''; }
+    },
+    accept(proof) {
+      if (proof) writeProof(proof);
+      open();
+    },
+    reject(proof, message) {
+      if (proof && proof === readProof()) writeProof('');
+      field.value = '';
+      close(message, true);
+    },
+    recover(proof) {
+      if (proof && proof === readProof()) {
+        open();
+        return true;
+      }
+      close('連不上，稍後再試');
+      return false;
+    },
+  };
+})();
+
 'use strict';
 const STORAGE = 'nw2.key';
 const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-report-view';
@@ -515,21 +602,20 @@ function saveKey(key) {
   } catch {}
 }
 
-function gate(message, retryKey = '', login = false) {
+function gate(message, retryKey = '') {
   $('view').hidden = true;
   $('view').replaceChildren();
   $('gate').hidden = false;
   $('message').textContent = message;
-  $('login').hidden = !login;
   $('retry').hidden = !retryKey;
   $('retry').onclick = retryKey ? () => load(retryKey) : null;
-  if (login) $('dashboard-key').focus();
 }
 
 let loading = false;
 async function load(key, refresh) {
   if (loading) return;
   loading = true;
+  const proof = await pageLock.begin(key);
   const restoreFocus = refresh && document.activeElement === refresh;
   if (refresh) {
     refresh.disabled = true;
@@ -544,20 +630,35 @@ async function load(key, refresh) {
     });
     if (response.status === 401) {
       if (getKey() === key) saveKey('');
-      gate('密鑰未通過驗證，請重新輸入。', '', true);
+      gate('');
+      pageLock.reject(proof, '密鑰未通過驗證，請重新輸入。');
       return;
     }
     if (!response.ok && response.status !== 404) {
       const failure = response.status === 502 ? await response.json().catch(() => null) : null;
       const message = response.status === 400 ? '報告網址的參數格式不正確。'
         : failure?.notified === true ? NOTIFIED : UNAVAILABLE;
-      gate(message, key);
+      if (pageLock.recover(proof)) gate(message, key);
       if (restoreFocus) $('retry').focus();
       return;
     }
     const payload = await response.json();
     if (!isObject(payload)) throw new Error('invalid response');
     if (response.status === 404 && payload.error === 'unknown_report') {
+      // A missing report still needs a successful read before the first unlock.
+      if (pageLock.locked()) {
+        const index = await fetch(API, {
+          headers: { 'x-nw2-dash': key }, cache: 'no-store', credentials: 'omit',
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (index.status === 401) {
+          if (getKey() === key) saveKey('');
+          gate('');
+          pageLock.reject(proof, '密鑰未通過驗證，請重新輸入。');
+          return;
+        }
+        if (!index.ok) throw new Error('report index unavailable');
+      }
       renderList('找不到這份報告', listEntries(payload.reports));
     } else if (response.ok && payload.ok === true && current === null && Array.isArray(payload.reports)) {
       renderList('所有報告', listEntries(payload.reports));
@@ -567,11 +668,12 @@ async function load(key, refresh) {
       throw new Error('invalid response');
     }
     saveKey(key);
+    pageLock.accept(proof);
     $('gate').hidden = true;
     $('view').hidden = false;
     if (restoreFocus && refresh?.isConnected) refresh.focus();
   } catch {
-    gate(UNAVAILABLE, key);
+    if (pageLock.recover(proof)) gate(UNAVAILABLE, key);
     if (restoreFocus) $('retry').focus();
   } finally {
     loading = false;
@@ -589,7 +691,6 @@ $('login').onsubmit = event => {
 };
 const savedKey = getKey();
 if (savedKey) load(savedKey);
-else gate('請輸入看板密鑰以查看報告。', '', true);
 </script>
 </body>
 </html>
