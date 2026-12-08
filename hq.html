@@ -103,10 +103,10 @@ html.nw2-locked body > .nw2-lock-form {
 </style>
 </head>
 <body>
-<form class="nw2-lock-form" id="keyForm" lang="zh-Hant">
-  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
-  <input id="keyIn" type="password" aria-label="看板密碼" autocomplete="current-password" required>
-  <button type="submit">進入</button>
+<form class="nw2-lock-form" id="keyForm" lang="en">
+  <p id="nw2-lock-prompt" role="status">Enter password</p>
+  <input id="keyIn" type="password" aria-label="Password" autocomplete="current-password" required>
+  <button type="submit">Enter</button>
 </form>
 <header>
   <h1>NW2 Launchpad</h1>
@@ -165,7 +165,7 @@ const pageLock = (() => {
     locked,
     async begin(credential) {
       if (locked()) {
-        prompt.textContent = '請輸入密碼';
+        prompt.textContent = 'Enter password';
         button.disabled = true;
       }
       try {
@@ -187,7 +187,7 @@ const pageLock = (() => {
         open();
         return true;
       }
-      close('連不上，稍後再試');
+      close('Cannot connect. Try again later.');
       return false;
     },
   };
@@ -356,7 +356,7 @@ async function load() {
     if (res.status === 401) {
       try { if (localStorage.getItem(STORAGE) === dash) localStorage.removeItem(STORAGE); } catch {}
       key = "";
-      pageLock.reject(proof, "密碼不對，請再試一次");
+      pageLock.reject(proof, 'Wrong password. Try again.');
       return;
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

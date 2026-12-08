@@ -139,10 +139,10 @@ html.nw2-locked body > .nw2-lock-form {
 </style>
 </head>
 <body>
-<form class="nw2-lock-form" id="login" lang="zh-Hant">
-  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
-  <input id="dashboard-key" type="password" aria-label="看板密鑰" autocomplete="off" required>
-  <button type="submit">進入</button>
+<form class="nw2-lock-form" id="login" lang="en">
+  <p id="nw2-lock-prompt" role="status">Enter password</p>
+  <input id="dashboard-key" type="password" aria-label="Password" autocomplete="off" required>
+  <button type="submit">Enter</button>
 </form>
 <header class="top"><div class="shell"><a href="hq.html">← Launchpad</a><strong>報告</strong></div></header>
 <main class="shell">
@@ -189,7 +189,7 @@ const pageLock = (() => {
     locked,
     async begin(credential) {
       if (locked()) {
-        prompt.textContent = '請輸入密碼';
+        prompt.textContent = 'Enter password';
         button.disabled = true;
       }
       try {
@@ -211,7 +211,7 @@ const pageLock = (() => {
         open();
         return true;
       }
-      close('連不上，稍後再試');
+      close('Cannot connect. Try again later.');
       return false;
     },
   };
@@ -631,7 +631,7 @@ async function load(key, refresh) {
     if (response.status === 401) {
       if (getKey() === key) saveKey('');
       gate('');
-      pageLock.reject(proof, '密鑰未通過驗證，請重新輸入。');
+      pageLock.reject(proof, 'Wrong password. Try again.');
       return;
     }
     if (!response.ok && response.status !== 404) {
@@ -654,7 +654,7 @@ async function load(key, refresh) {
         if (index.status === 401) {
           if (getKey() === key) saveKey('');
           gate('');
-          pageLock.reject(proof, '密鑰未通過驗證，請重新輸入。');
+          pageLock.reject(proof, 'Wrong password. Try again.');
           return;
         }
         if (!index.ok) throw new Error('report index unavailable');

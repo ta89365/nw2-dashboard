@@ -111,10 +111,10 @@ html.nw2-locked body > .nw2-lock-form {
 </style>
 </head>
 <body>
-<form class="nw2-lock-form" id="login" lang="zh-Hant">
-  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
-  <input id="dashboard-key" type="password" aria-label="看板密碼" autocomplete="current-password" required>
-  <button type="submit">解鎖</button>
+<form class="nw2-lock-form" id="login" lang="en">
+  <p id="nw2-lock-prompt" role="status">Enter password</p>
+  <input id="dashboard-key" type="password" aria-label="Password" autocomplete="current-password" required>
+  <button type="submit">Enter</button>
 </form>
 <div id="app">
   <header><h1>System Health</h1><span class="clock num" id="clock"></span><button class="back" id="back" type="button">← Back</button></header>
@@ -164,7 +164,7 @@ const pageLock = (() => {
     locked,
     async begin(credential) {
       if (locked()) {
-        prompt.textContent = '請輸入密碼';
+        prompt.textContent = 'Enter password';
         button.disabled = true;
       }
       try {
@@ -186,7 +186,7 @@ const pageLock = (() => {
         open();
         return true;
       }
-      close('連不上，稍後再試');
+      close('Cannot connect. Try again later.');
       return false;
     },
   };
@@ -252,7 +252,7 @@ async function load() {
       key = '';
       data = null;
       $('app').hidden = true;
-      pageLock.reject(proof, '密碼不對，請再試一次');
+      pageLock.reject(proof, 'Wrong password. Try again.');
       return;
     }
     if (!r.ok) throw new Error('Health data unavailable');

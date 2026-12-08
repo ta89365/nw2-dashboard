@@ -81,10 +81,10 @@ html.nw2-locked body > .nw2-lock-form {
 </style>
 </head>
 <body>
-<form class="nw2-lock-form" id="login" lang="zh-Hant">
-  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
-  <input id="kitchen-pass" type="password" aria-label="廚房密鑰" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-  <button type="submit">解鎖</button>
+<form class="nw2-lock-form" id="login" lang="en">
+  <p id="nw2-lock-prompt" role="status">Enter password</p>
+  <input id="kitchen-pass" type="password" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+  <button type="submit">Enter</button>
 </form>
 <main>
   <section id="gate">
@@ -154,7 +154,7 @@ const pageLock = (() => {
     locked,
     async begin(credential) {
       if (locked()) {
-        prompt.textContent = '請輸入密碼';
+        prompt.textContent = 'Enter password';
         button.disabled = true;
       }
       try {
@@ -176,7 +176,7 @@ const pageLock = (() => {
         open();
         return true;
       }
-      close('連不上，稍後再試');
+      close('Cannot connect. Try again later.');
       return false;
     },
   };
@@ -225,7 +225,7 @@ const pageLock = (() => {
     if (getKey() === key) saveKey('');
     key = '';
     gate('');
-    pageLock.reject(proof, '廚房密鑰未通過驗證，請重新輸入。');
+    pageLock.reject(proof, 'Wrong password. Try again.');
   }
 
   function request(choice) {

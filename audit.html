@@ -78,10 +78,10 @@ html.nw2-locked body > .nw2-lock-form {
 </style>
 </head>
 <body>
-<form class="nw2-lock-form" id="key-form" lang="zh-Hant">
-  <p id="nw2-lock-prompt" role="status">請輸入密碼</p>
-  <input id="key-in" type="password" aria-label="看板密碼" autocomplete="current-password" required>
-  <button type="submit">進入</button>
+<form class="nw2-lock-form" id="key-form" lang="en">
+  <p id="nw2-lock-prompt" role="status">Enter password</p>
+  <input id="key-in" type="password" aria-label="Password" autocomplete="current-password" required>
+  <button type="submit">Enter</button>
 </form>
 <header>
   <nav aria-label="相關頁面"><a href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a></nav>
@@ -138,7 +138,7 @@ const pageLock = (() => {
     locked,
     async begin(credential) {
       if (locked()) {
-        prompt.textContent = '請輸入密碼';
+        prompt.textContent = 'Enter password';
         button.disabled = true;
       }
       try {
@@ -160,7 +160,7 @@ const pageLock = (() => {
         open();
         return true;
       }
-      close('連不上，稍後再試');
+      close('Cannot connect. Try again later.');
       return false;
     },
   };
@@ -201,7 +201,7 @@ function dateText(format, value) {
 
 function askKey() {
   try { if (localStorage.getItem(STORAGE) === key) localStorage.removeItem(STORAGE); } catch {}
-  pageLock.reject(proof, "密碼不對或已更換，請重新輸入看板密碼");
+  pageLock.reject(proof, 'Wrong password. Try again.');
   key = null;
   ++feedRequest;
   edits.clear();
