@@ -29,8 +29,34 @@
       background: #e9ecde;
     }
     #dinner h2 { font-size: 1.5rem; line-height: 1.25; }
-    #detail { margin-top: 8px; white-space: pre-line; }
     #prep { margin-top: 8px; color: #4e5b44; }
+    .recipe { color: #25291f; }
+    .recipe section { margin-top: 16px; }
+    .recipe h3 { margin: 0 0 5px; font-size: .94rem; color: #304b35; }
+    .recipe ul, .recipe ol { list-style: none; padding: 0; margin: 0; }
+    .recipe-lines li {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
+      align-items: baseline; padding: 5px 0; border-bottom: 1px solid #d4d9c7;
+    }
+    .recipe-qty { max-width: 9.5rem; text-align: right; color: #304b35; font-weight: 700; }
+    .recipe-qty small { display: block; color: #51594b; font-weight: 500; }
+    .recipe-step + .recipe-step { margin-top: 8px; }
+    .recipe-step label {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start;
+      gap: 10px; min-height: 56px; padding: 10px; border: 1px solid #d4d9c7; border-radius: 10px;
+      background: #fffdf6; font-size: 1.05rem; line-height: 1.6; cursor: pointer;
+    }
+    .recipe-step label:has(:checked) { background: #dbe7d5; border-color: #a6ae9d; }
+    .recipe-step-number {
+      display: grid; place-items: center; min-width: 1.55rem; height: 1.55rem; padding-inline: 4px;
+      border-radius: 50%; background: #304b35; color: #fffdf6; font-size: .82rem; font-weight: 750;
+    }
+    :is(#dinner, #meal-recipe) .recipe-step input[type="checkbox"] {
+      width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; margin: 3px 0 0;
+      accent-color: #304b35;
+    }
+    .recipe-note { margin-top: 10px; white-space: pre-wrap; }
+    #meal-recipe { max-width: 30rem; margin-bottom: 14px; }
     #meal-status { color: #304b35; margin-top: 10px; font-weight: 650; }
     .list { margin-top: 14px; padding: 0 2px; }
     .list ul { list-style: none; margin-top: 4px; padding: 0; }
@@ -179,8 +205,8 @@ html.nw2-locked body > .nw2-lock-form {
     <h1 id="date"></h1>
     <section id="dinner" aria-labelledby="title">
       <h2 id="title"></h2>
-      <p id="detail" hidden></p>
       <p id="prep" hidden></p>
+      <div id="detail" class="recipe" hidden></div>
     </section>
     <p id="meal-status" role="status" hidden></p>
     <section id="thaw" class="list" aria-labelledby="thaw-title" hidden>
@@ -211,6 +237,7 @@ html.nw2-locked body > .nw2-lock-form {
           <select id="current-meal" aria-label="選擇今天的餐別"></select>
         </div>
         <p id="meal-title"></p>
+        <div id="meal-recipe" class="recipe" hidden></div>
         <div id="meal-items" class="meal-grid"></div>
       </section>
       <section id="stock-panel" aria-label="依地點查看庫存">
@@ -398,6 +425,228 @@ const pageLock = (() => {
     section.querySelector('ul').replaceChildren(...rows);
   }
 
+  const materialUnits = '大匙|小匙|茶匙|湯匙|湯勺|毫升|公斤|公克|毫克|盎司|servings?|tbsp|tsp|grams?|kg|mg|ml|oz|lb|g|克|匙|瓣|份|碗|顆|個|片|包|袋|盒|瓶|塊|條|根|杯|滴';
+  const materialCount = '(?:\\d+(?:[./]\\d+)?|半)';
+  const materialRange = materialCount + '(?:\\s*[-–～~至]\\s*' + materialCount + ')?';
+  const materialAmount = new RegExp(
+    '^(.+?)\\s*(?:[：:｜|×]\\s*)?((?:約\\s*)?' + materialRange + '\\s*(?:' + materialUnits + ')|少許|適量|克數未記)' +
+      '\\s*(?:[（(]([^()（）]+)[）)])?$', 'i',
+  );
+  const massAmount = new RegExp('^(約\\s*)?(' + materialRange + ')\\s*(公斤|公克|毫克|盎司|grams?|kg|mg|oz|lb|g|克)$', 'i');
+  const servingAmount = new RegExp('^(約\\s*)?(' + materialCount + ')\\s*(份|servings?)$', 'i');
+  const massFactors = { 公斤: 1000, kg: 1000, 毫克: .001, mg: .001, oz: 28.349523125, 盎司: 28.349523125, lb: 453.59237 };
+  const gramFormat = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 3 });
+  const recipeName = (name) => name.normalize('NFKC').replace(/\s/g, '').toLowerCase();
+  const numberOf = (text) => {
+    if (text === '半') return .5;
+    const [numerator, denominator = '1'] = text.split('/');
+    return Number(numerator) / Number(denominator);
+  };
+
+  function writtenGrams(text) {
+    const match = massAmount.exec(text);
+    if (!match) return '';
+    const [, approximate, qty, unit] = match;
+    const factor = massFactors[unit.toLowerCase()] ?? 1;
+    if (factor === 1) return (approximate ? '約 ' : '') + qty + ' g';
+    const values = qty.split(/\s*[-–～~至]\s*/).map((value) => numberOf(value) * factor);
+    if (values.some((value) => !Number.isFinite(value))) return '';
+    const prefix = approximate || ['oz', '盎司', 'lb'].includes(unit.toLowerCase()) ? '約 ' : '';
+    return prefix + values.map((value) => gramFormat.format(value)).join('–') + ' g';
+  }
+
+  function parseMaterial(line, items, seasoning, labeled) {
+    line = line.replace(/^[-•・]\s+/, '').trim().replace(/。$/, '');
+    const match = materialAmount.exec(line.normalize('NFKC').replace(/⁄/g, '/'));
+    if (!match) return labeled && line ? { name: line, quantity: '克數未記' } : null;
+    const [, name, raw, originalNote = ''] = match;
+    const note = originalNote.trim() === '克數未記' ? '' : originalNote.trim();
+    const direct = writtenGrams(raw);
+    const inNote = writtenGrams(note);
+    const servings = servingAmount.exec(raw);
+    if (direct) return { name, quantity: direct, reference: note };
+    if (servings) {
+      const matching = items.filter((item) => [item.zh, item.en].some((label) =>
+        typeof label === 'string' && recipeName(label) === recipeName(name)));
+      const grams = matching.length === 1 ? matching[0].grams_per_serving * numberOf(servings[2]) : 0;
+      const estimate = grams > 0 && Number.isFinite(grams) ? '約 ' + gramFormat.format(grams) + ' g' : '';
+      const weight = inNote || estimate || '克數未記';
+      if (seasoning) return { name, quantity: weight, reference: inNote ? raw : [raw, note].filter(Boolean).join('、') };
+      return { name, quantity: raw, reference: [weight, inNote ? '' : note].filter(Boolean).join('、') };
+    }
+    const reference = raw === '克數未記' ? note : raw;
+    return {
+      name, quantity: inNote || '克數未記',
+      reference: [reference, note === reference || inNote ? '' : note].filter(Boolean).join('、'),
+    };
+  }
+
+  function materialParts(text) {
+    return (text.match(/(?:[（(][^()（）]*[）)]|[^＋+、，,；;()（）]|[()（）])+/g) ?? [])
+      .map((part) => part.trim()).filter(Boolean);
+  }
+
+  function parseMaterials(chunk, items, section) {
+    const parts = materialParts(chunk);
+    const rows = [];
+    let firstWithoutAmount = 0;
+    for (const part of parts) {
+      const shared = /^(.+?)\s*各\s*(.+)$/.exec(part);
+      const item = parseMaterial(shared ? shared[1] + ' ' + shared[2] : part, items, section === 'seasoning', false);
+      if (shared && item) {
+        for (let i = firstWithoutAmount; i < rows.length; i++) {
+          rows[i] = parseMaterial(parts[i] + ' ' + shared[2], items, section === 'seasoning', true);
+        }
+      }
+      rows.push(item || parseMaterial(part, items, section === 'seasoning', !!section));
+      if (item) firstWithoutAmount = rows.length;
+    }
+    return rows;
+  }
+
+  function parseRecipe(detail, title, items) {
+    const recipe = { food: [], seasoning: [], steps: [], notes: [] };
+    const heading = /^(食材|調味(?:料)?|步驟|做法)\s*[：:]\s*/;
+    const numbering = /^\d{1,2}\s*(?:[.．](?!\d)|[、)）])\s*/;
+    let section = '';
+    for (let line of detail.split(/\r?\n/).map((text) => text.trim()).filter(Boolean)) {
+      if (title && line.startsWith(title)) {
+        const tail = line.slice(title.length);
+        if (!tail || /^[\s：:＋+、—–-]/.test(tail)) line = tail.replace(/^[\s：:＋+、—–-]+/, '');
+      }
+      if (!line) continue;
+      const label = heading.exec(line);
+      if (label) {
+        const name = label[1];
+        section = name === '食材' ? 'food' : name.startsWith('調味') ? 'seasoning' : 'steps';
+        line = line.slice(label[0].length);
+        if (!line) continue;
+      }
+      if (/^(?:備註|提示)\s*[：:]/.test(line)) {
+        recipe.notes.push(line);
+        continue;
+      }
+      if (section === 'steps' || numbering.test(line)) {
+        section = 'steps';
+        const steps = line.split(/[\s；;]+(?=\d{1,2}\s*(?:[.．](?!\d)|[、)）]))|(?<=。)(?=\d{1,2}\s*(?:[.．](?!\d)|[、)）]))/);
+        recipe.steps.push(...steps.map((step) => step.replace(numbering, '').trim()).filter(Boolean));
+        continue;
+      }
+      const chunks = line.split(/(?:^|[＋+、。，,；;\s])調味(?:料)?\s*[：:]\s*/);
+      for (const [index, chunk] of chunks.entries()) {
+        if (index) section = 'seasoning';
+        if (!chunk.trim()) continue;
+        const rows = parseMaterials(chunk, items, section);
+        if (rows.length && rows.every(Boolean)) recipe[section || 'food'].push(...rows);
+        else recipe.notes.push(chunk.trim());
+      }
+    }
+    return recipe;
+  }
+
+  function recipeSection(title, list) {
+    const section = node('section');
+    section.append(node('h3', title), list);
+    return section;
+  }
+
+  function recipeMaterials(title, items) {
+    const list = node('ul', null, 'recipe-lines');
+    for (const { name, quantity, reference } of items) {
+      const row = node('li');
+      const amount = node('span', quantity, 'recipe-qty');
+      if (reference) amount.append(node('small', '（' + reference + '）'));
+      row.append(node('span', name), amount);
+      list.append(row);
+    }
+    return recipeSection(title, list);
+  }
+
+  // Ben 12/9：溫度一律寫華氏。攝氏（°C、℃、度C、攝氏…度）換成 °F 並四捨五入到 5；只寫「度」時，數字 ≤ 260 視為攝氏、較大視為已是華氏。
+  function fahrenheit(token) {
+    const toF = (c) => Math.round((Number(c) * 9 / 5 + 32) / 5) * 5;
+    let m = token.match(/^華氏\s*(\d+(?:\.\d+)?)\s*(?:度)?$/);
+    if (m) return m[1] + '°F';
+    m = token.match(/^攝氏\s*(\d+(?:\.\d+)?)\s*(?:度)?$/);
+    if (m) return toF(m[1]) + '°F';
+    m = token.match(/^(\d+(?:\.\d+)?)(?:\s*([-–～~至])\s*(\d+(?:\.\d+)?))?\s*(°\s*[CF]|[℃℉]|度[CF]?)$/i);
+    if (!m) return token;
+    const unit = m[4].replace(/\s+/g, '').toUpperCase();
+    const top = Number(m[3] ?? m[1]);
+    const celsius = unit === '°C' || unit === '℃' || unit === '度C' || (unit === '度' && top <= 260);
+    if (!celsius) return m[1] + (m[3] ? '–' + m[3] : '') + '°F';
+    return toF(m[1]) + (m[3] ? '–' + toF(m[3]) : '') + '°F';
+  }
+
+  function recipeSteps(steps, date, slot, title) {
+    const list = node('ol');
+    const timing = /((?:Power\s*Level\s*[:：]?\s*|P\s*)\d{1,3}\b|(?:攝氏|華氏)\s*\d+(?:\.\d+)?\s*(?:度)?|\d+(?:\.\d+)?(?:\s*[-–～~至]\s*\d+(?:\.\d+)?)?\s*(?:°\s*[CF]|[℃℉]|度(?:[CF])?|小時|分鐘|分(?!鐘)|秒(?:鐘)?|hours?\b|mins?\b|secs?\b))/gi;
+    const boxes = steps.map((step, index) => {
+      const row = node('li', null, 'recipe-step');
+      const label = node('label');
+      const number = node('span', String(index + 1), 'recipe-step-number');
+      const text = node('span');
+      const box = node('input');
+      box.type = 'checkbox';
+      step.split(timing).forEach((part, i) => {
+        if (i % 2) text.append(node('strong', fahrenheit(part)));
+        else text.append(part);
+      });
+      label.append(number, text, box);
+      row.append(label);
+      list.append(row);
+      return box;
+    });
+    const storage = 'nw2.kitchen.recipe.' + slot;
+    const changed = new Set();
+    const fingerprint = crypto.subtle?.digest('SHA-256', new TextEncoder().encode(JSON.stringify([date, title, steps])))
+      .then((bytes) => Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join(''))
+      .catch(() => '');
+    const read = (id) => {
+      const saved = JSON.parse(localStorage.getItem(storage) || 'null');
+      return saved?.id === id && Array.isArray(saved.checked) ? saved.checked : [];
+    };
+    fingerprint?.then((id) => {
+      if (!id || !list.isConnected) return;
+      try {
+        const checked = read(id);
+        boxes.forEach((box, i) => { if (!changed.has(i)) box.checked = checked.includes(i); });
+      } catch {}
+    });
+    boxes.forEach((box, index) => box.addEventListener('change', () => {
+      changed.add(index);
+      const checked = box.checked;
+      fingerprint?.then((id) => {
+        if (!id) return;
+        try {
+          const saved = new Set(read(id));
+          if (checked) saved.add(index);
+          else saved.delete(index);
+          localStorage.setItem(storage, JSON.stringify({ id, checked: [...saved] }));
+        } catch {}
+      });
+    }));
+    return recipeSection('步驟', list);
+  }
+
+  function renderRecipe(id, menu, date, slot, showPrep = false) {
+    const container = $(id);
+    const children = [];
+    if (showPrep && menu?.prep_min != null) children.push(node('p', '約 ' + menu.prep_min + ' 分鐘', 'recipe-note'));
+    if (typeof menu?.detail === 'string' && menu.detail.trim()) {
+      const recipe = parseRecipe(menu.detail, menu.title, menu.recipe_items ?? []);
+      if (recipe.food.length) children.push(recipeMaterials('食材', recipe.food));
+      if (recipe.seasoning.length) children.push(recipeMaterials('調味', recipe.seasoning));
+      if (recipe.steps.length) children.push(recipeSteps(recipe.steps, date, slot, menu.title));
+      if (recipe.notes.length) {
+        const hasSections = recipe.food.length || recipe.seasoning.length || recipe.steps.length;
+        children.push(node('p', hasSections ? recipe.notes.join('\n') : menu.detail.trim(), 'recipe-note'));
+      }
+    }
+    container.replaceChildren(...children);
+    container.hidden = !children.length;
+  }
+
   function renderChoices(confirming = false) {
     const locked = meal.state === 'recorded' || !meal.can_tap;
     let message = locked ? recorded : '';
@@ -415,7 +664,6 @@ const pageLock = (() => {
     const weekday = '日一二三四五六'[new Date(`${meal.date}T00:00:00Z`).getUTCDay()];
     $('date').textContent = `今晚 ${meal.date.slice(5).replace('-', '/')}（${weekday}）`;
     $('title').textContent = meal.stale ? '菜單資料還沒更新' : dinner?.title ?? '今晚沒有排菜單';
-    showText('detail', dinner?.detail ?? '');
     showText('prep', dinner?.prep_min != null ? `約 ${dinner.prep_min} 分鐘` : '');
     renderList('thaw', meal.thaw_tonight, ({ time }) => time);
     renderList('use-first', meal.use_first, ({ days_left }) => days_left == null ? '' : `剩 ${days_left} 天`);
@@ -552,6 +800,7 @@ const pageLock = (() => {
     }
     $('view').hidden = tab !== 'menu';
     $('inventory').hidden = tab !== 'inventory';
+    if (tab === 'menu') renderRecipe('detail', meal.stale ? null : meal.dinner, meal.date, 'Dinner');
     if (tab === 'inventory') {
       mountInventoryDialog();
       if (!pendingAction && !inventorySending) loadInventory();
@@ -598,6 +847,7 @@ const pageLock = (() => {
   function renderMealItems() {
     const menu = selectedMenu();
     $('meal-title').textContent = menu?.title || '這餐沒有排菜單';
+    renderRecipe('meal-recipe', menu, inventoryData.date, selectedMeal, true);
     const rows = (menu?.items ?? []).filter((item) => item.planned != null || item.returnable > 0 ||
       item.deducted > 0 || menu.title).map((item) => {
       const row = node('div', null, 'meal-item');
