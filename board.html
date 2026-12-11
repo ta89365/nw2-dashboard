@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d47 · Health routines as a Monday–Sunday table (0524); the status lamp always opens the second chip row and both chip rows wrap, so nothing hides under the tool buttons (Ben 12/9, 12/11) -->
 <!-- dash-d46 · Nothing but a neutral password form until the key is verified (0455; Ben 12/7: English, no mention of a board) -->
 <!-- dash-d45.1 · Groups card fallback label Evening 21:50 (work order e9e2f591) -->
 <!-- dash-d45 · Service usage (0391) -->
@@ -26,7 +27,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d46-2026-12-07">
+<meta name="nw2-board" content="dash-d47-2026-12-09">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -500,9 +501,11 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .hC .util-l:has(.daynote:not([style*="none"])){flex-wrap:nowrap}
 .hC .util-l .date{flex:none}
 .hC .util-l .date{font-size:16px}.hC .util-l .tz{margin:0;font-size:15px}.hC .util-l .tz b{font-size:15px}.hC .util-l .sep{opacity:.5}
-.hC .util-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
-.hC .chips{display:grid;grid-template-rows:48px 44px;gap:0;min-width:0}
+.hC .util-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:10px}
+.hC .chips{display:grid;grid-template-rows:minmax(48px,auto) minmax(44px,auto);gap:0;min-width:0}
 .hC .chip-row{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+/* Board V6 (Ben 12/11): #status is the first chip of the second row — same place whatever the other chips say. Both rows wrap rather than scroll, so a long row never slides a chip under the tool buttons. */
+.hC :is(.chips-primary,.chips-secondary){flex-wrap:wrap;gap:4px 6px;overflow:visible}
 .hC .chip-row>*{flex:none}
 .hC .hchip{height:44px;padding:0 10px;white-space:nowrap}
 .hC .hchip[hidden]{display:none}
@@ -829,6 +832,25 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-hei
 .body-routine-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .body-routine.done{color:var(--good);background:var(--good-bg)}
 .body-routine.todo{color:var(--warn);background:var(--amberbg)}
+.health-week{display:grid;gap:4px;text-align:start;width:100%;min-width:0}
+.health-week-table{display:grid;--week-columns:minmax(0,1fr) repeat(7,minmax(15px,.32fr)) minmax(78px,1.1fr)}
+.health-week-row{display:grid;grid-template-columns:var(--week-columns);align-items:stretch;border-bottom:1px solid var(--line);min-width:0}
+.health-week-row:last-child{border-bottom:0}
+.health-week-row>*{display:grid;align-content:center;min-width:0;padding-block:3px}
+.health-week-head{color:var(--sub);font-size:11px;font-weight:700}
+.health-week-name{padding-inline-end:3px;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.health-week-day{text-align:center;color:var(--sub)}
+.health-week-row:not(.health-week-head) .health-week-day{font-size:15px;font-weight:700}
+.health-week-day.today{box-shadow:inset 1px 0 var(--accent),inset -1px 0 var(--accent);background:var(--chip)}
+.health-week-head .today{border-top:1px solid var(--accent);color:var(--ink);border-radius:4px 4px 0 0}
+.health-week-row:last-child .today{border-bottom:1px solid var(--accent);border-radius:0 0 4px 4px}
+.health-week-result{justify-items:end;text-align:end;padding-inline-start:3px;font-size:13px;font-weight:700}
+.health-week-head .health-week-result{font-size:11px}
+.health-week-meta,.health-week-legend{color:var(--sub);font-size:12px;line-height:1.25;font-weight:500}
+.health-week-legend{display:flex;flex-wrap:wrap;gap:2px 7px}
+.health-week .measured,.health-week .met{color:var(--good)}
+.health-week .missed,.health-week .not_met{color:var(--bad)}
+.health-week .today_pending,.health-week .in_progress{color:var(--warn)}
 .body-line{display:flex;align-items:center;gap:6px;width:100%;color:var(--sub);font-size:14px;line-height:1.25}
 .body-line-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .body-line-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--sub)}
@@ -960,9 +982,9 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
             <button class="hchip qchip" id="qchip" type="button">Questions</button>
             <button class="hchip qchip" id="codexChip" type="button" data-page="codex" aria-controls="main">Codex</button>
             <button class="hchip qchip" id="checksChip" type="button" data-page="checks" aria-controls="main">Checks</button>
-            <button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button>
           </div>
           <div class="chip-row chips-secondary">
+            <button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button>
             <span id="headerUsage"></span>
             <button class="hchip case-chip" id="casesChip" type="button" data-page="cases" aria-controls="main" hidden></button>
             <button class="hchip" id="rchip" type="button" style="display:none"></button>
@@ -1416,16 +1438,18 @@ function upNextLines(v, dense = false) {
   return lines;
 }
 
-function healthCardContent(body) {
-  if (!body) return null;
+function healthCardContent(body, measurements) {
+  if (!body && !measurements) return null;
   const safeText = text => typeof text === 'string' && text.trim() !== '' && !/[0-9０-９]/.test(text);
-  const routines = Array.isArray(body.routines)
+  const routines = Array.isArray(body?.routines)
     ? body.routines.filter(r => safeText(r?.label) && ['done', 'todo'].includes(r.state)).slice(0, 6) : [];
-  const lines = Array.isArray(body.lines)
+  const lines = Array.isArray(body?.lines)
     ? body.lines.filter(l => safeText(l?.text) && ['act', 'watch', 'info'].includes(l.severity)).slice(0, 2) : [];
-  const weekly = body.weekly_ready && safeText(body.weekly_text) ? body.weekly_text : '';
+  const weekly = body?.weekly_ready && safeText(body.weekly_text) ? body.weekly_text : '';
+  const table = healthWeekTable(measurements);
+  const pending = measurements ? table && measurements.routines.some(r => r.due) : routines.some(r => r.state === 'todo');
   // 0317: 有待做量測、提醒或週報時才顯示。
-  return routines.some(r => r.state === 'todo') || lines.length || weekly ? { routines, lines, weekly } : null;
+  return pending || lines.length || weekly ? { routines, lines, weekly, table } : null;
 }
 
 const weatherDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' });
@@ -1440,16 +1464,16 @@ function weatherDay(forecast, date, isNow = false) {
 
 Object.assign(BLOCKS, {
   bodyCard: (v) => {
-    const content = healthCardContent(v.notices?.body);
+    const content = healthCardContent(v.notices?.body, v.notices?.needs_you?.body);
     if (!content) return '';
-    const { routines, lines, weekly } = content;
-    const chips = routines.map(r => {
+    const { routines, lines, weekly, table } = content;
+    const chips = v.notices?.needs_you?.body ? '' : routines.map(r => {
       const period = r.period === 'week' ? ' 本週' : r.period === '30d' ? ' 本月' : '';
       return `<span class="body-routine ${r.state}"><span class="body-routine-label">${esc(r.label)}${period}</span> ${r.state === 'done' ? '✓' : '○'}</span>`;
     }).join('');
     const reminders = lines.map(l => `<span class="body-line ${l.severity}"><span class="body-line-dot" aria-hidden="true"></span><span class="body-line-text">${esc(l.text)}</span></span>`).join('');
     const report = weekly ? `<span class="body-line weekly"><span class="body-line-text">${esc(weekly)}</span></span>` : '';
-    return `<button class="card fixed body-card" id="bodyDetails" type="button"><span class="body-card-title">Health</span>${chips ? `<span class="body-routines">${chips}</span>` : ''}${reminders}${report}</button>`;
+    return `<button class="card fixed body-card" id="bodyDetails" type="button"><span class="body-card-title">Health</span>${table || (chips ? `<span class="body-routines">${chips}</span>` : '')}${reminders}${report}</button>`;
   },
   needsYou: (v) => {
     if (!Object.hasOwn(v.notices || {}, 'needs_you')) return BLOCKS.bodyCard(v);
@@ -1703,7 +1727,7 @@ function columnWeights(mode, v, keptColumns) {
       case 'column': return count(v[node.items]);
       case 'weather': return v.weatherCards?.[node.day ?? 0] ? 3 : 0;
       case 'nextMeal': return (node.day === 1 ? breakfast : pantry?.meals_today?.some(meal => !meal.reported)) ? 3 : 0;
-      case 'bodyCard': return healthCardContent(v.notices?.body) ? 3 : 0;
+      case 'bodyCard': return healthCardContent(v.notices?.body, v.notices?.needs_you?.body) ? 3 : 0;
       case 'needsYou': { // 0340 on top of 0337: the Needs you card replaces bodyCard in the layouts.
         const ny = v.notices?.needs_you;
         if (!ny) return healthCardContent(v.notices?.body) ? 3 : 0;
@@ -2525,31 +2549,66 @@ function loadQR() {
   qrLib = new Promise((res, rej) => { const el = document.createElement('script'); el.src = 'qrcode.min.js'; el.onload = () => res(window.qrcode); el.onerror = () => { qrLib = null; rej(new Error('qr')); }; document.head.appendChild(el); });
   return qrLib;
 }
-function needsYouRoutine(r, day, detail) {
+const HEALTH_EXPECT = { daily: '每天量', weekly: '每週一次', monthly: '每三十天一次' };
+const HEALTH_VERDICT = { met: '達標', not_met: '未達標', in_progress: '進行中' };
+const HEALTH_STATES = {
+  measured: ['●', '已量'], missed: ['✕', '漏量'], today_pending: ['○', '今天待量'],
+  not_needed: ['·', '不用量'], future: ['', '未來']
+};
+const safeHealthText = text => typeof text === 'string' && text.trim() && !/[@\p{N}]/u.test(text);
+function healthWeekTable(body) {
+  const routines = body?.routines;
+  if (!Array.isArray(routines) || !routines.length) return '';
+  const firstWeek = routines[0]?.week;
+  if (!Array.isArray(firstWeek) || firstWeek.length !== 7) return '';
+  const days = firstWeek.map(cell => cell?.day);
+  if (!days.includes(body.day) || new Set(days).size !== 7 ||
+      !days.every(day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day))) return '';
+  const validCount = n => Number.isInteger(n) && n >= 0 && n <= 7;
+  if (!routines.every(r => safeHealthText(r?.label) && Object.hasOwn(HEALTH_EXPECT, r.expect) &&
+      Object.hasOwn(HEALTH_VERDICT, r.verdict) && validCount(r.week_done) && validCount(r.week_target) &&
+      Array.isArray(r.week) && r.week.length === 7 &&
+      r.week.every((cell, i) => cell?.day === days[i] && Object.hasOwn(HEALTH_STATES, cell.state)))) return '';
+  const today = days.indexOf(body.day);
+  const header = Array.from('一二三四五六日', (label, i) =>
+    `<span class="health-week-day${i === today ? ' today' : ''}" role="columnheader" title="${days[i]}"${i === today ? ' aria-current="date"' : ''}>${label}</span>`).join('');
+  const rows = routines.map(r => {
+    const cells = r.week.map(({state}, i) => {
+      const [mark, label] = HEALTH_STATES[state];
+      return `<span class="health-week-day ${state}${i === today ? ' today' : ''}" role="cell" title="${label}" aria-label="${label}">${mark}</span>`;
+    }).join('');
+    return `<span class="health-week-row" role="row"><span class="health-week-name" role="rowheader">${esc(r.label)}<span class="health-week-meta">${HEALTH_EXPECT[r.expect]}</span></span>${cells}<span class="health-week-result ${r.verdict}" role="cell">${HEALTH_VERDICT[r.verdict]}<span class="health-week-meta">已量 ${r.week_done} / 目標 ${r.week_target}</span></span></span>`;
+  }).join('');
+  const legend = Object.entries(HEALTH_STATES).filter(([, [mark]]) => mark)
+    .map(([state, [mark, label]]) => `<span><span class="${state}">${mark}</span> ${label}</span>`).join('');
+  return `<span class="health-week"><span class="health-week-table" role="table" aria-label="本週量測"><span class="health-week-row health-week-head" role="row"><span role="columnheader">量測項目</span>${header}<span class="health-week-result health-week-head" role="columnheader">本週進度</span></span>${rows}</span><span class="health-week-legend" aria-hidden="true">${legend}</span></span>`;
+}
+function legacyNeedsYouRoutine(r, day, detail) {
   const period = r.period === 'week' ? 'this week' : r.period === '30d' ? 'this period' : 'today';
-  const counts = [r.streak > 0 && `${r.streak} in a row`, r.missed > 0 && `${r.missed} missed`].filter(Boolean);
   const status = r.done ? '<span class="needs-status done" aria-label="Done">✓</span>'
     : '<span class="needs-status due" aria-label="Due">○</span>';
   const next = r.next_due === day ? 'today' : r.period === 'day' ? 'tomorrow'
     : r.next_due === 'this week' || r.next_due === 'this period' ? r.next_due : shortDay(r.next_due);
-  if (detail) {
-    counts.unshift(`Last: ${r.last_day ? esc(r.last_day) : '—'}`, `Next: ${next}`);
-  } else if (next !== period) counts.unshift(`Next: ${next}`);
-  return `<span class="needs-row"><span class="needs-name">${esc(r.label)} ${status} <span class="needs-meta">${period}</span></span>${counts.length ? `<span class="needs-meta">${counts.join(' · ')}</span>` : ''}</span>`;
+  const dates = detail ? `Last: ${r.last_day ? esc(r.last_day) : '—'} · Next: ${next}`
+    : next !== period ? `Next: ${next}` : '';
+  return `<span class="needs-row"><span class="needs-name">${esc(r.label)} ${status} <span class="needs-meta">${period}</span></span>${dates ? `<span class="needs-meta">${dates}</span>` : ''}</span>`;
 }
 function needsYouContent(v, detail) {
   const { body, finance } = v.notices?.needs_you ?? {};
   const legacy = v.notices?.body;
-  const safe = text => typeof text === 'string' && text.trim() && !/[@\p{N}]/u.test(text);
-  const routines = (body?.routines || []).filter(r => safe(r.label));
-  const reminders = (legacy?.lines || []).filter(l => safe(l.text) && ['act', 'watch', 'info'].includes(l.severity)).slice(0, 2);
-  const weekly = legacy?.weekly_ready && safe(legacy.weekly_text)
+  const routines = Array.isArray(body?.routines) ? body.routines : [];
+  const historical = routines.every(r => r && !Object.hasOwn(r, 'week'));
+  const table = historical
+    ? routines.filter(r => safeHealthText(r.label)).map(r => legacyNeedsYouRoutine(r, body.day, detail)).join('')
+    : healthWeekTable(body);
+  const reminders = (legacy?.lines || []).filter(l => safeHealthText(l.text) && ['act', 'watch', 'info'].includes(l.severity)).slice(0, 2);
+  const weekly = legacy?.weekly_ready && safeHealthText(legacy.weekly_text)
     ? `<span class="body-line weekly"><span class="body-line-text">${esc(legacy.weekly_text)}</span></span>` : '';
-  const hasHealth = reminders.length || weekly || (detail ? routines.length : body?.overdue_count || routines.some(r => r.due));
+  const hasHealth = reminders.length || weekly || (table && (detail || body?.overdue_count || routines.some(r => r.due)));
   const section = (label, rows, id) => detail
     ? `<section class="needs-section needs-detail"><h3 class="needs-label">${label}</h3>${rows}<button class="btn" id="${id}" type="button">Open ${label === 'Health' ? 'Body' : label} page</button></section>`
     : `<span class="needs-section"><span class="needs-label">${label}</span>${rows}</span>`;
-  const health = hasHealth ? section('Health', routines.map(r => needsYouRoutine(r, body.day, detail)).join('')
+  const health = hasHealth ? section('Health', table
     + reminders.map(l => `<span class="body-line ${l.severity}"><span class="body-line-dot" aria-hidden="true"></span><span class="body-line-text">${esc(l.text)}</span></span>`).join('') + weekly, 'needsBodyPage') : '';
   if (!finance || !(finance.pending_count || finance.questions_count)) return health;
 
@@ -3496,8 +3555,17 @@ function setScreenOff(on) {
     try { location.assign('nw2screen:on'); } catch {}
   }
 }
-$('off').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); setScreenOff(false); }, true);
+// dash-d47 (Board V6 12/11): the tap that wakes the screen must not also press whatever sits under the finger. The overlay is
+// already gone when the browser dispatches that tap's click, so the click used to land on the chip or card below (it opened
+// Codex, Questions, System Health…). Swallow the one click that belongs to the wake tap. Event time stamps, not Date.now(),
+// so a paused test clock or a slow device cannot stretch the window.
+let wakeTapAt = -Infinity;
+$('off').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); wakeTapAt = e.timeStamp; setScreenOff(false); }, true);
 $('off').addEventListener('click', (e) => e.stopPropagation(), true);
+addEventListener('click', (e) => { // on the window, so it runs ahead of every other click handler
+  if (e.timeStamp - wakeTapAt > 1000) return;
+  wakeTapAt = -Infinity; e.stopImmediatePropagation(); e.preventDefault();
+}, true);
 // Full screen (a page cannot minimize its own window: leave full screen, then use the title bar's — button).
 // Inside the shell (index.html) full screen goes on the SHELL's document, so reloading this board keeps it.
 const fsDoc = (() => { try { return window.top.document; } catch { return document; } })();
