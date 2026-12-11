@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Daily Board</title>
+<title>NW2</title>
 <style>html,body{margin:0;height:100%;background:#EEF1F4;overflow:hidden}iframe{display:block;border:0;width:100%;height:100%}</style>
 </head>
 <body>
@@ -12,8 +12,10 @@
      全螢幕放在這一頁的 <html> 上（board.html 會呼叫 top.document.documentElement.requestFullscreen），
      所以 board.html 重新載入（每天 04:00 有新版時、Ctrl+R、F5）都不會動到 Chrome 的全螢幕狀態；
      Ctrl+Shift+R 才會重載整個外殼（之後點一下畫面回到全螢幕）。網址上的 ?view=… 等參數原樣傳給 board.html。
-     改這一頁要同時更新主 repo dashboard/index.html 與 nw2-dashboard repo。-->
-<iframe id="board" title="Daily Board" allow="fullscreen; screen-wake-lock; microphone" allowfullscreen></iframe>
+     改這一頁要同時更新主 repo dashboard/index.html 與 nw2-dashboard repo。
+     2026-12-11：分頁標題與 iframe title 從 Daily Board 改成不透露內容的 NW2（Ben 決定）。Surface 開機腳本
+     surface/NW2 Fullscreen.ps1 v9 起新舊標題都認得；再改標題之前要先確認腳本認得新標題。-->
+<iframe id="board" title="NW2" allow="fullscreen; screen-wake-lock; microphone" allowfullscreen></iframe>
 <script>
 const board = document.getElementById('board');
 const reloadBoard = () => { const q = new URLSearchParams(location.search); q.set('v', Date.now()); board.src = 'board.html?' + q.toString(); };
