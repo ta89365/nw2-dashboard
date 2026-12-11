@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d48 · Denser day modes (Ben 12/11 13:2x): status lamp says "OK", the second chip row runs under the tool buttons, the AI Usage chip drops its bracketed note; Morning and Work fill the left column with Coming Up / Waiting On -->
 <!-- dash-d47 · Health routines as a Monday–Sunday table (0524); the status lamp always opens the second chip row and both chip rows wrap, so nothing hides under the tool buttons (Ben 12/9, 12/11) -->
 <!-- dash-d46 · Nothing but a neutral password form until the key is verified (0455; Ben 12/7: English, no mention of a board) -->
 <!-- dash-d45.1 · Groups card fallback label Evening 21:50 (work order e9e2f591) -->
@@ -27,7 +28,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d47-2026-12-09">
+<meta name="nw2-board" content="dash-d48-2026-12-11">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -501,8 +502,13 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .hC .util-l:has(.daynote:not([style*="none"])){flex-wrap:nowrap}
 .hC .util-l .date{flex:none}
 .hC .util-l .date{font-size:16px}.hC .util-l .tz{margin:0;font-size:15px}.hC .util-l .tz b{font-size:15px}.hC .util-l .sep{opacity:.5}
-.hC .util-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:10px}
-.hC .chips{display:grid;grid-template-rows:minmax(48px,auto) minmax(44px,auto);gap:0;min-width:0}
+.hC .util-r{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(48px,auto) minmax(44px,auto);align-items:start;column-gap:10px}
+/* dash-d48 (Ben 12/11 13:2x "空白太多"): the two chip rows are placed straight on the header grid. The first shares its line with the
+   tool buttons; the second runs the full width underneath them, so the lamp, AI Usage, Cases and the ritual button normally fit
+   on one line instead of spilling into a third. */
+.hC .chips{display:contents}
+.hC .chips-primary{grid-area:1/1}
+.hC .chips-secondary{grid-area:2/1/3/-1}
 .hC .chip-row{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
 /* Board V6 (Ben 12/11): #status is the first chip of the second row — same place whatever the other chips say. Both rows wrap rather than scroll, so a long row never slides a chip under the tool buttons. */
 .hC :is(.chips-primary,.chips-secondary){flex-wrap:wrap;gap:4px 6px;overflow:visible}
@@ -822,6 +828,8 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-hei
 .daily-grid .stack>.tomorrow-plan{flex:1 1 auto;min-height:min-content;max-height:max-content}
 .daily-grid .tomorrow-plan>.list{flex:0 0 auto;overflow:visible}
 .daily-grid .evening-middle>.coming-card{flex:0 1 auto}
+.daily-grid .stack>.fill-card{flex:1 1 0;min-height:0}
+.daily-grid .morning-left>.coming-card{flex:0 1 auto;min-height:0}
 .daily-grid .card,.dense .wx2,.page-cols.dense :is(.col,.card){padding:10px 14px}
 .daily-grid .card h2{margin-bottom:4px;font-size:18px}
 .body-card{width:100%;min-height:44px;text-align:start;color:var(--ink);gap:5px}
@@ -961,7 +969,11 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
 @media(max-width:600px){
   .hC .util-r{grid-template-columns:minmax(0,1fr)}
   .hC .tools{grid-area:1/1;justify-self:end}
-  .hC .chips{grid-area:2/1}
+  .hC .chips-primary{grid-area:2/1}
+  .hC .chips-secondary{grid-area:3/1}
+  /* dash-d48: on a phone wrapping made the header taller than the content (558px of 844 in d47). Each row stays one line and
+     scrolls sideways as it did before d47; the lamp is the first chip of its row, so it is always in view. */
+  .hC :is(.chips-primary,.chips-secondary){flex-wrap:nowrap;overflow-x:auto}
   .hC :is(#codexChip,#checksChip){order:-1;font-size:12.5px;padding-inline:7px}
   .hC .hmain{margin-top:5px}
   .hint{flex-wrap:wrap;justify-content:flex-start}
@@ -1226,13 +1238,15 @@ const SERVICE_USAGE_LABELS = { ok: '正常', watch: '留意', alert: '警示', o
 const usageStatus = (meter) => !meter?.stale && Number.isFinite(meter?.used_pct) && Object.hasOwn(USAGE_LABELS, meter.status)
   ? meter.status : 'unknown';
 const usagePercent = (n) => Number.isFinite(n) ? `${Number(n.toFixed(1))}%` : '—';
-function usageChipState(summary) {
+function usageChipState(summary, short = false) {
   const meter = summary?.worst, name = USAGE_CARDS.find(([id]) => id === meter?.meter)?.[1];
   if (meter?.label_zh && Object.hasOwn(SERVICE_USAGE_LABELS, meter.status)) {
     const { status } = meter;
     const suffix = status === 'stale' ? ' · 資料過期' : Number.isFinite(meter.projected_at_reset)
       ? ` · 預估 ${usagePercent(meter.projected_at_reset)}` : '';
-    return { status, text: `${meter.label_zh} ${usagePercent(meter.used_pct)}${suffix}`, service: true };
+    // dash-d48: the header chip leaves out a bracketed note such as （免費 $12＋預算 $40）; the AI Usage page and the drawer keep it.
+    const label = short ? meter.label_zh.replace(/\s*[（(][^（）()]*[）)]\s*/g, ' ').trim() || meter.label_zh : meter.label_zh;
+    return { status, text: `${label} ${usagePercent(meter.used_pct)}${suffix}`, service: true };
   }
   const status = usageStatus(meter);
   if (!name) return { status: 'unknown', text: 'Unavailable' };
@@ -1241,7 +1255,7 @@ function usageChipState(summary) {
   return { status, text: `${name} ${usagePercent(meter.used_pct)}${projection}` };
 }
 function usageChip(summary) {
-  const { status, text, service } = usageChipState(summary);
+  const { status, text, service } = usageChipState(summary, true);
   return `<button class="hchip usage-chip usage-tone" type="button" data-page="usage" data-status="${status}"${service ? ' data-service' : ''} aria-controls="main"><b>AI Usage</b><span>${esc(text)}</span></button>`;
 }
 
@@ -1699,13 +1713,17 @@ function eveningLayout(comingInMiddle) {
 const horizontalLayouts = {
   morning: { cls: 'grid3a daily-grid morning-grid dense', ...balancedColumns('morning'),
     items: [
-      { cls: 'stack', items: ['weather', 'timeline', 'countdowns'].map(block => denseBlock(block)) },
+      // dash-d48 (Ben 12/11 13:2x): on a light-meeting day the left column was mostly blank. The week ahead goes under the
+      // schedule and scrolls inside its own card when it is long; when it is short, Waiting On takes the height that is left.
+      { cls: 'stack morning-left', items: ['weather', 'timeline', 'countdowns'].map(block => denseBlock(block))
+        .concat([comingUp, denseTask(T.waitingRows, { cls: 'fill-card', maxLoad: 0, when: v => (v.upcoming?.length ?? 0) + (v.later?.length ?? 0) < 5 })]) },
       { cls: 'stack', items: ['nextMeal', 'needsYou', 'fyi', 'groups'].map(block => denseBlock(block)) },
       { cls: 'stack task-stack', items: [denseTask(T.todayPlain), denseTask(T.followRows)] },
     ] },
   evening: eveningLayout(true),
   work: { cls: 'grid4 work-grid dense', ...balancedColumns('work'), items: [
-    { cls: 'stack', items: [{ block: 'colSched', dense: true }, 'nextMeal', 'caseGlance'] },
+    { cls: 'stack', items: [{ block: 'colSched', dense: true }, 'nextMeal', 'caseGlance',
+      { ...T.colWaiting, dense: true, cls: 'wait-col', maxLoad: 0 }] }, // dash-d48: fills the rest of the left column
     { ...T.colToday, dense: true },
     { ...T.colFollow, dense: true },
     { cls: 'stack', items: ['countdowns', { block: 'fyi', max: 6, hideEmpty: true, dense: true }, { block: 'coming', hideEmpty: true, dense: true }] },
@@ -1722,9 +1740,10 @@ function columnWeights(mode, v, keptColumns) {
   const score = node => {
     if (typeof node === 'string') node = { block: node };
     if (!node.block) return node.items.reduce((sum, item) => sum + score(item), 0);
+    if (node.when && !node.when(v)) return 0;
     switch (node.block) {
       case 'tasks':
-      case 'column': return count(v[node.items]);
+      case 'column': return Math.min(node.maxLoad ?? Infinity, count(v[node.items])); // maxLoad 0: a filler list does not widen its column
       case 'weather': return v.weatherCards?.[node.day ?? 0] ? 3 : 0;
       case 'nextMeal': return (node.day === 1 ? breakfast : pantry?.meals_today?.some(meal => !meal.reported)) ? 3 : 0;
       case 'bodyCard': return healthCardContent(v.notices?.body, v.notices?.needs_you?.body) ? 3 : 0;
@@ -1787,7 +1806,7 @@ function moveLine(p) {
 // and a grid drops its empty columns and re-splits the width — no blank quarter of the screen when e.g. no countdown is active.
 function build(node, v) {
   if (typeof node === 'string') return BLOCKS[node](v, {});
-  if (node.block) return BLOCKS[node.block](v, node);
+  if (node.block) return node.when && !node.when(v) ? '' : BLOCKS[node.block](v, node); // when: a block that only fills spare room
   const cls = node.cls || '';
   const parts = node.items.map((n) => build(n, v));
   if (/\bstack\b/.test(cls) && parts.every((p) => !p)) return '';
@@ -2270,6 +2289,17 @@ function render() {
         }
       }
     }
+    // dash-d48: the left-column fillers (Morning: Waiting On, then Coming Up; Work: Waiting On) only use room that is spare.
+    // A filler stays if its first row is fully visible; otherwise it is dropped — a little blank beats a cut-off card.
+    if (page === 'board' && dense && (m === 'morning' || m === 'work')) {
+      const stack = main.querySelector(m === 'morning' ? '.morning-left' : '.work-grid > .stack');
+      for (const selector of stack?.offsetHeight ? (m === 'morning' ? ['.fill-card', '.coming-card'] : ['.wait-col']) : []) {
+        const card = stack.querySelector(selector), row = card?.querySelector('.list .row, .list .prow');
+        if (!card) continue;
+        const limit = Math.min(card.querySelector('.list').getBoundingClientRect().bottom, stack.getBoundingClientRect().bottom);
+        if (!row || !card.offsetHeight || row.getBoundingClientRect().bottom > limit + 1) card.remove();
+      }
+    }
     lastCasesMarkup = page === 'cases' ? markup : null;
     if (paintedPage !== page) main.scrollTop = 0;
     else if (detailScroll) {
@@ -2338,7 +2368,7 @@ function tick() {
     st.className = 'hchip lv-' + lv;
     $('statusText').textContent = stale ? `Data from ${new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit' }).format(lastOk)}`
       : !alertsAvailable ? 'Couldn’t load alerts'
-      : h.level === 'ok' ? 'All systems normal' // last sync time: in the panel (Notion sync row) — keeps the chip short (11/8)
+      : h.level === 'ok' ? 'OK' // dash-d48 (Ben 12/11 "不要顯示那麼多字"): the green dot already says it; details stay in the panel
       : h.level === 'bad' ? 'Needs attention' : 'Warnings';
   }
 }
