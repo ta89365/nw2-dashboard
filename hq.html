@@ -56,6 +56,22 @@
   .copy.ok { color:var(--pantry); border-color:var(--pantry); }
   .copy-manual input { display:block; width:100%; margin-top:4px; padding:6px; font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:6px; }
   .empty, .err { color:var(--muted); font-size:14px; padding:14px; }
+  .history-controls { flex:0 0 100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:14px; }
+  .history-controls input { min-width:0; max-width:100%; padding:4px 8px; font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  .history-controls .copy:disabled { opacity:.65; cursor:default; }
+  .history > summary, .retired-history > summary { cursor:pointer; color:var(--link); }
+  .history { border-top:1px solid var(--line); padding-top:6px; font-size:13px; }
+  .retired-history { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .retired-history > summary { font-size:14px; font-weight:700; }
+  .retired-history > .history-panel:not(:empty) { margin-top:8px; }
+  .history-list { list-style:none; margin:0; padding:0; font-size:13px; }
+  .history-list li { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; justify-content:space-between; padding:6px 0; }
+  .history-list li + li { border-top:1px solid var(--line); }
+  .history-older { margin-top:4px; color:var(--muted); font-size:13px; }
+  .history-older > summary { cursor:pointer; }
+  .history-role { font-size:15px; margin:0; overflow-wrap:anywhere; }
+  .history-link { color:var(--link); white-space:nowrap; }
+  .history-status { color:var(--muted); font-size:13px; margin:6px 0 0; }
   .access-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; }
   .access-card { min-height:108px; width:100%; height:100%; align-items:flex-start; text-align:start; font:inherit; text-decoration:none;
                  color:var(--fg); border-color:var(--link); cursor:pointer; }
@@ -78,7 +94,7 @@
   .pin-sub { font-size:13px; opacity:.92; overflow-wrap:anywhere; }
   footer { max-width:960px; margin:26px auto 0; color:var(--muted); font-size:12px; line-height:1.6; }
   footer code { font-size:12px; background:var(--card); border:1px solid var(--line); padding:1px 5px; border-radius:5px; }
-  @media (max-width:520px) { body { padding:14px 12px 32px; } .grid { grid-template-columns:1fr; } }
+  @media (max-width:520px) { body { padding:14px 12px 32px; } .grid { grid-template-columns:minmax(0, 1fr); } }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -113,6 +129,12 @@ html.nw2-locked body > .nw2-lock-form {
 <header>
   <h1>NW2 Launchpad</h1>
   <div class="hint" id="updated">讀取中…</div>
+  <div class="history-controls">
+    <label for="history-date">那一天是哪一代？</label>
+    <input id="history-date" type="date" aria-describedby="history-timezone">
+    <button id="history-clear" type="button" class="copy" disabled>清除日期</button>
+    <span class="hint" id="history-timezone">休士頓時間</span>
+  </div>
 </header>
 <main>
   <a id="inbox-pin" class="pin" href="https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/hq-go?role=NW2-Inbox">
@@ -120,12 +142,22 @@ html.nw2-locked body > .nw2-lock-form {
     <span class="pin-text"><span class="pin-title">丟進 NW2-Inbox</span>
       <span class="pin-sub">要做的事、提醒、記事、想法——點一下直接開現任對話</span></span>
   </a>
+  <section id="history-date-results" aria-labelledby="history-date-heading" hidden>
+    <h2 id="history-date-heading"></h2>
+    <div id="history-date-rows"></div>
+  </section>
   <section aria-labelledby="access-heading">
     <h2 id="access-heading">入口</h2>
     <div id="access-cards" class="access-grid"></div>
     <p id="access-feedback" class="hint" role="status"></p>
   </section>
   <div id="main"><div class="empty">讀取中…</div></div>
+  <section id="retired-roles">
+    <details class="retired-history">
+      <summary>已退休的角色</summary>
+      <div class="history-panel"></div>
+    </details>
+  </section>
 </main>
 <footer>
   點「開啟」進現任對話。每個角色的固定入口是 <code>hq-go?role=角色</code>，可先複製存成書籤，登記現任連結後即可使用，換代也沿用。橘色卡＝接班人正在出生中。
@@ -256,6 +288,10 @@ function card(r, cls, current) {
     <div class="meta"><span>${spawning ? "接班人出生中，開始於 " + esc(fmt(r.spawned_local)) : "這一版從 " + esc(fmt(r.started_local)) + " 起"}</span>
       <button type="button" class="copy" data-link="${link}">複製連結</button></div>
     <label class="role copy-manual" hidden>請手動複製固定連結<input type="text" readonly value="${link}"></label>
+    <details class="history" data-role="${esc(r.role)}">
+      <summary>歷代</summary>
+      <div class="history-panel"></div>
+    </details>
   </div>`;
 }
 
@@ -289,6 +325,171 @@ function makeElement(tag, text = "", className = "") {
   node.className = className;
   return node;
 }
+
+// Timestamps already represent Houston wall time. Compare calendar days without a timezone conversion.
+function historyOnDate(rows, day) {
+  if (!day) return [];
+  return rows.filter((r) => {
+    if (r.status !== "Current" && r.status !== "Retired") return false;
+    const start = r.started_local?.slice(0, 10);
+    const end = r.retired_local?.slice(0, 10);
+    return start && start <= day && (end ? day <= end : r.status === "Current");
+  });
+}
+
+let historyRequest;
+function readHistory() {
+  historyRequest ??= fetch(API + "&history=1", {
+    cache: "no-store", headers: { "x-nw2-dash": key }, signal: globalThis.AbortSignal?.timeout?.(30_000),
+  }).then(async (res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data.rows) || data.rows.some((r) => !r || !("retired_local" in r))) throw new Error("Invalid history");
+    return data.rows;
+  }).catch((error) => {
+    historyRequest = undefined;
+    throw error;
+  });
+  return historyRequest;
+}
+
+async function showHistory(panel, render) {
+  const loading = makeElement("p", "讀取歷代中…", "history-status");
+  loading.setAttribute("role", "status");
+  panel.replaceChildren(loading);
+  try {
+    const rows = await readHistory();
+    if (panel.isConnected) panel.replaceChildren(render(rows));
+  } catch {
+    const error = makeElement("p", "讀不到歷代，請重試。 ", "history-status");
+    error.setAttribute("role", "status");
+    const retry = makeElement("button", "重試", "copy");
+    retry.type = "button";
+    retry.addEventListener("click", () => void showHistory(panel, render));
+    error.append(retry);
+    panel.replaceChildren(error);
+  }
+}
+
+function historyDates(row) {
+  const md = (timestamp) => timestamp ? `${Number(timestamp.slice(5, 7))}/${Number(timestamp.slice(8, 10))}` : "";
+  const start = md(row.started_local);
+  const end = md(row.retired_local);
+  if (!start && row.status === "Spawning") return "生成中";
+  if (!start && row.status === "Failed") return "未接任";
+  if (row.status === "Current") return start ? `${start} 起` : "起始日期未登記";
+  return `${start || "起日未登記"} – ${end || "訖日未登記"}`;
+}
+
+function historyLink(row) {
+  if (row.url && /^https:\/\//i.test(row.url)) {
+    const link = makeElement("a", "開啟", "history-link");
+    link.href = row.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.setAttribute("aria-label", `開啟 ${row.chat_name}`);
+    return link;
+  }
+  return makeElement("span", "沒有登記網址", "hint");
+}
+
+function historyList(rows) {
+  const list = makeElement("ul", "", "history-list");
+  for (const row of rows) {
+    const item = makeElement("li");
+    const version = makeElement("strong", `V${row.version}`);
+    const dates = makeElement("span", historyDates(row), "hint");
+    dates.title = [row.started_local, row.retired_local].filter(Boolean).join(" – ");
+    item.append(version, dates, historyLink(row));
+    list.append(item);
+  }
+  return list;
+}
+
+function historyVersions(rows) {
+  if (!rows.length) return makeElement("p", "沒有登記歷代對話。", "history-status");
+  const recent = historyList(rows.slice(0, 6));
+  if (rows.length <= 6) return recent;
+  const older = makeElement("details", "", "history-older");
+  older.append(makeElement("summary", `更早的 ${rows.length - 6} 代`), historyList(rows.slice(6)));
+  const content = document.createDocumentFragment();
+  content.append(recent, older);
+  return content;
+}
+
+function historyByRole(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    if (!groups.has(row.role)) groups.set(row.role, []);
+    groups.get(row.role).push(row);
+  }
+  return groups;
+}
+
+function historyRoleCards(groups, renderVersions, emptyText) {
+  if (!groups.size) return makeElement("p", emptyText, "history-status");
+  const grid = makeElement("div", "", "grid");
+  for (const [role, versions] of groups) {
+    const card = makeElement("article", "", "card");
+    card.append(makeElement("h3", role, "history-role"), renderVersions(versions));
+    grid.append(card);
+  }
+  return grid;
+}
+
+const currentList = document.getElementById("main");
+currentList.addEventListener("toggle", (event) => {
+  const details = event.target;
+  if (!details.matches(".history[open]")) return;
+  const panel = details.querySelector(".history-panel");
+  if (!panel.hasChildNodes()) {
+    void showHistory(panel, (rows) => historyVersions(rows.filter((r) => r.role === details.dataset.role)));
+  }
+}, true);
+
+const retiredRoles = document.getElementById("retired-roles");
+const retiredDetails = retiredRoles.querySelector("details");
+retiredDetails.addEventListener("toggle", () => {
+  const panel = retiredDetails.querySelector(".history-panel");
+  if (!retiredDetails.open || panel.hasChildNodes()) return;
+  void showHistory(panel, (rows) => {
+    const groups = historyByRole(rows);
+    for (const [role, versions] of groups) {
+      if (versions.some((r) => r.status === "Current") || !versions.some((r) => r.status === "Retired")) groups.delete(role);
+    }
+    return historyRoleCards(groups, historyVersions, "沒有已退休的角色。");
+  });
+});
+
+const historyDate = document.getElementById("history-date");
+const clearHistoryDate = document.getElementById("history-clear");
+const dateResults = document.getElementById("history-date-results");
+const dateRows = document.getElementById("history-date-rows");
+
+function updateHistoryDate() {
+  const day = historyDate.value;
+  clearHistoryDate.disabled = !day;
+  dateResults.hidden = !day;
+  dateRows.replaceChildren();
+  currentList.hidden = false;
+  retiredRoles.hidden = false;
+  if (!day) return;
+  document.getElementById("history-date-heading").textContent = `${day} 在任對話`;
+  const panel = makeElement("div");
+  dateRows.append(panel);
+  void showHistory(panel, (rows) => {
+    const result = historyRoleCards(historyByRole(historyOnDate(rows, day)), historyList, "當天沒有在任對話紀錄。");
+    currentList.hidden = true;
+    retiredRoles.hidden = true;
+    return result;
+  });
+}
+historyDate.addEventListener("change", updateHistoryDate);
+clearHistoryDate.addEventListener("click", () => {
+  historyDate.value = "";
+  updateHistoryDate();
+  historyDate.focus();
+});
 
 const accessRoot = document.getElementById("access-cards");
 const accessFeedback = document.getElementById("access-feedback");
