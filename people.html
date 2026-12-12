@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="nw2-theme.css">
+<script src="nw2-theme.js"></script>
 <title>NW2</title>
 <style>
-  :root { color-scheme: light dark; --paper:#f1f5f3; --surface:#fff; --ink:#171f25; --muted:#50626a;
-    --line:#cedbd5; --field:#839990; --accent:#17634c; --soft:#e4efe9; --waiting:#784810; --warm:#faf0db; }
-  @media (prefers-color-scheme:dark) { :root { --paper:#0f1318; --surface:#182025; --ink:#edf4f0;
-    --muted:#b2c5be; --line:#3b504a; --field:#6b8b80; --accent:#8ad7b6; --soft:#233c34; --waiting:#f4ce94; --warm:#3b3022; } }
+  :root { color-scheme: var(--t-color-scheme, light dark); --paper:var(--t-bg, #f1f5f3); --surface:var(--t-surface, #fff); --ink:var(--t-text, #171f25); --muted:var(--t-text-2, #50626a);
+    --line:var(--t-border, #cedbd5); --field:var(--t-border-strong, #839990); --accent:var(--t-accent-text, #17634c); --soft:var(--t-surface-2, #e4efe9); --waiting:var(--t-warn, #784810); --warm:var(--t-warn-bg, #faf0db); }
+  @media (prefers-color-scheme:dark) { :root { --paper:var(--t-bg, #0f1318); --surface:var(--t-surface, #182025); --ink:var(--t-text, #edf4f0);
+    --muted:var(--t-text-2, #b2c5be); --line:var(--t-border, #3b504a); --field:var(--t-border-strong, #6b8b80); --accent:var(--t-accent-text, #8ad7b6); --soft:var(--t-surface-2, #233c34); --waiting:var(--t-warn, #f4ce94); --warm:var(--t-warn-bg, #3b3022); } }
   *, *::before, *::after { box-sizing:border-box; }
   [hidden] { display:none !important; }
   body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif; }
@@ -24,12 +26,12 @@
   .panel { padding:16px; }
   .toolbar { display:grid; grid-template-columns:minmax(0, 1fr) minmax(10rem, auto) auto; gap:12px; align-items:end; }
   label { display:grid; gap:4px; font-size:.9rem; font-weight:650; }
-  input, select, button { color:inherit; min-width:0; min-height:44px; font:inherit; background:var(--surface);
+  input, select, button { color:var(--t-control-text, inherit); min-width:0; min-height:44px; font:inherit; background:var(--t-control, var(--surface));
     border:1px solid var(--field); border-radius:8px; padding:8px 12px; }
   input,select { width:100%; }
-  button { color:var(--accent); font-weight:650; cursor:pointer; }
+  button { color:var(--t-accent-text, var(--accent)); font-weight:650; cursor:pointer; }
   button:disabled { opacity:.65; cursor:wait; }
-  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  :focus-visible { outline:2px solid var(--t-focus, var(--accent)); outline-offset:3px; }
   #gate { max-width:32rem; }
   #gate form { display:grid; gap:10px; margin-top:12px; }
   #gate button { justify-self:start; }
@@ -54,6 +56,7 @@
   @media (max-width:600px) { .cards { grid-template-columns:minmax(0,1fr); } }
   @media (max-width:480px) { .toolbar { grid-template-columns:minmax(0,1fr) auto; }
     .toolbar label:first-child { grid-column:1/-1; } }
+  html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }

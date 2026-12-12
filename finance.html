@@ -4,51 +4,53 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="nw2-theme.css">
+<script src="nw2-theme.js"></script>
 <title>NW2</title>
 <style>
   :root {
-    color-scheme: light;
-    --paper: #f1f5f3;
-    --surface: #fff;
-    --ink: #152c26;
-    --muted: #4d625a;
-    --line: #d9e4df;
-    --accent: #117159;
-    --on-accent: #fff;
-    --soft: #e5f4ed;
-    --prior: #9fafaa;
-    --track: #ebf0ed;
-    --control-line: #a3b9ae;
-    --good-line: #acd5c5;
-    --warn-bg: #fff7e2;
-    --warn-line: #e6cc90;
-    --warn-ink: #664500;
-    --bad-bg: #fff0ee;
-    --bad-line: #e5b4b0;
-    --bad-ink: #a9362f;
+    color-scheme: var(--t-color-scheme, light);
+    --paper: var(--t-bg, #f1f5f3);
+    --surface: var(--t-surface, #fff);
+    --ink: var(--t-text, #152c26);
+    --muted: var(--t-text-2, #4d625a);
+    --line: var(--t-border, #d9e4df);
+    --accent: var(--t-accent-text, #117159);
+    --on-accent: var(--t-on-accent, #fff);
+    --soft: var(--t-surface-2, #e5f4ed);
+    --prior: var(--t-series-neutral, #9fafaa);
+    --track: var(--t-line, #ebf0ed);
+    --control-line: var(--t-border-strong, #a3b9ae);
+    --good-line: var(--t-done-border, #acd5c5);
+    --warn-bg: var(--t-warn-bg, #fff7e2);
+    --warn-line: var(--t-warn-border, #e6cc90);
+    --warn-ink: var(--t-warn, #664500);
+    --bad-bg: var(--t-danger-bg, #fff0ee);
+    --bad-line: var(--t-danger-border, #e5b4b0);
+    --bad-ink: var(--t-danger, #a9362f);
     font: 100%/1.5 system-ui, "Microsoft JhengHei", sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      color-scheme: dark;
-      --paper: #101b17;
-      --surface: #182822;
-      --ink: #e4f3ed;
-      --muted: #a9c1b7;
-      --line: #354c42;
-      --accent: #6cd8b3;
-      --on-accent: #122a21;
-      --soft: #203c31;
-      --prior: #8a9c94;
-      --track: #2c4138;
-      --control-line: #657f74;
-      --good-line: #406e5e;
-      --warn-bg: #352a17;
-      --warn-line: #80642b;
-      --warn-ink: #f9da8d;
-      --bad-bg: #39231f;
-      --bad-line: #8c514c;
-      --bad-ink: #f3a9a0;
+      color-scheme: var(--t-color-scheme, dark);
+      --paper: var(--t-bg, #101b17);
+      --surface: var(--t-surface, #182822);
+      --ink: var(--t-text, #e4f3ed);
+      --muted: var(--t-text-2, #a9c1b7);
+      --line: var(--t-border, #354c42);
+      --accent: var(--t-accent-text, #6cd8b3);
+      --on-accent: var(--t-on-accent, #122a21);
+      --soft: var(--t-surface-2, #203c31);
+      --prior: var(--t-series-neutral, #8a9c94);
+      --track: var(--t-line, #2c4138);
+      --control-line: var(--t-border-strong, #657f74);
+      --good-line: var(--t-done-border, #406e5e);
+      --warn-bg: var(--t-warn-bg, #352a17);
+      --warn-line: var(--t-warn-border, #80642b);
+      --warn-ink: var(--t-warn, #f9da8d);
+      --bad-bg: var(--t-danger-bg, #39231f);
+      --bad-line: var(--t-danger-border, #8c514c);
+      --bad-ink: var(--t-danger, #f3a9a0);
     }
   }
   *, *::before, *::after { box-sizing: border-box; }
@@ -57,7 +59,7 @@
   button, input, select { font: inherit; }
   button, select { cursor: pointer; }
   a { color: var(--accent); text-underline-offset: .2em; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--t-focus, var(--accent)); outline-offset: 3px; }
   .shell { max-width: 78rem; margin: auto; padding: 0 2rem 3rem; }
   nav { padding: 1.25rem 0; }
   nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 680; }
@@ -77,16 +79,16 @@
   .fallback time { white-space: nowrap; }
   .sync[data-level="bad"] { border-color: var(--bad-line); background: var(--bad-bg); }
   .sync strong { display: flex; align-items: center; gap: .55rem; }
-  .sync strong::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: var(--accent); flex: none; }
+  .sync strong::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: var(--t-success, var(--accent)); flex: none; }
   .sync[data-level="warn"] strong::before { background: var(--warn-ink); }
   .sync[data-level="bad"] strong::before { background: var(--bad-ink); }
-  .button, select, input { border: 1px solid var(--control-line); border-radius: .5rem; background: var(--surface); color: var(--ink); min-height: 2.75rem; padding: .4rem .75rem; }
-  .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .button, select, input { border: 1px solid var(--control-line); border-radius: .5rem; background: var(--t-control, var(--surface)); color: var(--t-control-text, var(--ink)); min-height: 2.75rem; padding: .4rem .75rem; }
+  .primary { background: var(--t-accent, var(--accent)); border-color: var(--t-accent, var(--accent)); color: var(--on-accent); }
   .range-controls { display: grid; gap: .75rem; margin-bottom: 1rem; }
   .presets, .date-range { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
   .presets { align-items: center; }
   .presets button { white-space: nowrap; }
-  .presets button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .presets button[aria-pressed="true"] { background: var(--t-accent, var(--accent)); border-color: var(--t-accent, var(--accent)); color: var(--on-accent); }
   .date-range label { display: grid; gap: .2rem; min-width: 0; font-size: .9rem; }
   .date-range input { min-width: 0; }
   .range-error { color: var(--bad-ink); }
@@ -121,7 +123,7 @@
   .track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
   .track.prior i { background: var(--prior); }
   .chart { width: 100%; display: block; margin: .8rem 0 .55rem; overflow: visible; }
-  .chart .guide { stroke: var(--line); stroke-width: 1; }
+  .chart .guide { stroke: var(--t-grid, var(--line)); stroke-width: 1; }
   .chart .zero { stroke: var(--prior); stroke-dasharray: 3 3; }
   .chart .trend-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; }
   .chart circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2.5; }
@@ -169,6 +171,8 @@
     th:first-child, td:first-child { width: 5.95rem; }
     th, td { padding-inline: .25rem; }
   }
+  html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
+  html:not(.nw2-locked) tbody tr:nth-child(even) > * { background-color: var(--t-stripe, transparent); }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }

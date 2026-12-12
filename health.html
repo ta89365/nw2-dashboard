@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="stylesheet" href="nw2-theme.css">
+<script src="nw2-theme.js"></script>
 <title>NW2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -13,10 +15,8 @@
      "← Back" sits top right (the top-left 0–300 × 0–150 CSS px must stay free of buttons). 3 minutes untouched → back to the board.
      Change this page in the main repo dashboard/health.html AND the nw2-dashboard repo. -->
 <style>
-:root{--good:#1E8E4E;--bad:#C62828;--amber:#F5B301;--bg:#EEF1F4;--card:#FFFFFF;--ink:#14181F;--sub:#4A5260;--muted:#6B7380;--line:#E3E7ED;--grid:#EDF0F4;--accent:#2457D6;--warn:#B4500B;--badbg:#FDECEC;
-  --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300}
-body.night{--good:#5BC98A;--bad:#FF7A7A;--amber:#FFC93C;--bg:#0F1318;--card:#1A2028;--ink:#E8ECF1;--sub:#9AA5B3;--muted:#7F8A98;--line:#2A323D;--grid:#232A33;--accent:#8FB0FF;--warn:#F0A35E;--badbg:#3A1C1C;
-  --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#008300}
+:root{--good:var(--t-success, #1E8E4E);--bad:var(--t-danger, #C62828);--amber:var(--t-series-gold, #F5B301);--bg:var(--t-bg, #EEF1F4);--card:var(--t-surface, #FFFFFF);--ink:var(--t-text, #14181F);--sub:var(--t-text-2, #4A5260);--muted:var(--t-text-2, #6B7380);--line:var(--t-border, #E3E7ED);--grid:var(--t-grid, #EDF0F4);--accent:var(--t-accent-text, #2457D6);--warn:var(--t-warn, #B4500B);--badbg:var(--t-danger-bg, #FDECEC);
+  --s1:var(--t-series-blue, #2a78d6);--s2:var(--t-series-orange, #eb6834);--s3:var(--t-series-teal, #1baf7a);--s4:var(--t-series-gold, #eda100);--s5:var(--t-series-pink, #e87ba4);--s6:var(--t-series-green, #008300)}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif;overflow-y:auto;overflow-x:hidden;-webkit-user-select:none;user-select:none;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -42,9 +42,9 @@ header h1{margin:0;font-size:30px;font-weight:700;flex:1}
 .tile .note{font-size:13.5px;color:var(--sub);line-height:1.45}
 .dots{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
 .dot{width:24px;height:24px;border-radius:6px;font-size:13px;display:flex;align-items:center;justify-content:center;font-weight:700;border:1px solid var(--line);color:var(--sub)}
-.dot.pass{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good);border-color:transparent}
-.dot.fail{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);border-color:transparent}
-.dot.over{background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--warn);border-color:transparent}
+.dot.pass{background:var(--t-done-bg, color-mix(in srgb,var(--good) 16%,transparent));color:var(--good);border-color:transparent}
+.dot.fail{background:var(--t-danger-bg, color-mix(in srgb,var(--bad) 14%,transparent));color:var(--bad);border-color:transparent}
+.dot.over{background:var(--t-warn-bg, color-mix(in srgb,var(--amber) 22%,transparent));color:var(--warn);border-color:transparent}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--sub);margin:0 0 6px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .legend .ln{width:18px;height:0;border-top:2px dashed var(--sub);border-radius:0;vertical-align:3px}
@@ -52,7 +52,7 @@ header h1{margin:0;font-size:30px;font-weight:700;flex:1}
 .chart{position:relative;width:100%}
 .chart svg{display:block;width:100%;overflow:visible}
 .chart text{fill:var(--muted);font-size:12px;font-family:'Space Grotesk',sans-serif}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5;min-width:170px;display:none;z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5;min-width:170px;display:none;z-index:2;box-shadow:var(--t-shadow, 0 6px 20px rgba(0,0,0,.18))}
 .tip .r{display:flex;justify-content:space-between;gap:16px}
 .tip .r i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .tip .tot{border-top:1px solid color-mix(in srgb,var(--bg) 30%,transparent);margin-top:4px;padding-top:4px;font-weight:700}
@@ -66,10 +66,10 @@ td.nw{white-space:nowrap}
 td.over{color:var(--bad);font-weight:600}
 tr.open td{background:var(--badbg)}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700}
-.pill.open{background:var(--bad);color:#fff}
-.pill.res{background:color-mix(in srgb,var(--sub) 18%,transparent);color:var(--sub)}
-.pill.err{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
-.pill.ok{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+.pill.open{background:var(--t-danger-bg, var(--bad));color:var(--t-danger, #fff)}
+.pill.res{background:var(--t-surface-2, color-mix(in srgb,var(--sub) 18%,transparent));color:var(--sub)}
+.pill.err{color:var(--bad);background:var(--t-danger-bg, color-mix(in srgb,var(--bad) 14%,transparent))}
+.pill.ok{color:var(--good);background:var(--t-done-bg, color-mix(in srgb,var(--good) 14%,transparent))}
 .empty{color:var(--sub);font-size:15px;padding:12px 0}
 .miss{color:var(--sub);font-size:15px;padding:10px 0}
 #msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:var(--bg);font-size:19px;color:var(--sub);text-align:center;padding:40px}
@@ -85,6 +85,8 @@ tr.open td{background:var(--badbg)}
 @media (max-width:480px){ .tiles{grid-template-columns:1fr} }
 /* tall portrait monitor */
 @media (min-aspect-ratio:1/1) and (min-width:1800px){ #app{padding:36px 56px} .tile .big{font-size:56px} table{font-size:16px} }
+html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
+html:not(.nw2-locked) tbody tr:nth-child(even):not(.open) td { background-color: var(--t-stripe, transparent); }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -208,9 +210,6 @@ const chi = () => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   return { h: +p.hour % 24, m: +p.minute, wd: WD.indexOf(p.weekday), ymd: `${p.year}-${p.month}-${p.day}`, hm: `${String(+p.hour % 24).padStart(2,'0')}:${p.minute}` };
 };
-// Same mode rules as the board (dark only in Evening).
-const autoMode = () => { const { h, wd } = chi(); if (h >= 18 || h < 6) return 'evening'; if (h < 9 || wd === 0 || wd === 6) return 'morning'; return 'work'; };
-const curMode = () => { const m = store.get('nw2.mode') || 'auto'; return m === 'auto' ? autoMode() : m; };
 const COMPS = ['Judge', 'Writer', 'Auto-complete', 'Audit', 'Screen agent', 'Learn']; // fixed order = palette slots 1–6
 const compColor = (c) => `var(--s${COMPS.indexOf(c) + 1})`;
 
@@ -232,7 +231,7 @@ document.addEventListener('keydown', (e) => {
   if (e.shiftKey) window.top.location.reload(); else location.reload();
 }, { capture: true });
 
-const tick = () => { const c = chi(); $('clock').textContent = c.hm; document.body.classList.toggle('night', curMode() === 'evening'); };
+const tick = () => { const c = chi(); $('clock').textContent = c.hm; };
 tick(); setInterval(tick, 15e3);
 
 let data = null;

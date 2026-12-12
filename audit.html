@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="nw2-theme.css">
+<script src="nw2-theme.js"></script>
 <title>NW2</title>
 <style>
   :root {
-    color-scheme: light dark;
-    --fg:#1d1d1f; --bg:#f5f5f7; --card:#fff; --muted:#6e6e73; --line:#e3e3e8; --link:#0a5bd3;
-    --audit:#0f766e; --spawn:#b45309; --spawn-bg:#fff4e0;
+    color-scheme: var(--t-color-scheme, light dark);
+    --fg:var(--t-text, #1d1d1f); --bg:var(--t-bg, #f5f5f7); --card:var(--t-surface, #fff); --muted:var(--t-text-2, #6e6e73); --line:var(--t-border, #e3e3e8); --link:var(--t-accent-text, #0a5bd3);
+    --audit:var(--t-series-teal, #0f766e); --spawn:var(--t-warn, #b45309); --spawn-bg:var(--t-warn-bg, #fff4e0);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --fg:#f5f5f7; --bg:#0f0f10; --card:#1c1c1e; --muted:#a1a1a6; --line:#2c2c2e; --link:#8ab8ff;
-            --audit:#4fd1c5; --spawn:#f3b35a; --spawn-bg:#2a2010; }
+    :root { --fg:var(--t-text, #f5f5f7); --bg:var(--t-bg, #0f0f10); --card:var(--t-surface, #1c1c1e); --muted:var(--t-text-2, #a1a1a6); --line:var(--t-border, #2c2c2e); --link:var(--t-accent-text, #8ab8ff);
+            --audit:var(--t-series-teal, #4fd1c5); --spawn:var(--t-warn, #f3b35a); --spawn-bg:var(--t-warn-bg, #2a2010); }
   }
   * { box-sizing:border-box; }
   body { margin:0; padding:20px 16px 40px; font:16px/1.45 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; color:var(--fg); background:var(--bg); overflow-wrap:anywhere; }
@@ -37,9 +39,9 @@
   .message:empty { display:none; }
   .meter { display:flex; gap:8px; align-items:center; font-size:28px; font-weight:700; }
   .meter.stale, .meter.missing { color:var(--muted); }
-  .badge { display:inline-block; padding:2px 7px; border-radius:6px; background:var(--line); color:var(--fg); font-size:12px; font-weight:700; }
+  .badge { display:inline-block; padding:2px 7px; border-radius:6px; background:var(--t-surface-2, var(--line)); color:var(--fg); font-size:12px; font-weight:700; }
   .badge.rotation { color:var(--spawn); background:var(--spawn-bg); }
-  .button, input { min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; font-size:14px; }
+  .button, input { min-height:44px; padding:8px 12px; border:1px solid var(--t-border-strong, var(--line)); border-radius:8px; background:var(--t-control, var(--card)); color:var(--t-control-text, var(--fg)); font:inherit; font-size:14px; }
   .button { display:inline-flex; align-items:center; color:var(--link); border-color:var(--link); font-weight:700; cursor:pointer; text-decoration:none; }
   .button:disabled { color:var(--muted); border-color:var(--line); cursor:default; }
   .edit-form input { flex:1 1 160px; min-width:0; }
@@ -52,6 +54,7 @@
     body { padding:14px 12px 32px; }
     .grid { grid-template-columns:minmax(0, 1fr); }
   }
+  html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }

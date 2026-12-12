@@ -1,0 +1,62 @@
+/* 共用日夜色票。伙房頁的同名變數是既有配色正本。 */
+:root {
+  --t-bg: #f5f8fc; --t-surface: #ffffff; --t-surface-2: #eaf2fb;
+  --t-border: #d9e4f0; --t-border-strong: #9db2ca; --t-line: #e5edf6;
+  --t-text: #13233a; --t-text-2: #4a5a70;
+  --t-accent: #1570c4; --t-on-accent: #ffffff; --t-accent-text: #0f5ea8;
+  --t-control: #ffffff; --t-control-text: #14304f; --t-placeholder: #5f6f84;
+  --t-focus: #0284c7; --t-danger: #c0262d; --t-warn: #9a4d00; --t-success: #18794a;
+  --t-done-bg: #e4f4ec; --t-done-border: #9fd2b6;
+  --t-photo-bg: #edf3f9; --t-photo-img: #ffffff; --t-backdrop: #0b1a2e80;
+  --t-shadow: 0 1px 2px #0f2a4a0f, 0 1px 1px #0f2a4a0a; --t-rec: #b3261e;
+  --t-color-scheme: light;
+  --t-accent-hover: #125fa9;
+  --t-hover-filter: none;
+  --t-warn-bg: #fff4df;
+  --t-warn-border: #d9bf84;
+  --t-danger-bg: #fcecea;
+  --t-danger-border: #e5b4b0;
+  --t-stripe: #f5f8fc;
+  --t-series-blue: #245bbb;
+  --t-series-orange: #a34c0b;
+  --t-series-teal: #096c65;
+  --t-series-gold: #765800;
+  --t-series-pink: #a32b5d;
+  --t-series-green: #18794a;
+  --t-series-purple: #6b4792;
+  --t-series-indigo: #4d58a1;
+  --t-series-neutral: #526577;
+  --t-on-series: #ffffff;
+  --t-grid: #7c91aa;
+  color-scheme: var(--t-color-scheme);
+}
+:root[data-theme="night"] {
+  --t-bg: #07090d; --t-surface: #10141b; --t-surface-2: #171d27;
+  --t-border: #262e3b; --t-border-strong: #4a5668; --t-line: #1e2531;
+  --t-text: #f2f5f9; --t-text-2: #9ba7b8;
+  --t-accent: #1f6feb; --t-on-accent: #ffffff; --t-accent-text: #58a6ff;
+  --t-control: #0c1016; --t-control-text: #f2f5f9; --t-placeholder: #7d8899;
+  --t-focus: #58a6ff; --t-danger: #ff7b72; --t-warn: #e3b341; --t-success: #3fb950;
+  --t-done-bg: #0f2a1b; --t-done-border: #2a6b3d;
+  --t-photo-bg: #d9dee6; --t-photo-img: #e9edf2; --t-backdrop: #000000b3;
+  --t-shadow: none; --t-rec: #da3633;
+  --t-color-scheme: dark;
+  --t-accent-hover: #2164d2;
+  --t-hover-filter: none;
+  --t-warn-bg: #352a17;
+  --t-warn-border: #80642b;
+  --t-danger-bg: #39231f;
+  --t-danger-border: #8c514c;
+  --t-stripe: #141a23;
+  --t-series-blue: #6eabff;
+  --t-series-orange: #f0a35e;
+  --t-series-teal: #55cfbd;
+  --t-series-gold: #e3b341;
+  --t-series-pink: #f78bb7;
+  --t-series-green: #56c780;
+  --t-series-purple: #c8a6fa;
+  --t-series-indigo: #aeb6ff;
+  --t-series-neutral: #9ba7b8;
+  --t-on-series: #07090d;
+  --t-grid: #647387;
+}

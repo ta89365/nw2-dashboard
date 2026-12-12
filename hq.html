@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="nw2-theme.css">
+<script src="nw2-theme.js"></script>
 <title>NW2</title>
 <!-- hq-go 清單頁 v3（Board 2026-11-10：清單要看板密碼；v2 HQ 2026-11-10）。Edge Function 只給 JSON，這頁放 GitHub Pages，讀 hq-go?format=json。
      每張卡的連結是固定網址 hq-go?role=<角色>，換代後不用改；想固定就把卡片名稱拖到書籤列。
@@ -19,13 +21,13 @@
          對話區 NW2 組移到最前面（第一張是 NW2-Build），HQ 第二；Pantry-Ask 移到 Pantry 組最後、說明改「即將退休」（工作單 246bf814 新流程上線後拿掉）。 -->
 <style>
   :root {
-    color-scheme: light dark;
-    --fg:#1d1d1f; --bg:#f5f5f7; --card:#fff; --muted:#6e6e73; --line:#e3e3e8; --link:#0a5bd3;
-    --hq:#6f42c1; --nw2:#0a5bd3; --pantry:#1f8a4c; --audit:#0f766e; --body:#be185d; --spawn:#b45309; --spawn-bg:#fff4e0;
+    color-scheme: var(--t-color-scheme, light dark);
+    --fg:var(--t-text, #1d1d1f); --bg:var(--t-bg, #f5f5f7); --card:var(--t-surface, #fff); --muted:var(--t-text-2, #6e6e73); --line:var(--t-border, #e3e3e8); --link:var(--t-accent-text, #0a5bd3);
+    --hq:var(--t-series-purple, #6f42c1); --nw2:var(--t-series-blue, #0a5bd3); --pantry:var(--t-series-green, #1f8a4c); --audit:var(--t-series-teal, #0f766e); --body:var(--t-series-pink, #be185d); --spawn:var(--t-warn, #b45309); --spawn-bg:var(--t-warn-bg, #fff4e0);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --fg:#f5f5f7; --bg:#0f0f10; --card:#1c1c1e; --muted:#a1a1a6; --line:#2c2c2e; --link:#8ab8ff;
-            --hq:#b79cf0; --nw2:#8ab8ff; --pantry:#5fd08a; --audit:#4fd1c5; --body:#f472b6; --spawn:#f3b35a; --spawn-bg:#2a2010; }
+    :root { --fg:var(--t-text, #f5f5f7); --bg:var(--t-bg, #0f0f10); --card:var(--t-surface, #1c1c1e); --muted:var(--t-text-2, #a1a1a6); --line:var(--t-border, #2c2c2e); --link:var(--t-accent-text, #8ab8ff);
+            --hq:var(--t-series-purple, #b79cf0); --nw2:var(--t-series-blue, #8ab8ff); --pantry:var(--t-series-green, #5fd08a); --audit:var(--t-series-teal, #4fd1c5); --body:var(--t-series-pink, #f472b6); --spawn:var(--t-warn, #f3b35a); --spawn-bg:var(--t-warn-bg, #2a2010); }
   }
   * { box-sizing:border-box; }
   body { margin:0; padding:20px 16px 40px; font:16px/1.45 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; color:var(--fg); background:var(--bg); }
@@ -46,18 +48,18 @@
   .card .role { font-size:13px; color:var(--muted); }
   .card .meta { font-size:12px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px; }
   .card.spawning { border-color:var(--spawn); background:var(--spawn-bg); }
-  .card.spawning .ver { background:var(--spawn); color:#fff; }
-  .badge { font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; color:#fff; }
+  .card.spawning .ver { background:var(--t-warn-bg, var(--spawn)); color:var(--t-warn, #fff); }
+  .badge { font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; color:var(--t-on-series, #fff); }
   .badge.hq { background:var(--hq); } .badge.nw2 { background:var(--nw2); } .badge.pantry { background:var(--pantry); }
   .badge.audit { background:var(--audit); } .badge.body { background:var(--body); }
-  .open { display:inline-block; margin-top:4px; padding:8px 12px; border-radius:10px; background:var(--link); color:#fff !important; text-decoration:none; font-weight:700; font-size:14px; text-align:center; }
+  .open { display:inline-block; margin-top:4px; padding:8px 12px; border-radius:10px; background:var(--t-accent, var(--link)); color:var(--t-on-accent, #fff) !important; text-decoration:none; font-weight:700; font-size:14px; text-align:center; }
   .copy { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:8px; padding:4px 8px; font-size:12px; cursor:pointer; }
   .copy:hover { color:var(--fg); }
   .copy.ok { color:var(--pantry); border-color:var(--pantry); }
-  .copy-manual input { display:block; width:100%; margin-top:4px; padding:6px; font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:6px; }
+  .copy-manual input { display:block; width:100%; margin-top:4px; padding:6px; font:inherit; color:var(--t-control-text, var(--fg)); background:var(--t-control, var(--card)); border:1px solid var(--t-border-strong, var(--line)); border-radius:6px; }
   .empty, .err { color:var(--muted); font-size:14px; padding:14px; }
   .history-controls { flex:0 0 100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:14px; }
-  .history-controls input { min-width:0; max-width:100%; padding:4px 8px; font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  .history-controls input { min-width:0; max-width:100%; padding:4px 8px; font:inherit; color:var(--t-control-text, var(--fg)); background:var(--t-control, var(--card)); border:1px solid var(--t-border-strong, var(--line)); border-radius:8px; }
   .history-controls .copy:disabled { opacity:.65; cursor:default; }
   .history > summary, .retired-history > summary { cursor:pointer; color:var(--link); }
   .history { border-top:1px solid var(--line); padding-top:6px; font-size:13px; }
@@ -76,25 +78,26 @@
   .access-card { min-height:108px; width:100%; height:100%; align-items:flex-start; text-align:start; font:inherit; text-decoration:none;
                  color:var(--fg); border-color:var(--link); cursor:pointer; }
   .access-card.is-pending { color:var(--muted); border-color:var(--line); background:var(--bg); }
-  .access-card:hover { box-shadow:0 2px 8px #0002; }
-  .access-card:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+  .access-card:hover { box-shadow:var(--t-shadow, 0 2px 8px #0002); }
+  .access-card:focus-visible { outline:2px solid var(--t-focus, var(--link)); outline-offset:2px; }
   .access-card .name { overflow-wrap:anywhere; line-height:1.25; }
-  .access-card .badge { margin-top:auto; color:var(--card); background:var(--link); }
+  .access-card .badge { margin-top:auto; color:var(--t-on-accent, var(--card)); background:var(--t-accent, var(--link)); }
   .access-card.is-pending .badge { color:var(--muted); background:var(--line); }
   #access-feedback:not(:empty) { margin:10px 0 0; }
   @media (max-width:740px) { .access-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   .pin { display:flex; align-items:center; gap:14px; margin:0 0 18px; padding:16px 18px; border-radius:16px;
-         background:#0a5bd3; color:#fff; text-decoration:none; box-shadow:0 2px 10px #0002; }
-  .pin:hover { filter:brightness(1.08); }
+         background:var(--t-accent, #0a5bd3); color:var(--t-on-accent, #fff); text-decoration:none; box-shadow:var(--t-shadow, 0 2px 10px #0002); }
+  .pin:hover { background:var(--t-accent-hover, #0a5bd3); filter:var(--t-hover-filter, brightness(1.08)); }
   .pin:active { transform:scale(.99); }
-  .pin:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
+  .pin:focus-visible { outline:3px solid var(--t-focus, var(--fg)); outline-offset:2px; }
   .pin-icon { font-size:28px; line-height:1; flex:none; }
   .pin-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
   .pin-title { font-size:18px; font-weight:700; }
-  .pin-sub { font-size:13px; opacity:.92; overflow-wrap:anywhere; }
+  .pin-sub { font-size:13px; color:var(--t-on-accent, color-mix(in srgb, currentColor 92%, transparent)); overflow-wrap:anywhere; }
   footer { max-width:960px; margin:26px auto 0; color:var(--muted); font-size:12px; line-height:1.6; }
   footer code { font-size:12px; background:var(--card); border:1px solid var(--line); padding:1px 5px; border-radius:5px; }
   @media (max-width:520px) { body { padding:14px 12px 32px; } .grid { grid-template-columns:minmax(0, 1fr); } }
+  html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }

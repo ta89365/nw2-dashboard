@@ -5,68 +5,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="nw2-theme.css">
+<script src="nw2-theme.js"></script>
 <title>NW2</title>
 <style>
   :root {
-    color-scheme: light;
-    --paper: #f1f5f3;
-    --surface: #fff;
-    --ink: #152c26;
-    --muted: #4d625a;
-    --line: #d9e4df;
-    --accent: #117159;
-    --soft: #e5f4ed;
-    --on-accent: #fff;
-    --field-line: #a3b9ae;
-    --lead: #694706;
-    --lead-bg: #fbf4e4;
-    --lead-line: #d9bf84;
-    --domain-nw2: #117159;
-    --domain-board: #285b9c;
-    --domain-audit: #79508f;
-    --domain-pantry: #9b4b28;
-    --domain-body: #1b6975;
-    --domain-finance: #886011;
-    --domain-build: #4d58a1;
-    --domain-general: #536362;
-    --chart-chat: #117159;
-    --chart-taskhub: #346fb2;
-    --chart-ask: #80519b;
-    --chart-learned: #146347;
-    --chart-rejected: #a54138;
+    color-scheme: var(--t-color-scheme, light);
+    --paper: var(--t-bg, #f1f5f3);
+    --surface: var(--t-surface, #fff);
+    --ink: var(--t-text, #152c26);
+    --muted: var(--t-text-2, #4d625a);
+    --line: var(--t-border, #d9e4df);
+    --accent: var(--t-accent-text, #117159);
+    --soft: var(--t-surface-2, #e5f4ed);
+    --on-accent: var(--t-on-accent, #fff);
+    --field-line: var(--t-border-strong, #a3b9ae);
+    --lead: var(--t-warn, #694706);
+    --lead-bg: var(--t-warn-bg, #fbf4e4);
+    --lead-line: var(--t-warn-border, #d9bf84);
+    --domain-nw2: var(--t-series-green, #117159);
+    --domain-board: var(--t-series-blue, #285b9c);
+    --domain-audit: var(--t-series-purple, #79508f);
+    --domain-pantry: var(--t-series-orange, #9b4b28);
+    --domain-body: var(--t-series-teal, #1b6975);
+    --domain-finance: var(--t-series-gold, #886011);
+    --domain-build: var(--t-series-indigo, #4d58a1);
+    --domain-general: var(--t-series-neutral, #536362);
+    --chart-chat: var(--t-series-teal, #117159);
+    --chart-taskhub: var(--t-series-blue, #346fb2);
+    --chart-ask: var(--t-series-purple, #80519b);
+    --chart-learned: var(--t-series-green, #146347);
+    --chart-rejected: var(--t-danger, #a54138);
     font: 100%/1.55 system-ui, "Microsoft JhengHei", sans-serif;
     font-variant-numeric: tabular-nums;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not(.light) { color-scheme: dark; }
+    :root { color-scheme: var(--t-color-scheme, dark); }
   }
-  :root.night { color-scheme: dark; }
   :root {
-    --paper: light-dark(#f1f5f3, #0f1318);
-    --surface: light-dark(#fff, #1a2028);
-    --ink: light-dark(#152c26, #e8ecf1);
-    --muted: light-dark(#4d625a, #a7b4c1);
-    --line: light-dark(#d9e4df, #364452);
-    --accent: light-dark(#117159, #76d6b5);
-    --soft: light-dark(#e5f4ed, #20372f);
-    --on-accent: light-dark(#fff, #0f1318);
-    --field-line: light-dark(#a3b9ae, #6e8193);
-    --lead: light-dark(#694706, #f3cc79);
-    --lead-bg: light-dark(#fbf4e4, #332b20);
-    --lead-line: light-dark(#d9bf84, #8e7547);
-    --domain-nw2: light-dark(#117159, #75d7b5);
-    --domain-board: light-dark(#285b9c, #8fbdff);
-    --domain-audit: light-dark(#79508f, #ddadf2);
-    --domain-pantry: light-dark(#9b4b28, #ffb289);
-    --domain-body: light-dark(#1b6975, #83d8e4);
-    --domain-finance: light-dark(#886011, #f0c971);
-    --domain-build: light-dark(#4d58a1, #b4baff);
-    --domain-general: light-dark(#536362, #bac9c8);
-    --chart-chat: light-dark(#117159, #55bb9a);
-    --chart-taskhub: light-dark(#346fb2, #7da9f0);
-    --chart-ask: light-dark(#80519b, #c08fdd);
-    --chart-learned: light-dark(#146347, #80d9a7);
-    --chart-rejected: light-dark(#a54138, #f69e95);
+    --paper: var(--t-bg, light-dark(#f1f5f3, #0f1318));
+    --surface: var(--t-surface, light-dark(#fff, #1a2028));
+    --ink: var(--t-text, light-dark(#152c26, #e8ecf1));
+    --muted: var(--t-text-2, light-dark(#4d625a, #a7b4c1));
+    --line: var(--t-border, light-dark(#d9e4df, #364452));
+    --accent: var(--t-accent-text, light-dark(#117159, #76d6b5));
+    --soft: var(--t-surface-2, light-dark(#e5f4ed, #20372f));
+    --on-accent: var(--t-on-accent, light-dark(#fff, #0f1318));
+    --field-line: var(--t-border-strong, light-dark(#a3b9ae, #6e8193));
+    --lead: var(--t-warn, light-dark(#694706, #f3cc79));
+    --lead-bg: var(--t-warn-bg, light-dark(#fbf4e4, #332b20));
+    --lead-line: var(--t-warn-border, light-dark(#d9bf84, #8e7547));
+    --domain-nw2: var(--t-series-green, light-dark(#117159, #75d7b5));
+    --domain-board: var(--t-series-blue, light-dark(#285b9c, #8fbdff));
+    --domain-audit: var(--t-series-purple, light-dark(#79508f, #ddadf2));
+    --domain-pantry: var(--t-series-orange, light-dark(#9b4b28, #ffb289));
+    --domain-body: var(--t-series-teal, light-dark(#1b6975, #83d8e4));
+    --domain-finance: var(--t-series-gold, light-dark(#886011, #f0c971));
+    --domain-build: var(--t-series-indigo, light-dark(#4d58a1, #b4baff));
+    --domain-general: var(--t-series-neutral, light-dark(#536362, #bac9c8));
+    --chart-chat: var(--t-series-teal, light-dark(#117159, #55bb9a));
+    --chart-taskhub: var(--t-series-blue, light-dark(#346fb2, #7da9f0));
+    --chart-ask: var(--t-series-purple, light-dark(#80519b, #c08fdd));
+    --chart-learned: var(--t-series-green, light-dark(#146347, #80d9a7));
+    --chart-rejected: var(--t-danger, light-dark(#a54138, #f69e95));
   }
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -79,7 +80,7 @@
   a { color: var(--accent); text-underline-offset: .2em; }
   button, input { font: inherit; }
   button { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--t-focus, var(--accent)); outline-offset: 3px; }
   .shell { max-width: 86rem; margin: auto; padding: 0 2rem 2.5rem; }
   nav { display: flex; align-items: center; min-height: 4rem; }
   nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 680; }
@@ -199,7 +200,7 @@
   .series-rejected { fill: var(--chart-rejected); }
   .chart { display: block; width: 100%; height: 236px; overflow: visible; }
   .axis-label { fill: var(--muted); font-size: 12px; }
-  .axis-grid { stroke: var(--line); }
+  .axis-grid { stroke: var(--t-grid, var(--line)); }
   .axis-zero { stroke: var(--muted); }
   .week-mark { cursor: pointer; outline: none; }
   .week-hit { fill: transparent; }
@@ -234,11 +235,11 @@
   .domain-meta { display: grid; gap: .15rem; font-size: .8125rem; }
   .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
   .chip, .button, input {
-    min-height: 2.75rem; border: 1px solid var(--field-line); background: var(--surface); color: var(--ink);
+    min-height: 2.75rem; border: 1px solid var(--field-line); background: var(--t-control, var(--surface)); color: var(--t-control-text, var(--ink));
   }
   .chip { border-radius: 2rem; padding: .28rem .65rem; font-size: .8125rem; }
   .chip:disabled { background: var(--paper); color: var(--muted); border-color: var(--line); cursor: default; }
-  .chip[aria-pressed="true"], .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .chip[aria-pressed="true"], .primary { background: var(--t-accent, var(--accent)); color: var(--on-accent); border-color: var(--t-accent, var(--accent)); }
   .button:hover, .chip:not(:disabled):hover { border-color: var(--accent); }
   .show-more { margin-top: .65rem; }
   .timeline-group + .timeline-group { margin-top: .6rem; }
@@ -310,6 +311,8 @@
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
+  html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
+  html:not(.nw2-locked) tbody tr:nth-child(even) > * { background-color: var(--t-stripe, transparent); }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -1011,24 +1014,6 @@ const pageLock = (() => {
   };
   const params = new URLSearchParams(location.search);
   if (params.get('from') === 'board') {
-    // 審查 0321：跟看板的主題（同 body.html／health.html：只有 Evening 深色），不跟系統設定。
-    const boardNight = () => {
-      let mode = 'auto';
-      try { mode = localStorage.getItem('nw2.mode') || 'auto'; } catch {}
-      if (mode !== 'auto') return mode === 'evening';
-      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Chicago', hour12: false, hour: '2-digit',
-      }).formatToParts(new Date()).map((part) => [part.type, part.value]));
-      const hour = +parts.hour % 24;
-      return hour >= 18 || hour < 6;
-    };
-    const theme = () => {
-      const night = boardNight();
-      document.documentElement.classList.toggle('night', night);
-      document.documentElement.classList.toggle('light', !night);
-    };
-    theme();
-    setInterval(theme, 60_000);
     params.delete('from');
     params.delete('v');
     const query = params.toString();

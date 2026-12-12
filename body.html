@@ -5,50 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="nw2-theme.css">
+<script src="nw2-theme.js"></script>
 <title>NW2</title>
 <style>
   :root {
-    color-scheme: light;
-    --paper: #f1f5f3;
-    --surface: #fff;
-    --ink: #152c26;
-    --muted: #4d625a;
-    --line: #d9e4df;
-    --accent: #117159;
-    --good: #176c43;
-    --watch: #8a530c;
-    --act: #a33232;
-    --blue: #345db2;
-    --violet: #72539b;
-    --on-accent: #fff;
-    --field-line: #9db4aa;
-    --good-bg: #eaf5ee;
-    --fair: #505b57;
-    --fair-bg: #eff1f0;
-    --watch-bg: #fff4df;
-    --act-bg: #fcecea;
-    --info-bg: #ecf2fc;
-    --pending-ink: #714b0c;
-    --pending-bg: #fff1d3;
+    color-scheme: var(--t-color-scheme, light);
+    --paper: var(--t-bg, #f1f5f3);
+    --surface: var(--t-surface, #fff);
+    --ink: var(--t-text, #152c26);
+    --muted: var(--t-text-2, #4d625a);
+    --line: var(--t-border, #d9e4df);
+    --accent: var(--t-accent-text, #117159);
+    --good: var(--t-success, #176c43);
+    --watch: var(--t-warn, #8a530c);
+    --act: var(--t-danger, #a33232);
+    --blue: var(--t-series-blue, #345db2);
+    --violet: var(--t-series-purple, #72539b);
+    --on-accent: var(--t-on-accent, #fff);
+    --field-line: var(--t-border-strong, #9db4aa);
+    --good-bg: var(--t-done-bg, #eaf5ee);
+    --fair: var(--t-text-2, #505b57);
+    --fair-bg: var(--t-surface-2, #eff1f0);
+    --watch-bg: var(--t-warn-bg, #fff4df);
+    --act-bg: var(--t-danger-bg, #fcecea);
+    --info-bg: var(--t-surface-2, #ecf2fc);
+    --pending-ink: var(--t-warn, #714b0c);
+    --pending-bg: var(--t-warn-bg, #fff1d3);
     font: 100%/1.5 system-ui, "Microsoft JhengHei", sans-serif;
     font-variant-numeric: tabular-nums;
   }
   /* 0315 review: dark tokens — phone in dark mode, and the Surface in Evening (same rule as health.html: dark only in Evening). */
   @media (prefers-color-scheme: dark) {
-    :root:not(.light) {
-      color-scheme: dark;
-      --paper: #0f1318; --surface: #1a2028; --ink: #e8ecf1; --muted: #9aa5b3; --line: #2a323d;
-      --accent: #5fc9a8; --good: #5bc98a; --watch: #f0b35e; --act: #ff7a7a; --blue: #8fb0ff; --violet: #b79be0;
-      --on-accent: #0f1318; --field-line: #3c4754; --good-bg: #173226; --fair: #b4bec9; --fair-bg: #232a33;
-      --watch-bg: #3a2c14; --act-bg: #3a1c1c; --info-bg: #1c2a45; --pending-ink: #ffd58a; --pending-bg: #3a2c14;
+    :root {
+      color-scheme: var(--t-color-scheme, dark);
+      --paper: var(--t-bg, #0f1318); --surface: var(--t-surface, #1a2028); --ink: var(--t-text, #e8ecf1); --muted: var(--t-text-2, #9aa5b3); --line: var(--t-border, #2a323d);
+      --accent: var(--t-accent-text, #5fc9a8); --good: var(--t-success, #5bc98a); --watch: var(--t-warn, #f0b35e); --act: var(--t-danger, #ff7a7a); --blue: var(--t-series-blue, #8fb0ff); --violet: var(--t-series-purple, #b79be0);
+      --on-accent: var(--t-on-accent, #0f1318); --field-line: var(--t-border-strong, #3c4754); --good-bg: var(--t-done-bg, #173226); --fair: var(--t-text-2, #b4bec9); --fair-bg: var(--t-surface-2, #232a33);
+      --watch-bg: var(--t-warn-bg, #3a2c14); --act-bg: var(--t-danger-bg, #3a1c1c); --info-bg: var(--t-surface-2, #1c2a45); --pending-ink: var(--t-warn, #ffd58a); --pending-bg: var(--t-warn-bg, #3a2c14);
     }
-  }
-  :root.night {
-    color-scheme: dark;
-    --paper: #0f1318; --surface: #1a2028; --ink: #e8ecf1; --muted: #9aa5b3; --line: #2a323d;
-    --accent: #5fc9a8; --good: #5bc98a; --watch: #f0b35e; --act: #ff7a7a; --blue: #8fb0ff; --violet: #b79be0;
-    --on-accent: #0f1318; --field-line: #3c4754; --good-bg: #173226; --fair: #b4bec9; --fair-bg: #232a33;
-    --watch-bg: #3a2c14; --act-bg: #3a1c1c; --info-bg: #1c2a45; --pending-ink: #ffd58a; --pending-bg: #3a2c14;
   }
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -58,7 +53,7 @@
   h2 { font-size: 1.35rem; line-height: 1.3; margin-bottom: .7rem; }
   h3 { font-size: 1.05rem; line-height: 1.35; }
   a { color: var(--accent); text-underline-offset: .2em; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--t-focus, var(--accent)); outline-offset: 3px; }
   .shell { max-width: 85rem; margin: auto; padding: 0 2rem 3rem; }
   nav { display: flex; padding: .75rem 0; }
   nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; }
@@ -71,9 +66,9 @@
   .panel { min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface); }
   .gate { max-width: 34rem; margin: 1.5rem auto 0; padding: 1.5rem; }
   .gate p { margin: .75rem 0; }
-  .button, input { min-height: 2.75rem; border: 1px solid var(--field-line); border-radius: .5rem; padding: .4rem .8rem; background: var(--surface); color: var(--ink); font: inherit; }
+  .button, input { min-height: 2.75rem; border: 1px solid var(--field-line); border-radius: .5rem; padding: .4rem .8rem; background: var(--t-control, var(--surface)); color: var(--t-control-text, var(--ink)); font: inherit; }
   .button, summary { cursor: pointer; }
-  .primary { justify-self: start; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .primary { justify-self: start; background: var(--t-accent, var(--accent)); border-color: var(--t-accent, var(--accent)); color: var(--on-accent); }
   .subtle, .empty { color: var(--muted); }
   .routines, .kpis, .charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .routine { border-left: 4px solid var(--line); }
@@ -114,7 +109,7 @@
   .legend .partial::before { opacity: .36; }
   .chart text { fill: var(--muted); font-size: 15px; }
   .chart .plot-title { fill: var(--ink); font-weight: 700; font-size: 17px; }
-  .gridline { stroke: var(--line); }
+  .gridline { stroke: var(--t-grid, var(--line)); }
   .trace, .reference-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .reference-line { stroke-dasharray: 5 4; }
   .partial-bar { opacity: .36; }
@@ -131,6 +126,7 @@
     .panel { padding: .85rem; }
   }
   @media (max-width: 374px) { .from-board nav { padding-top: 150px; } }
+  html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -451,8 +447,8 @@ const pageLock = (() => {
   const chartWidth = 460;
   const chartHeight = 168;
   const colors = {
-    green: 'var(--accent)', blue: 'var(--blue)', purple: 'var(--violet)', target: 'var(--watch)',
-    sleep: '#679a8a', deep: '#345db2', rem: '#8c65ad',
+    green: 'var(--t-series-green, var(--accent))', blue: 'var(--blue)', purple: 'var(--violet)', target: 'var(--watch)',
+    sleep: 'var(--t-series-teal, #679a8a)', deep: 'var(--t-series-blue, #345db2)', rem: 'var(--t-series-purple, #8c65ad)',
   };
   function renderPlot(svg, days, { title, units, series, bars, zero = false }, offset) {
     const visible = series.filter((item) => item.values.some(Number.isFinite));
@@ -684,24 +680,6 @@ const pageLock = (() => {
   };
   const query = new URLSearchParams(location.search);
   if (query.get('from') === 'board') {
-    // 0315 review: follow the board's theme (same rule as health.html — dark only in Evening), not the OS setting.
-    const boardNight = () => {
-      let mode = 'auto';
-      try { mode = localStorage.getItem('nw2.mode') || 'auto'; } catch {}
-      if (mode !== 'auto') return mode === 'evening';
-      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Chicago', hour12: false, hour: '2-digit',
-      }).formatToParts(new Date()).map((part) => [part.type, part.value]));
-      const hour = +parts.hour % 24;
-      return hour >= 18 || hour < 6;
-    };
-    const theme = () => {
-      const night = boardNight();
-      document.documentElement.classList.toggle('night', night);
-      document.documentElement.classList.toggle('light', !night);
-    };
-    theme();
-    setInterval(theme, 60_000);
     query.delete('from');
     const rest = query.toString();
     const board = 'board.html' + (rest ? '?' + rest : '');

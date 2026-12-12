@@ -4,33 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="nw2-theme.css">
+<script src="nw2-theme.js"></script>
 <title>NW2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  color-scheme:light;
-  /* 沿用 board.html 的 :root */
-  --bg:#EEF1F4;--card:#FFF;--ink:#14181F;--sub:#4A5260;--line:#DCE3EC;--chip:#E9EFFF;
-  --accent:#2457D6;--good:#176C43;--good-bg:#E0F3E8;--warn:#934409;--amber:#F5B301;--amberbg:#FFF0D5;--bad:#A82424;--bad-bg:#FAE7E6;
+  color-scheme: var(--t-color-scheme, light);
+  --bg:var(--t-bg, #EEF1F4);--card:var(--t-surface, #FFF);--ink:var(--t-text, #14181F);--sub:var(--t-text-2, #4A5260);--line:var(--t-border, #DCE3EC);--chip:var(--t-surface-2, #E9EFFF);
+  --accent:var(--t-accent-text, #2457D6);--good:var(--t-success, #176C43);--good-bg:var(--t-done-bg, #E0F3E8);--warn:var(--t-warn, #934409);--amber:var(--t-warn, #F5B301);--amberbg:var(--t-warn-bg, #FFF0D5);--bad:var(--t-danger, #A82424);--bad-bg:var(--t-danger-bg, #FAE7E6);
   --radius:19px;
   --font:'Noto Sans TC','Noto Sans CJK TC','Segoe UI',system-ui,sans-serif;--numeric:'Space Grotesk','Segoe UI',system-ui,sans-serif;
-  /* 狀態燈（dataviz 驗證過：三色 all-pairs CVD ΔE ≥ 9.7、對比 ≥ 3:1；灰色＝中性，一律配文字） */
-  --lamp-ben:#E8710A;--lamp-run:#2457D6;--lamp-done:#0E8A6E;--lamp-other:#8A96A8;--lamp-none:#DCE3EC;
-  --ben-bg:#FFF1E4;--ben-ink:#8A3F00;
+  /* 狀態燈以顏色搭配文字，灰色代表中性。 */
+  --lamp-ben:var(--t-series-orange, #E8710A);--lamp-run:var(--t-series-blue, #2457D6);--lamp-done:var(--t-series-green, #0E8A6E);--lamp-other:var(--t-series-neutral, #8A96A8);--lamp-none:var(--t-border, #DCE3EC);
+  --ben-bg:var(--t-warn-bg, #FFF1E4);--ben-ink:var(--t-warn, #8A3F00);
   /* PBC 灰階（嚴重→輕） */
-  --pbc-1:#3D4654;--pbc-2:#6E7A8B;--pbc-3:#A3ADBB;--pbc-4:#DCE3EC;
-  --shadow:0 1px 2px #14181F0D,0 4px 14px #14181F0A;
+  --pbc-1:var(--t-text, #3D4654);--pbc-2:var(--t-text-2, #6E7A8B);--pbc-3:var(--t-border-strong, #A3ADBB);--pbc-4:var(--t-border, #DCE3EC);
+  --shadow:var(--t-shadow, 0 1px 2px #14181F0D,0 4px 14px #14181F0A);
 }
 @media (prefers-color-scheme: dark){
   :root{
-    color-scheme:dark;
-    --bg:#14181F;--card:#202936;--ink:#F0F4FB;--sub:#B7C3D4;--line:#39495E;--chip:#283D63;
-    --accent:#A9C1FF;--good:#91E3B3;--good-bg:#214B3A;--warn:#FFD094;--amber:#FFC93C;--amberbg:#56391E;--bad:#FFC0BB;--bad-bg:#512A30;
-    --lamp-ben:#E8721C;--lamp-run:#5F8CF0;--lamp-done:#1FA382;--lamp-other:#7C8899;--lamp-none:#39495E;
-    --ben-bg:#3D2A17;--ben-ink:#FFC48A;
-    --pbc-1:#E3E9F2;--pbc-2:#A9B6C8;--pbc-3:#6F7F95;--pbc-4:#39495E;
-    --shadow:none;
+    color-scheme: var(--t-color-scheme, dark);
+    --bg:var(--t-bg, #14181F);--card:var(--t-surface, #202936);--ink:var(--t-text, #F0F4FB);--sub:var(--t-text-2, #B7C3D4);--line:var(--t-border, #39495E);--chip:var(--t-surface-2, #283D63);
+    --accent:var(--t-accent-text, #A9C1FF);--good:var(--t-success, #91E3B3);--good-bg:var(--t-done-bg, #214B3A);--warn:var(--t-warn, #FFD094);--amber:var(--t-warn, #FFC93C);--amberbg:var(--t-warn-bg, #56391E);--bad:var(--t-danger, #FFC0BB);--bad-bg:var(--t-danger-bg, #512A30);
+    --lamp-ben:var(--t-series-orange, #E8721C);--lamp-run:var(--t-series-blue, #5F8CF0);--lamp-done:var(--t-series-green, #1FA382);--lamp-other:var(--t-series-neutral, #7C8899);--lamp-none:var(--t-border, #39495E);
+    --ben-bg:var(--t-warn-bg, #3D2A17);--ben-ink:var(--t-warn, #FFC48A);
+    --pbc-1:var(--t-text, #E3E9F2);--pbc-2:var(--t-text-2, #A9B6C8);--pbc-3:var(--t-border-strong, #6F7F95);--pbc-4:var(--t-border, #39495E);
+    --shadow:var(--t-shadow, none);
   }
 }
 *{box-sizing:border-box}
@@ -74,7 +75,7 @@ h1,h2,h3,p{margin:0}
       display:grid;grid-template-columns:276px minmax(0,1fr);gap:4px 22px;box-shadow:var(--shadow)}
 .side{display:flex;flex-direction:column;gap:9px;min-width:0}
 .head{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px;border-radius:8px}
-.head:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.head:focus-visible{outline:3px solid var(--t-focus, var(--accent));outline-offset:3px}
 .head .bind{grid-column:1/-1;font-size:12.5px;font-weight:400;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .head .more{font-size:13px;color:var(--accent);font-weight:500;white-space:nowrap}
 .head:hover .more{text-decoration:underline}
@@ -140,8 +141,8 @@ h1,h2,h3,p{margin:0}
 
 
 /* ── 細節抽屜 ── */
-.scrim{position:fixed;inset:0;background:#14181F55;z-index:10}
-.sheet{position:fixed;top:0;right:0;bottom:0;width:min(660px,100%);background:var(--bg);z-index:11;overflow:auto;box-shadow:-8px 0 24px #14181F33;
+.scrim{position:fixed;inset:0;background:var(--t-backdrop, #14181F55);z-index:10}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(660px,100%);background:var(--bg);z-index:11;overflow:auto;box-shadow:var(--t-shadow, -8px 0 24px #14181F33);
        padding:18px 22px 40px;display:flex;flex-direction:column;gap:12px}
 .sheet-head{display:flex;align-items:flex-start;gap:12px}
 .sheet-head h2{font-size:24px;line-height:1.2}
@@ -191,7 +192,7 @@ h1,h2,h3,p{margin:0}
 .step[data-s="cur"]{border-color:var(--lamp-ben);color:var(--ben-ink);background:var(--ben-bg);font-weight:600}
 .step[data-s="final"]{border-color:var(--lamp-done);color:var(--good);font-weight:600}
 .step[data-s="run"]{border-color:var(--lamp-run);color:var(--accent)}
-.steps .arr{color:var(--line);font-size:11px}
+.steps .arr{color:var(--t-text-2, var(--line));font-size:11px}
 .log{margin:6px 0 0 22px;padding:0;list-style:none;font-size:13px}
 .log time{flex:none;width:76px;color:var(--sub);font-family:var(--numeric);font-size:12px;padding-top:1px}
 .item{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
@@ -253,6 +254,7 @@ h1,h2,h3,p{margin:0}
   .thread-text,.open-chat{margin-left:0}
   .facts{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }

@@ -5,57 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="nw2-theme.css">
+  <script src="nw2-theme.js"></script>
   <title>NW2</title>
   <style>
-    :root {
-      color-scheme: light;
-      font: 18px/1.5 system-ui, "Microsoft JhengHei", sans-serif;
-      background: #f3f2eb;
-      color: #232b26;
+    :root { font: 18px/1.5 system-ui, "Microsoft JhengHei", sans-serif; }
+    html:not(.nw2-locked) {
+      color-scheme: var(--t-color-scheme, light);
+      background: var(--t-bg, #f3f2eb);
+      color: var(--t-text, #232b26);
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; }
     main { max-width: 34rem; margin: 0 auto; padding: 24px 16px; }
     header {
-      background: #173b30;
-      color: #fffef7;
+      background: var(--t-surface-2, #173b30);
+      color: var(--t-text, #fffef7);
       border-radius: 18px;
       padding: 22px 18px;
       margin-bottom: 16px;
     }
     h1 { margin: 0; font-size: clamp(24px, 7vw, 34px); line-height: 1.25; }
-    #date { display: block; margin-top: 8px; font-size: 15px; color: #d0e3d7; }
+    #date { display: block; margin-top: 8px; font-size: 15px; color: var(--t-text-2, #d0e3d7); }
     #items { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
     #items li, .panel {
-      background: #fffefa;
-      border: 1px solid #dbe0d5;
+      background: var(--t-surface, #fffefa);
+      border: 1px solid var(--t-border, #dbe0d5);
       border-radius: 14px;
       padding: 14px;
     }
     #items li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 12px; }
     .item-text { min-width: 0; overflow-wrap: anywhere; }
     .label { display: block; font-weight: 650; }
-    .detail { display: block; margin-top: 4px; color: #506157; font-size: 15px; }
+    .detail { display: block; margin-top: 4px; color: var(--t-text-2, #506157); font-size: 15px; }
     button, input { font: inherit; min-height: 48px; border-radius: 9px; }
     button {
       flex: none;
       padding: 6px 10px;
-      border: 1px solid #bacfc2;
-      background: #e6f1e9;
-      color: #214734;
+      border: 1px solid var(--t-border-strong, #bacfc2);
+      background: var(--t-control, #e6f1e9);
+      color: var(--t-control-text, #214734);
       font-weight: 650;
       cursor: pointer;
     }
     button:disabled { opacity: .6; cursor: wait; }
-    :is(button, input):focus-visible { outline: 3px solid #237152; outline-offset: 3px; }
+    :is(button, input):focus-visible { outline: 3px solid var(--t-focus, #237152); outline-offset: 3px; }
     label, input { display: block; width: 100%; }
-    input { margin: 4px 0 10px; border: 1px solid #87978c; padding: 6px 10px; }
+    input { margin: 4px 0 10px; border: 1px solid var(--t-border-strong, #87978c); padding: 6px 10px; }
     #message, #empty, #status { margin: 0; }
     #retry { margin-top: 10px; }
-    #status { color: #405248; font-size: 16px; }
+    #status { color: var(--t-text-2, #405248); font-size: 16px; }
     #status:not(:empty) { margin-top: 12px; }
     @media (max-width: 340px) { .label { font-size: 17px; } }
+    html:not(.nw2-locked) input { background-color: var(--t-control, revert); color: var(--t-control-text, revert); }
+    html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
   </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
