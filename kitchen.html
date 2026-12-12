@@ -182,6 +182,8 @@
     .diet-line { border-top: 1px solid #e4e6db; padding-top: 7px; display: grid; gap: 4px; }
     .diet-line-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
     .food-heading { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .diet-photo { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+    #inventory button.catalog-choice { text-align: start; }
     .food-photo { width: 44px; height: 44px; font-size: 1.1rem; }
     .food-photo.icon-only { width: auto; height: auto; background: transparent; }
     .meal-ingredient-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -202,6 +204,22 @@
     .diet-evidence { max-width: 100%; max-height: 240px; display: block; border-radius: 8px; }
     #diet-content input[type="file"] { padding-inline: 6px; font-size: .85rem; }
     #diet-content input[type="file"]::file-selector-button { min-height: 48px; font: inherit; }
+    .agent-input { display: flex; gap: 8px; }
+    #inventory #agent-voice { flex: 0 0 48px; width: 48px; min-width: 48px; padding: 0; }
+    #agent-voice[aria-pressed="true"] { background: #922f27; border-color: #922f27; }
+    .voice-icon { position: relative; display: block; width: 20px; height: 24px; margin: auto; }
+    .voice-icon::before, .voice-icon::after { content: ''; position: absolute; }
+    .voice-icon::before { inset: 1px 6px 7px; border-radius: 6px; background: currentColor; }
+    .voice-icon::after { inset: 9px 2px 3px; border: 2px solid currentColor; border-top: 0; border-radius: 0 0 10px 10px; }
+    #agent-voice[aria-pressed="true"] .voice-icon::before { inset: 4px 2px; border-radius: 3px; }
+    #agent-voice[aria-pressed="true"] .voice-icon::after { content: none; }
+    .agent-attachments { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+    #agent-files { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; clip-path: inset(50%); }
+    .agent-attachments label {
+      display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; padding: 7px 10px;
+      border: 1px solid #a6ae9d; border-radius: 9px; font-weight: 700; cursor: pointer;
+    }
+    #agent-files:focus-visible + label { outline: 3px solid #926224; outline-offset: 2px; }
     #diet-version, #count-version, #count-leave-note { margin-bottom: 12px; }
     #count-groups { gap: 16px; padding-bottom: var(--count-bottom-height, 0px); }
     #count-groups > section > h2 {
@@ -213,8 +231,11 @@
     .count-filter { display: flex; align-items: center; gap: 8px; }
     #inventory .count-filter input { width: 48px; height: 48px; accent-color: #304b35; margin: 0; }
     .count-row { display: grid; gap: 8px; align-items: center; }
+    .count-row .food-heading > div { min-width: 0; }
+    .count-row .food-heading .diet-status { margin-inline-start: 8px; }
     .count-detail p:first-child { font-weight: 700; }
     .count-edit { grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; }
+    .count-finish-label { display: none; }
     @media (min-width: 700px) {
       #actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .count-row[data-inventory-id] {
@@ -228,6 +249,18 @@
       .recipe-step-number { min-width: 1.75rem; height: 1.75rem; font-size: 1rem; }
       .recipe-lines .food-photo:not(.icon-only) { width: 56px; height: 56px; }
       #diet-pending, #diet-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .diet-photo { width: 48px; height: 48px; }
+      .count-row[data-inventory-id] {
+        grid-template-columns: minmax(0, 1fr) minmax(9rem, .55fr) minmax(10rem, .55fr);
+        align-content: center; min-height: 62px; block-size: auto; padding: 6px 10px; overflow: visible;
+      }
+      .count-row .count-detail { grid-column: 2; grid-row: 1; }
+      .count-row .count-operations { grid-column: 3; grid-row: 1; align-self: center; }
+      .count-row .count-mobile-actions, .count-edit :is(.count-edit-label, .count-save-label, .count-cancel) { display: none; }
+      .count-row .count-edit[hidden], .count-row .count-edit { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; }
+      .count-row .food-heading { line-height: 1.35; }
+      .count-row .food-heading .diet-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .count-finish-label { display: inline; }
     }
     @media (min-width: 900px) and (orientation: portrait) {
       .recipe-lines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
@@ -247,12 +280,6 @@
         grid-template-areas: "heading heading" "today agent" "today pending" "today past" "today .";
         align-items: start;
       }
-      .count-row[data-inventory-id] {
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, 17rem);
-        block-size: 166px;
-      }
-      .count-row .count-detail { grid-column: 2; grid-row: 1; }
-      .count-row .count-operations { grid-column: 3; grid-row: 1; align-self: start; }
     }
     @media (max-width: 430px) {
       .count-open-label { display: none; }
@@ -351,9 +378,17 @@ html.nw2-locked body > .nw2-lock-form {
       <form id="diet-agent" class="diet-panel">
         <div id="agent-controls" class="diet-stack">
         <label for="agent-text"><strong>打一句話讓 agent 整理</strong></label>
-        <input id="agent-text" type="text" maxlength="500" required placeholder="晚餐把剩的打拋雞吃完，再吃半顆地瓜">
-        <label for="agent-files" class="diet-note">附截圖（最多 2 張）</label>
-        <input id="agent-files" type="file" accept="image/*" multiple>
+        <p id="agent-heard" class="diet-note" aria-live="polite" hidden></p>
+        <div class="agent-input">
+          <input id="agent-text" type="text" maxlength="500" required placeholder="晚餐把剩的打拋雞吃完，再吃半顆地瓜">
+          <button id="agent-voice" type="button" aria-label="開始錄音" aria-pressed="false" hidden><span class="voice-icon" aria-hidden="true"></span></button>
+        </div>
+        <p id="agent-voice-status" class="diet-status" role="status" hidden></p>
+        <div class="agent-attachments">
+          <input id="agent-files" type="file" accept="image/*" multiple aria-describedby="agent-file-count">
+          <label for="agent-files">選擇截圖</label>
+          <span id="agent-file-count" class="diet-note" aria-live="polite">已選 0 張（最多 2 張）</span>
+        </div>
         <div id="agent-extra" class="diet-stack" hidden>
           <p id="agent-question"></p>
           <label for="agent-answer">補充</label>
@@ -570,12 +605,15 @@ const pageLock = (() => {
 
   function request(choice, view = '', payload) {
     const headers = { 'x-nw2-kitchen': key };
-    const timeout = ['agent', 'evidence'].includes(payload?.op) ? 60_000 : 15_000;
+    const timeout = view === 'diet-voice' || ['agent', 'evidence'].includes(payload?.op) ? 60_000 : 15_000;
     const options = { headers, cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(timeout) };
     if (choice || payload) {
       options.method = 'POST';
-      headers['content-type'] = payload instanceof Blob ? payload.type : 'application/json';
-      options.body = payload instanceof Blob ? payload : JSON.stringify(payload || { choice });
+      if (payload instanceof FormData) options.body = payload;
+      else {
+        headers['content-type'] = payload instanceof Blob ? payload.type : 'application/json';
+        options.body = payload instanceof Blob ? payload : JSON.stringify(payload || { choice });
+      }
     }
     return fetch(view ? `${API}?view=${view}` : API, options);
   }
@@ -599,7 +637,7 @@ const pageLock = (() => {
     section.querySelector('ul').replaceChildren(...rows);
   }
 
-  const materialUnits = '大匙|小匙|茶匙|湯匙|湯勺|毫升|公斤|公克|毫克|盎司|servings?|tbsp|tsp|grams?|kg|mg|ml|oz|lb|g|克|匙|瓣|份|碗|顆|個|片|包|袋|盒|瓶|塊|條|根|杯|滴';
+  const materialUnits = '大匙|小匙|茶匙|湯匙|湯勺|毫升|公斤|公克|毫克|盎司|servings?|tbsp|tsp|grams?|kg|mg|ml|oz|lb|g|l|克|匙|瓣|份|碗|顆|個|片|包|袋|盒|瓶|塊|條|根|杯|滴';
   const materialCount = '(?:\\d+(?:[./]\\d+)?|半)';
   const materialRange = materialCount + '(?:\\s*[-–～~至]\\s*' + materialCount + ')?';
   const materialAmount = new RegExp(
@@ -728,8 +766,8 @@ const pageLock = (() => {
     const list = node('ul', null, 'recipe-lines');
     for (const { name, quantity, reference } of items) {
       const row = node('li');
-      const amount = node('span', quantity, 'recipe-qty');
-      if (reference) amount.append(node('small', '（' + reference + '）'));
+      const amount = node('span', recipeUnits(quantity), 'recipe-qty');
+      if (reference) amount.append(node('small', '（' + recipeUnits(reference) + '）'));
       const label = node('span', null, 'food-heading');
       const matches = menuItems.filter(item => [item.zh, item.en].some(text =>
         text && recipeName(text) === recipeName(name)));
@@ -768,7 +806,7 @@ const pageLock = (() => {
       box.type = 'checkbox';
       step.split(timing).forEach((part, i) => {
         if (i % 2) text.append(node('strong', fahrenheit(part)));
-        else text.append(part);
+        else text.append(recipeUnits(part));
       });
       label.append(number, text, box);
       row.append(label);
@@ -821,7 +859,8 @@ const pageLock = (() => {
       if (recipe.steps.length) method.append(recipeSteps(recipe.steps, date, slot, menu.title));
       if (recipe.notes.length) {
         const hasSections = recipe.food.length || recipe.seasoning.length || recipe.steps.length;
-        (hasSections ? method : materials).append(node('p', hasSections ? recipe.notes.join('\n') : menu.detail.trim(), 'recipe-note'));
+        const notes = hasSections ? recipe.notes.join('\n') : menu.detail.trim();
+        (hasSections ? method : materials).append(node('p', recipeUnits(notes), 'recipe-note'));
       }
     }
     if (materials.childElementCount) children.push(materials);
@@ -928,11 +967,15 @@ const pageLock = (() => {
   const states = { Sealed: '未開封', Opened: '已開封', Cooked: '熟食', Thawed: '已退冰' };
   const units = { serving: '份', piece: '個', bun: '顆', egg: '顆', bottle: '瓶',
     bag: '袋', pack: '包', box: '盒', bowl: '碗', slice: '片', cup: '杯',
-    g: '克', jar: '罐', can: '罐', packet: '小包', sandwich: '個', bar: '條', waffle: '片' };
+    g: '克', gram: '克', grams: '克', kg: '公斤', mg: '毫克', ml: '毫升', l: '公升',
+    oz: '盎司', lb: '磅', tbsp: '大匙', tsp: '小匙', servings: '份',
+    jar: '罐', can: '罐', packet: '小包', sandwich: '個', bar: '條', waffle: '片' };
   const measuredUnits = new Set(['g', 'kg', 'gram', 'grams', 'ml', 'l', 'oz', 'lb', 'tbsp', 'tsp',
     '克', '公克', '公斤', '毫升', '公升']);
   const isMeasured = item => measuredUnits.has(item.unit?.trim().toLowerCase());
   const unitLabel = item => units[item.unit] ?? item.unit;
+  const recipeUnitPattern = new RegExp('([\\d半]\\s*)(' + Object.keys(units).join('|') + ')(?![A-Za-z])', 'gi');
+  const recipeUnits = text => text.replace(recipeUnitPattern, (_, qty, unit) => qty + unitLabel({ unit: unit.toLowerCase() }));
   const maxQuantity = 100000;
   const icons = { Protein: '🥩', Vegetable: '🥬', Staple: '🍚', Fruit: '🍎', Dairy: '🥛',
     ReadyMeal: '🍱', Leftover: '🍲', Snack: '🍪', Drink: '🧃', Seasoning: '🧂' };
@@ -982,6 +1025,7 @@ const pageLock = (() => {
 
   function selectTab(tab) {
     if (tab === 'menu' && !dietPage.leaveCount()) return;
+    if (tab === 'menu') dietPage.cancelVoice();
     activeTab = tab;
     try { localStorage.setItem(tabPreference, tab); } catch {}
     for (const el of $('kitchen-tabs').querySelectorAll('button')) {
@@ -1466,6 +1510,7 @@ const pageLock = (() => {
     let dietRead = 0;
     let session = 0;
     let agentFiles = [];
+    let voice;
     let counting = false;
     let stockLoading = false;
     let stockDate;
@@ -1490,6 +1535,45 @@ const pageLock = (() => {
     const rowErrors = body => Array.isArray(body.lines) ? body.lines : Array.isArray(body.detail) ? body.detail : [];
     const isMeal = draft => ['meal_home', 'meal_out'].includes(draft.kind) && !!draft.meal;
     const newPost = (op, fields) => ({ op, id: crypto.randomUUID(), ...fields });
+    const withoutPhoto = ({ image_url, ...line }) => line;
+    const dietSignature = value => JSON.stringify(value, (key, entry) => key === 'image_url' ? undefined : entry);
+    const linePhoto = (line, preview) => preview?.image_url || line?.image_url;
+
+    function updateDietPhoto(container, url) {
+      const path = typeof url === 'string' && url.startsWith('https://') ? url.split('?')[0] : '';
+      if ((container.dataset.photoPath ?? '') === path) return;
+      container.dataset.photoPath = path;
+      container.querySelector(':scope > .diet-photo')?.remove();
+      if (!path) return;
+      const photo = node('img', null, 'diet-photo');
+      photo.alt = '';
+      photo.loading = 'lazy';
+      photo.decoding = 'async';
+      photo.onerror = () => photo.remove();
+      photo.src = url;
+      container.prepend(photo);
+    }
+
+    function catalogChoice(item, choose) {
+      const choice = button([item.name_zh, item.name_en].filter(Boolean).join(' · '), null, choose);
+      choice.classList.add('food-heading', 'catalog-choice');
+      choice.dataset.catalogId = item.id;
+      updateDietPhoto(choice, item.image_url);
+      return choice;
+    }
+
+    function correction(draft) {
+      const [first, ...rest] = (draft.text ?? '').split(/\r?\n/);
+      const prefix = /^更正草稿 #(\d+)。\s*(.*)$/.exec(first);
+      const id = Object.hasOwn(draft, 'corrects_draft_id') ? draft.corrects_draft_id : Number(prefix?.[1]);
+      if (!validId(id)) return null;
+      const effect = Object.hasOwn(draft, 'effect') ? draft.effect : prefix?.[2];
+      const meal = mealNames[draft.meal];
+      const reference = '草稿 #' + id;
+      const title = draft.meal_date && meal ? '更正 ' + draft.meal_date.slice(5).replace('-', '/') + ' ' + meal + '（' + reference + '）'
+        : '更正 ' + reference;
+      return { title, effect, text: prefix ? rest.join('\n') : draft.text };
+    }
 
     function mealJob(key) {
       if (!mealJobs.has(key)) {
@@ -1758,12 +1842,14 @@ const pageLock = (() => {
     function makeDraft(initial) {
       let draft = initial;
       let dirty = false;
+      const previewFor = (data, index) => data.preview_lines.find(p => p.index === index) ?? {};
       const draftRows = data => data.lines.map((line, index) => ({
-        line, preview: data.preview_lines.find(p => p.index === index) ?? {},
+        line, preview: previewFor(data, index), sourceIndex: index,
       }));
       let rows = draftRows(draft);
       let failed = draft.line_errors;
       let hasFailure = false;
+      let displayedOutside;
       const card = node('article', null, 'diet-card');
       card.dataset.draftId = draft.id;
       const controls = node('div', null, 'diet-stack');
@@ -1772,16 +1858,41 @@ const pageLock = (() => {
       const vendor = node('div', null, 'diet-stack');
       const status = node('div', null, 'diet-stack');
       status.setAttribute('aria-live', 'polite');
-      const source = readable(sourceLabels, draft.source, draft.source || '來源未記錄');
-      card.append(node('h3', source), node('p', [draft.meal_date, mealNames[draft.meal],
-        draft.kind === 'adjust' ? '盤點' : ''].filter(Boolean).join(' · '), 'diet-meta'));
-      if (draft.text || draft.actual) card.append(node('p', draft.text || draft.actual));
+      const title = node('h3');
+      const effect = node('p');
+      const meta = node('p', null, 'diet-meta');
+      const original = node('p');
+      const difference = node('p', '確認後會自動補差額', 'diet-note');
+      card.append(title, effect, meta, original, difference);
       controls.append(history, vendor, lineList);
       card.append(controls, status);
       const adjust = draft.kind === 'adjust';
       const alreadySkipped = isMeal(draft) && draft.actual === '沒吃';
 
+      function updateDraftHeading(corrected) {
+        const source = readable(sourceLabels, draft.source, draft.source || '來源未記錄');
+        title.textContent = corrected?.title ?? source;
+        effect.textContent = corrected?.effect ?? '';
+        effect.hidden = !effect.textContent;
+        meta.textContent = [draft.meal_date, mealNames[draft.meal], adjust ? '盤點' : '', corrected && source]
+          .filter(Boolean).join(' · ');
+        original.textContent = (corrected ? corrected.text : draft.text) || draft.actual || '';
+        original.hidden = !original.textContent;
+        difference.hidden = !(corrected && draft.kind === 'meal_home' && !alreadySkipped);
+      }
+
+      function refreshPhotos(next) {
+        for (const row of rows) {
+          const line = next.lines[row.sourceIndex];
+          const sameLine = line && line.item_id === row.line.item_id && line.inventory_id === row.line.inventory_id;
+          const url = sameLine ? linePhoto(line, previewFor(next, row.sourceIndex))
+            : row.sourceIndex == null && (linePhoto(row.line, row.preview) || itemFor(row.line).image_url);
+          updateDietPhoto(row.identity, url);
+        }
+      }
+
       function drawLines() {
+        const corrected = Boolean(correction(draft));
         lineList.replaceChildren();
         for (const [index, row] of rows.entries()) {
           const { line, preview } = row;
@@ -1794,16 +1905,16 @@ const pageLock = (() => {
           const heading = node('strong', itemName(info));
           const displayAmount = node('span', ' · ' + quantity(field.valueAsNumber, info), 'diet-meta');
           heading.append(displayAmount);
-          const identity = node('div', null, 'food-heading');
-          identity.append(foodThumbnail(info.item_id, null, info.category), heading);
+          const identity = row.identity = node('div', null, 'food-heading');
+          identity.append(heading);
           item.append(identity);
           const adjustment = preview.adjustment;
           let adjustmentDisplay;
           if (adjustment) {
-            const description = adjustment.creates_batch ? '預計新建批' : batchLabel({ ...info, ...adjustment });
+            const description = adjustment.creates_batch ? (corrected ? '會新建一批' : '預計新建批')
+              : batchLabel({ ...info, ...adjustment });
             if (description) item.append(node('p', description, 'diet-meta'));
-            const delta = Number.isFinite(field.valueAsNumber) ? field.valueAsNumber - adjustment.before : adjustment.delta;
-            adjustmentDisplay = node('p', adjustmentText(adjustment.before, field.valueAsNumber, delta, info), 'diet-meta');
+            adjustmentDisplay = node('p', null, 'diet-meta');
             item.append(adjustmentDisplay);
             for (const change of adjustment.changes ?? []) {
               if (change.inventory_id === adjustment.inventory_id && adjustment.changes.length === 1) continue;
@@ -1823,8 +1934,9 @@ const pageLock = (() => {
           const updateAmount = () => {
             const qty = field.valueAsNumber;
             displayAmount.textContent = Number.isFinite(qty) ? ' · ' + quantity(qty, info) : '';
-            if (adjustmentDisplay) adjustmentDisplay.textContent = Number.isFinite(qty)
-              ? adjustmentText(adjustment.before, qty, qty - adjustment.before, info) : '';
+            if (adjustmentDisplay) adjustmentDisplay.textContent = corrected && row.value === undefined
+              ? adjustmentText(adjustment.before, adjustment.after, adjustment.delta, info)
+              : Number.isFinite(qty) ? adjustmentText(adjustment.before, qty, qty - adjustment.before, info) : '';
             const gap = row.value === undefined ? preview.shortage : available != null && qty > available ? qty - available : 0;
             shortage.textContent = gap > 0 ? '缺 ' + quantity(gap, info) : '';
             changed.textContent = row.value === undefined ? '' : '已修改，實際批次以確認結果為準。';
@@ -1857,6 +1969,7 @@ const pageLock = (() => {
           item.append(editor);
           lineList.append(item);
         }
+        refreshPhotos(draft);
       }
 
       const isOutside = draft.kind === 'meal_out';
@@ -1892,7 +2005,7 @@ const pageLock = (() => {
             [item.name_zh, item.name_en].some(name => name?.toLocaleLowerCase().includes(query)));
           if (!matches.length) results.append(node('p', '找不到品項。', 'diet-note'));
           for (const item of matches.slice(0, 15)) {
-            results.append(button([item.name_zh, item.name_en].filter(Boolean).join(' · '), null, async () => {
+            results.append(catalogChoice(item, async () => {
               if (!adjust) return appendLine({ item_id: item.id, qty: 1 });
               const current = ++pickerRead;
               results.replaceChildren(node('p', '正在讀取批次…', 'diet-note'));
@@ -1904,10 +2017,13 @@ const pageLock = (() => {
               const matches = stock.batches.filter(batch => batch.item_id === item.id);
               if (!matches.length) results.append(node('p', needsBatch, 'diet-note'));
               for (const batch of matches) {
-                results.append(button(batchLabel(batch) + ' · 帳上 ' + quantity(batch.qty, batch), null, () =>
+                const choice = button(batchLabel(batch) + ' · 帳上 ' + quantity(batch.qty, batch), null, () =>
                   appendLine({ inventory_id: batch.inventory_id, counted_qty: batch.qty }, {
                     ...batch, adjustment: { inventory_id: batch.inventory_id, before: batch.qty, after: batch.qty, delta: 0 },
-                  })));
+                  }));
+                choice.classList.add('food-heading');
+                updateDietPhoto(choice, batch.image_url);
+                results.append(choice);
               }
             }));
           }
@@ -1935,7 +2051,7 @@ const pageLock = (() => {
             if (!adjust && row.field.valueAsNumber === 0) row.field.setCustomValidity('請輸入大於 0 的數量，或刪掉這一行。');
             if (!row.field.reportValidity()) return;
           }
-          fields.lines = rows.map(row => ({ ...row.line, [adjust ? 'counted_qty' : 'qty']: row.field.valueAsNumber }));
+          fields.lines = rows.map(row => ({ ...withoutPhoto(row.line), [adjust ? 'counted_qty' : 'qty']: row.field.valueAsNumber }));
         }
         const payload = newPost(op, fields);
         perform(controls, status, async () => {
@@ -1977,19 +2093,25 @@ const pageLock = (() => {
       drawLines();
 
       function update(next, prior) {
-        if (!dirty && !hasFailure && !controls.inert &&
-          JSON.stringify([draft.lines, draft.preview_lines, draft.line_errors]) !==
-          JSON.stringify([next.lines, next.preview_lines, next.line_errors])) {
+        const redraw = !dirty && !hasFailure && !controls.inert &&
+          dietSignature([draft.lines, draft.preview_lines, draft.line_errors]) !==
+          dietSignature([next.lines, next.preview_lines, next.line_errors]);
+        draft = next;
+        if (redraw) {
           rows = draftRows(next);
           failed = next.line_errors;
           drawLines();
-        }
-        draft = next;
-        history.replaceChildren();
-        const notice = priorNotice(prior);
-        if (notice) history.append(notice);
+        } else refreshPhotos(next);
+        const corrected = correction(next);
+        updateDraftHeading(corrected);
+        const notice = !corrected && priorNotice(prior);
+        if (history.textContent !== (notice?.textContent ?? '')) history.replaceChildren(...(notice ? [notice] : []));
         if (isOutside && !controls.inert) {
-          outsideDetails(vendor, draft.outside, draft.id, controls, status);
+          const signature = JSON.stringify(draft.outside);
+          if (signature !== displayedOutside) {
+            displayedOutside = signature;
+            outsideDetails(vendor, draft.outside, draft.id, controls, status);
+          }
         }
       }
       return { card, controls, update };
@@ -2011,16 +2133,31 @@ const pageLock = (() => {
       panel.append(list, picker);
       controls.append(panel);
       let problems = new Map();
+      let photoLines = starting;
 
       const isZero = row => row.value !== '' && Number(row.value) === 0;
       const included = row => !row.removed && !isZero(row);
       const activeRows = () => rows.filter(included);
+      const lines = () => activeRows().map(({ line, field }) => ({
+        ...(draft ? withoutPhoto(line) : { item_id: line.item_id }), qty: field?.valueAsNumber,
+      }));
+      const unchanged = lines => lines.length === starting.length && lines.every((line, index) =>
+        line.item_id === starting[index].item_id && line.qty === Number(starting[index].qty));
       const canSend = () => {
         const active = activeRows();
         const job = mealJob(key);
         const resuming = job && !job.failure;
         primary.disabled = !resuming && (!active.length ||
           active.length > 30 || active.some(row => !row.field?.validity.valid));
+        primary.textContent = !draft && slot.plan_id && !job && unchanged(lines()) ? '照菜單吃了' : '確認吃了';
+      };
+      const updatePhotos = (next = photoLines) => {
+        photoLines = next;
+        rows.forEach((row, index) => {
+          const fresh = next[index];
+          const url = row.added ? itemFor(row.line).image_url : fresh?.item_id === row.line.item_id && fresh.image_url;
+          updateDietPhoto(row.heading, url);
+        });
       };
       function showErrors(errors) {
         const active = activeRows();
@@ -2048,8 +2185,8 @@ const pageLock = (() => {
           if (['serving', 'default'].includes(info.source)) title.append(node('span', ' · 估計', 'diet-meta'));
           const edited = node('span', null, 'diet-status');
           title.append(edited);
-          const heading = node('div', null, 'food-heading');
-          heading.append(foodThumbnail(info.item_id), title);
+          const heading = row.heading = node('div', null, 'food-heading');
+          heading.append(title);
           const editor = node('div', null, 'meal-ingredient-controls');
           const field = numberInput(row.value, 0, name + '數量（' + unitLabel(info) + '）');
           if (measured) field.step = '0.001';
@@ -2117,6 +2254,7 @@ const pageLock = (() => {
           list.append(item);
           update();
         }
+        updatePhotos();
         drawErrors();
         canSend();
       }
@@ -2131,7 +2269,7 @@ const pageLock = (() => {
         }).filter(match => match.rank < 2).sort((a, b) => a.rank - b.rank);
         if (!matches.length) results.append(node('p', '找不到品項。', 'diet-note'));
         for (const { item } of matches.slice(0, 15)) {
-          results.append(button([item.name_zh, item.name_en].filter(Boolean).join(' · '), null, () => {
+          results.append(catalogChoice(item, () => {
             if (activeRows().length >= 30) {
               results.replaceChildren(node('p', '一餐最多 30 行食材。', 'diet-note'));
               return;
@@ -2151,14 +2289,9 @@ const pageLock = (() => {
       showErrors(mealJob(key)?.failure ?? []);
       canSend();
       return {
-        panel, showErrors,
+        panel, showErrors, updatePhotos, lines, unchanged,
         snapshot: () => rows.map(({ line, value, removed, previousValue, added }) =>
-          ({ line, value, removed, previousValue, added })),
-        lines: () => activeRows().map(({ line, field }) => ({
-          ...(draft ? line : { item_id: line.item_id }), qty: field.valueAsNumber,
-        })),
-        unchanged: lines => lines.length === starting.length && lines.every((line, index) =>
-          line.item_id === starting[index].item_id && line.qty === Number(starting[index].qty)),
+          ({ line: withoutPhoto(line), value, removed, previousValue, added })),
       };
     }
 
@@ -2169,11 +2302,14 @@ const pageLock = (() => {
         ...slot.outside, vendor: slot.vendor, text: slot.outside_text, needs_screenshot: slot.needs_screenshot,
       } : slot.outside) : draft?.outside;
       const kind = slot.state ?? (slot.pending_draft_id ? 'pending' : 'none');
-      const signature = JSON.stringify([slot, draft?.kind, draft?.actual, draft?.lines, outside, slotNotices.get(id)]);
+      const signature = dietSignature([slot, draft?.kind, draft?.actual, draft?.lines, outside, slotNotices.get(id)]);
       const previous = meals.get(id);
       const editable = kind === 'none' || kind === 'pending';
       if (previous && (previous.signature === signature || previous.finished && editable ||
-        previous.controls.inert && !previous.finished)) return previous;
+        previous.controls.inert && !previous.finished)) {
+        previous.editor?.updatePhotos(draft?.lines ?? slot.planned_used);
+        return previous;
+      }
       const card = node('article', null, 'diet-card');
       card.dataset.meal = slot.meal;
       const head = node('header');
@@ -2331,7 +2467,7 @@ const pageLock = (() => {
       if (historicalFallback) controls.append(node('p',
         '這一餐只能整組確認；要改食材請用上面的輸入框打一句', 'diet-note'));
       if (pendingUnavailable && !historicalFallback) controls.append(node('p', '讀不到這張待確認草稿，請重新整理。', 'diet-note'));
-      if (canEdit) editor = mealEditor(slot, draft, id, controls, planned);
+      if (canEdit) entry.editor = editor = mealEditor(slot, draft, id, controls, planned);
       const vendors = node('div', null, 'diet-stack');
       vendors.hidden = true;
       const vendorsRow = node('div', null, 'diet-row');
@@ -2465,6 +2601,9 @@ const pageLock = (() => {
         return card;
       }));
       $('diet-missing').hidden = !missing.length;
+      $('diet-content').querySelectorAll('.catalog-choice').forEach(choice => {
+        updateDietPhoto(choice, catalog.get(Number(choice.dataset.catalogId))?.image_url);
+      });
       for (const key of meals.keys()) {
         if (!liveMeals.has(key)) {
           meals.delete(key);
@@ -2501,8 +2640,8 @@ const pageLock = (() => {
     }
 
     function sendAgent(event) {
-      event.preventDefault();
-      if ($('agent-controls').inert) return;
+      event?.preventDefault();
+      if ($('agent-controls').inert || voice) return;
       const input = $('agent-text').value.trim();
       const answer = $('agent-extra').hidden ? '' : $('agent-answer').value.trim();
       const text = [input, answer].filter(Boolean).join('\n');
@@ -2526,6 +2665,7 @@ const pageLock = (() => {
         } else if (Array.isArray(body.draft_ids)) {
           $('diet-agent').reset();
           agentFiles = [];
+          showFileCount();
           $('agent-extra').hidden = true;
           feedback(status, '草稿已放到待確認。');
           void load(body.draft_ids);
@@ -2533,6 +2673,127 @@ const pageLock = (() => {
       }, '整理中…');
     }
 
+    const voiceButton = $('agent-voice');
+    const voiceTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+    const voiceTooLong = '錄音太長，請分段說。';
+    const voiceFailed = '辨識失敗，請再說一次或直接打字。';
+    const voicePaused = '語音暫停（預算或記帳暫時不可用），可直接打字。';
+    const voiceOffline = '連不上，請檢查網路後再試，或直接打字。';
+    const voiceErrors = {
+      no_audio: '沒有錄到聲音，再試一次或直接打字。',
+      too_long: voiceTooLong,
+      too_many: '今天語音次數用完或太頻繁，請稍後再試或直接打字。',
+      busy: '語音辨識服務忙碌，請稍後再試。',
+      transcribe_failed: voiceFailed, response_too_large: voiceFailed,
+      budget_stop: voicePaused, budget_unavailable: voicePaused, db_unavailable: voicePaused,
+    };
+
+    function voiceStatus(text, recording = false, disabled = false) {
+      voiceButton.setAttribute('aria-pressed', String(recording));
+      voiceButton.setAttribute('aria-label', recording ? '結束錄音' : disabled ? text : '開始錄音');
+      voiceButton.disabled = disabled;
+      $('agent-send').disabled = Boolean(voice) || $('agent-controls').inert;
+      showText('agent-voice-status', text);
+    }
+
+    function releaseMic(recording) {
+      clearInterval(recording.clock);
+      clearTimeout(recording.limit);
+      recording.stream?.getTracks().forEach(track => track.stop());
+      recording.stream = null;
+    }
+
+    function cancelVoice(message = '') {
+      if (!voice) return;
+      const recording = voice;
+      voice = null;
+      const recorder = recording.recorder;
+      if (recorder) {
+        recorder.ondataavailable = recorder.onstop = recorder.onerror = null;
+        try { if (recorder.state !== 'inactive') recorder.stop(); } catch {}
+      }
+      releaseMic(recording);
+      voiceStatus(message);
+    }
+
+    async function transcribe(recording, blob) {
+      if (!blob.size) return cancelVoice(voiceErrors.no_audio);
+      if (blob.size > 5 * 1024 * 1024) return cancelVoice(voiceTooLong);
+      if (!navigator.onLine) return cancelVoice(voiceOffline);
+      const form = new FormData();
+      const ext = blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm';
+      form.append('file', blob, 'kitchen.' + ext);
+      try {
+        const response = await request(null, 'diet-voice', form);
+        if (voice !== recording) return;
+        if (response.status === 401) return unauthorized(proof);
+        const body = await response.json().catch(() => null);
+        if (voice !== recording) return;
+        const text = typeof body?.text === 'string' ? body.text.trim() : '';
+        if (!response.ok || !body?.ok || !text) {
+          return cancelVoice(readable(voiceErrors, body?.error, voiceFailed));
+        }
+        cancelVoice();
+        $($('agent-extra').hidden ? 'agent-text' : 'agent-answer').value = text;
+        showText('agent-heard', '聽到：' + text);
+        sendAgent();
+      } catch {
+        if (voice === recording) cancelVoice(voiceOffline);
+      }
+    }
+
+    function stopVoice() {
+      const recording = voice;
+      voiceStatus('辨識中…', false, true);
+      try {
+        recording.recorder.stop();
+        releaseMic(recording);
+      } catch {
+        cancelVoice(voiceFailed);
+      }
+    }
+
+    async function startVoice() {
+      const recording = voice = {};
+      showText('agent-heard', '');
+      voiceStatus('正在開啟麥克風…', false, true);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recording.stream = stream;
+        if (voice !== recording) return releaseMic(recording);
+        const mimeType = voiceTypes.find(type => MediaRecorder.isTypeSupported(type));
+        const recorder = recording.recorder = new MediaRecorder(stream,
+          { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32000 });
+        const chunks = [];
+        recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+        recorder.onerror = () => { if (voice === recording) cancelVoice(voiceFailed); };
+        recorder.onstop = () => {
+          if (voice !== recording) return;
+          releaseMic(recording);
+          voiceStatus('辨識中…', false, true);
+          const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || 'audio/webm' });
+          chunks.length = 0;
+          void transcribe(recording, blob);
+        };
+        recorder.start(1000);
+        const began = Date.now();
+        const tick = () => {
+          const elapsed = Math.floor((Date.now() - began) / 1000);
+          voiceStatus(Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0') + ' · 再按一次結束', true);
+        };
+        recording.clock = setInterval(tick, 1000);
+        recording.limit = setTimeout(stopVoice, 90_000);
+        tick();
+      } catch (error) {
+        if (voice !== recording) return;
+        cancelVoice(error.name === 'NotAllowedError'
+          ? '麥克風被擋住了，請在設定裡允許這個網站使用麥克風，或直接打字。' : voiceFailed);
+      }
+    }
+
+    function showFileCount() {
+      $('agent-file-count').textContent = '已選 ' + agentFiles.length + ' 張（最多 2 張）';
+    }
 
     function countKey(date) {
       return 'nw2.kitchen.count.' + date;
@@ -2703,7 +2964,7 @@ const pageLock = (() => {
     function redrawCountRow(id) {
       const entry = countRows.get(id);
       if (!entry) return;
-      const { batch, card, status, detail, edit, compare, empty, form } = entry;
+      const { batch, card, status, detail, edit, compare, empty, form, input } = entry;
       const row = countState.rows[id] ?? {};
       const change = countState.changes[id];
       const label = row.counted != null ? '待送出' : row.done ? '已對' : '待核對';
@@ -2715,6 +2976,12 @@ const pageLock = (() => {
       if (locked) form.hidden = true;
       compare.textContent = row.counted != null ? '取消改動' : '對';
       const before = batch.qty;
+      const count = String(row.counted ?? before);
+      if (count !== input.defaultValue) {
+        const wasEdited = input.value !== input.defaultValue;
+        input.defaultValue = count;
+        if (!wasEdited || locked || row.done) input.value = count;
+      }
       detail.replaceChildren(node('p', '帳上 ' + quantity(before, batch) +
         (row.counted != null ? ' → 實際 ' + quantity(row.counted, batch) : '')));
       if (change) {
@@ -2742,32 +3009,37 @@ const pageLock = (() => {
       const id = batch.inventory_id;
       const card = node('article', null, 'diet-card count-row');
       card.dataset.inventoryId = id;
-      const heading = node('div', null, 'diet-stack');
       const status = node('span', null, 'diet-status');
       const head = node('div', null, 'food-heading');
       const name = node('div');
-      name.append(node('strong', itemName(batch)), node('br'), status);
-      head.append(foodThumbnail(batch.item_id, null, batch.category), name);
       const notes = [batchLabel(batch), batch.opened_on && '開封 ' + batch.opened_on,
         !batch.expiry && '期限未記'].filter(Boolean);
+      const metadata = node('p', notes.join(' · '), 'diet-meta');
+      metadata.title = metadata.textContent;
+      name.append(node('strong', itemName(batch)), status, metadata);
+      head.append(name);
+      updateDietPhoto(head, batch.image_url);
       const detail = node('div', null, 'diet-meta count-detail');
-      heading.append(head, node('p', notes.join(' · '), 'diet-meta'));
-      const operations = node('div', null, 'diet-row');
+      const operations = node('div', null, 'diet-row count-mobile-actions');
       const actionPanel = node('div', null, 'diet-stack count-operations');
       const form = node('form', null, 'diet-line-controls count-edit');
       form.hidden = true;
-      const input = numberInput(null, 0, itemName(batch) + '實際剩量');
-      const label = node('label', '實際剩量', 'diet-note');
-      label.append(input);
-      const save = node('button', '暫存', 'primary');
+      const input = numberInput(batch.qty, 0, itemName(batch) + '實際剩量');
+      const label = node('label');
+      label.append(node('span', '實際剩量', 'diet-note count-edit-label'), input);
+      const save = node('button', null, 'primary');
+      save.append(node('span', '暫存', 'count-save-label'), node('span', '完成', 'count-finish-label'));
       save.type = 'submit';
       const cancel = button('取消', null, () => { form.hidden = true; });
+      cancel.classList.add('count-cancel');
       form.append(label, save, cancel);
       form.onsubmit = event => {
         event.preventDefault();
         if (!input.reportValidity()) return;
         form.hidden = true;
-        editCountRow(batch, input.valueAsNumber, false);
+        const qty = input.valueAsNumber;
+        const matches = matchMedia('(min-width: 900px)').matches && qty === batch.qty && !countState.job?.ids.includes(id);
+        editCountRow(batch, matches ? null : qty, matches);
       };
       const compare = button('對', null, () => {
         const row = countState.rows[id];
@@ -2786,13 +3058,17 @@ const pageLock = (() => {
       });
       operations.append(compare, edit, empty);
       actionPanel.append(operations, form);
-      card.append(heading, detail, actionPanel);
-      countRows.set(id, { batch, card, status, detail, edit, compare, empty, form });
+      card.append(head, detail, actionPanel);
+      countRows.set(id, { batch, card, status, detail, edit, compare, empty, form, input });
       redrawCountRow(id);
       return card;
     }
 
     function drawCount(data, date = data.date) {
+      if (stockDate !== date) {
+        countMayRetry = false;
+        feedback($('count-status'), '');
+      }
       stockDate = date;
       countState = restoreCount(stockDate);
       countRows.clear();
@@ -2838,6 +3114,7 @@ const pageLock = (() => {
       $('count-open').disabled = false;
       if (!validStock(data)) return showText('count-version', outdated);
       if (!dietData || activeTab !== 'inventory') return;
+      cancelVoice();
       counting = true;
       countMayRetry = false;
       countSummary = false;
@@ -2849,8 +3126,7 @@ const pageLock = (() => {
       $('legacy-inventory').hidden = true;
       $('count-content').hidden = false;
       countSnapshot = data;
-      const oldJob = olderCounts(data.date).find(entry => entry.saved.job);
-      drawCount(data, oldJob?.date ?? data.date);
+      drawCount(data);
       window.scrollTo(0, 0);
       $('count-back').focus({ preventScroll: true });
     }
@@ -3019,6 +3295,14 @@ const pageLock = (() => {
     }
 
     $('diet-agent').onsubmit = sendAgent;
+    voiceButton.hidden = !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder;
+    voiceButton.onclick = () => {
+      if ($('agent-controls').inert || voiceButton.disabled) return;
+      if (voice) stopVoice();
+      else void startVoice();
+    };
+    addEventListener('pagehide', () => cancelVoice());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelVoice(); });
     $('agent-files').onchange = () => {
       const input = $('agent-files');
       const files = Array.from(input.files);
@@ -3030,6 +3314,7 @@ const pageLock = (() => {
         agentFiles = files.map(uploadState);
         feedback($('agent-status'), '');
       }
+      showFileCount();
     };
     $('count-open').onclick = openCount;
     $('count-back').onclick = () => {
@@ -3061,9 +3346,10 @@ const pageLock = (() => {
     });
 
     return {
-      load, leaveCount: () => leaveCount(),
+      load, cancelVoice, leaveCount: () => leaveCount(),
       reset() {
         session++;
+        cancelVoice();
         leaveCount(true, false);
         dietData = null;
         cards.clear();
@@ -3084,6 +3370,9 @@ const pageLock = (() => {
         $('diet-agent').reset();
         $('agent-extra').hidden = true;
         agentFiles = [];
+        showFileCount();
+        showText('agent-heard', '');
+        showText('agent-voice-status', '');
         feedback($('agent-status'), '');
         showText('diet-version', '');
         showText('count-leave-note', '');
