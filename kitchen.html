@@ -3182,11 +3182,15 @@ const pageLock = (() => {
       saveCount();
       const root = $('count-groups');
       root.replaceChildren();
+      const countCategories = ['Protein', 'ReadyMeal', 'Staple', 'Vegetable', 'Fruit', 'Dairy', 'Drink', 'Snack', 'Seasoning'];
+      const countCategoryRank = batch => (countCategories.indexOf(batch.category) + 1) || countCategories.length + 1;
       for (const location of inPlaces) {
         const group = node('section', null, 'diet-section');
         group.dataset.place = location;
         group.append(node('h2', places[location]));
+        // Ben 12/11：同類的排在一起（例如汽水），所以先照類別、再照品名。
         const batches = data.batches.filter(batch => batch.location === location).sort((a, b) =>
+          countCategoryRank(a) - countCategoryRank(b) ||
           itemName(a).localeCompare(itemName(b), 'zh-Hant') ||
           (a.expiry ?? '9999').localeCompare(b.expiry ?? '9999') || a.inventory_id - b.inventory_id);
         for (const batch of batches) group.append(makeCountRow(batch));
