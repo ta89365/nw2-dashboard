@@ -252,7 +252,8 @@
       position: sticky; top: 0; z-index: 2; background: #f6f3e9; padding-block: 6px;
       border-bottom: 1px solid #d4d9c7;
     }
-    #count-bottom { position: sticky; bottom: 0; z-index: 1; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    #count-bottom { position: sticky; bottom: 0; z-index: 3; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    #count-summary summary { min-height: 48px; align-content: center; color: var(--t-accent-text); }
     #count-top, #count-bottom { background: #e9ecde; }
     .count-filter { display: flex; align-items: center; gap: 8px; }
     #inventory .count-filter input { width: 48px; height: 48px; accent-color: #304b35; margin: 0; }
@@ -262,6 +263,26 @@
     .count-detail p:first-child { font-weight: 700; }
     .count-edit { grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; }
     .count-finish-label { display: none; }
+    .count-pack-head, .count-pack-fields, .count-pack-step, .count-pack-remainder, .count-pack-tare {
+      display: grid; gap: 8px; align-items: center; min-width: 0;
+    }
+    .count-pack-head .diet-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .count-pack-book { color: var(--t-text); font-weight: 700; }
+    .count-pack-step { grid-template-columns: 48px minmax(48px, 1fr) 48px; }
+    .count-pack-remainder { grid-template-columns: minmax(0, 1fr); }
+    .count-pack-remainder:has(select:not([hidden]) + input:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(48px, .6fr); }
+    .count-pack-remainder-label { grid-column: 1 / -1; }
+    .count-pack-remainder-label .diet-meta:not(:empty) { margin-inline-start: 8px; }
+    .count-pack-open { justify-self: start; }
+    .count-pack-tare:not([hidden]) { grid-template-columns: minmax(48px, 1fr) auto; }
+    #inventory .count-pack :is(button, input, select) { min-height: 48px; min-width: 48px; }
+    #inventory .count-pack-step button { padding-inline: 0; }
+    .count-pack input:is([step="1"]), .count-pack select { min-width: 0; }
+    @media (min-width: 900px) {
+      .count-pack-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+      .count-pack-fields { grid-template-columns: minmax(10rem, .85fr) minmax(12rem, 1.15fr) auto; align-items: end; }
+      .count-pack-tare:not([hidden]) { grid-template-columns: minmax(48px, 10rem) auto; justify-content: start; }
+    }
     @media (min-width: 700px) {
       #actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .count-row[data-inventory-id] {
@@ -1584,6 +1605,13 @@ const pageLock = (() => {
       invalid_location: '請選有效的庫存地點和狀態。', invalid_state: '請選有效的庫存地點和狀態。',
       invalid_qty: '請檢查這一行的數量。', invalid_counted_qty: '請檢查這一行的數量。',
       invalid_basis: '請填盤點依據。',
+      invalid_opened: '請核對開封狀態。',
+      invalid_split_source: '請重新選擇要拆的來源批。',
+      invalid_split_qty: '拆出的數量要大於零。',
+      invalid_split_state: '請核對來源批的開封狀態。',
+      duplicate_split: '同一批只能拆一次。',
+      missing_split_count: '請一起確認來源批剩多少。',
+      pack_features_unavailable: '包裝盤點暫不可用，請等功能恢復後再送出。',
       invalid_note: '備註格式不符。', invalid_batch_note: '指定批的備註請填文字。',
       invalid_inventory_id: '找不到指定批，請重選。',
       batch_not_yet_received: '這批在該餐日還沒入庫。',
@@ -1627,7 +1655,21 @@ const pageLock = (() => {
     const titleOf = item => item?.name_zh || item?.name_en;
     const itemFor = line => catalog.get(line.item_id) ?? {};
     const itemName = line => titleOf(line) || titleOf(itemFor(line)) || '品項 #' + (line.item_id ?? '—');
-    const quantity = (qty, line) => amount(qty, { unit: line.unit ?? itemFor(line).unit ?? '' }).trim();
+    const isServing = unit => ['serving', 'servings', '份'].includes(unit);
+    const hasWeight = value => Number.isFinite(value) && value > 0;
+    const quantity = (qty, line) => {
+      const item = itemFor(line);
+      const unit = line.unit ?? item.unit ?? '';
+      if (isServing(unit)) {
+        const size = line.pack_size ?? item.pack_size;
+        const weight = line.net_g ?? item.net_g;
+        if (hasWeight(size)) {
+          if (hasWeight(weight)) return formatQty.format(qty / size * weight) + ' g';
+          return formatQty.format(qty / size) + ' ' + (line.pack_label ?? item.pack_label ?? '袋');
+        }
+      }
+      return amount(qty, { unit }).trim();
+    };
     const signed = qty => (qty > 0 ? '+' : '') + formatQty.format(qty);
     const reasonText = code => readable(errorText, code, '這次確認未完成，請核對後再試。');
     const rowErrors = body => Array.isArray(body.lines) ? body.lines : Array.isArray(body.detail) ? body.detail : [];
@@ -1721,6 +1763,11 @@ const pageLock = (() => {
           inPlaces.includes(batch.location) && Object.hasOwn(states, batch.state) &&
           Number.isFinite(batch.qty) && batch.qty > 0 &&
           hasFields(batch, ['name_zh', 'name_en', 'unit', 'category', 'expiry', 'opened_on']));
+    }
+
+    function packageStockSupported(data) {
+      return Array.isArray(data?.capabilities) &&
+        ['opened', 'split_batch', 'pack_tare'].every(capability => data.capabilities.includes(capability));
     }
 
     async function read(view) {
@@ -1918,7 +1965,11 @@ const pageLock = (() => {
         for (const line of result.lines ?? []) {
           const preview = draft.preview_lines?.[line.index] ?? {};
           const label = batchLabel({ ...preview, ...line });
-          lines.append(node('li', [itemName(line), label, adjustmentText(line.before, line.after, line.delta, line),
+          const amount = hasFields(preview, ['pack_size'])
+            ? batchCountText(line.before, preview) + ' → ' + batchCountText(line.after,
+              { ...preview, state: line.split_state ?? (line.opened ? 'Opened' : preview.state) })
+            : adjustmentText(line.before, line.after, line.delta, line);
+          lines.append(node('li', [itemName(line), label, amount,
             line.status === 'matched' ? '相符' : line.created ? '新建批' : ''].filter(Boolean).join(' · ')));
           for (const batch of line.batches ?? []) {
             lines.append(node('li', batchLabel(batch) + ' · ' + adjustmentText(batch.before, batch.after, batch.delta, line)));
@@ -1995,13 +2046,15 @@ const pageLock = (() => {
         for (const [index, row] of rows.entries()) {
           const { line, preview } = row;
           const info = { ...line, ...preview };
+          const describeCount = adjust && hasFields(info, ['pack_size']);
+          const showAmount = qty => describeCount ? batchCountText(qty, info) : quantity(qty, info);
           const item = node('li', null, 'diet-line');
           const error = node('p', null, 'diet-error');
           const amountKey = adjust ? 'counted_qty' : 'qty';
           const field = numberInput(row.value ?? line[amountKey], 0, itemName(info) + '數量');
           row.field = field;
           const heading = node('strong', itemName(info));
-          const displayAmount = node('span', ' · ' + quantity(field.valueAsNumber, info), 'diet-meta');
+          const displayAmount = node('span', ' · ' + showAmount(field.valueAsNumber), 'diet-meta');
           heading.append(displayAmount);
           const identity = row.identity = node('div', null, 'food-heading');
           identity.append(heading);
@@ -2009,14 +2062,17 @@ const pageLock = (() => {
           const adjustment = preview.adjustment;
           let adjustmentDisplay;
           if (adjustment) {
-            const description = adjustment.creates_batch ? (corrected ? '會新建一批' : '預計新建批')
+            const description = line.split_inventory_id ? '來源批 #' + line.split_inventory_id
+              : adjustment.creates_batch ? (corrected ? '會新建一批' : '預計新建批')
               : batchLabel({ ...info, ...adjustment });
             if (description) item.append(node('p', description, 'diet-meta'));
             adjustmentDisplay = node('p', null, 'diet-meta');
             item.append(adjustmentDisplay);
             for (const change of adjustment.changes ?? []) {
               if (change.inventory_id === adjustment.inventory_id && adjustment.changes.length === 1) continue;
-              item.append(node('p', batchLabel(change) + ' · ' + adjustmentText(change.before, change.after, change.delta, info), 'diet-meta'));
+              const changeText = describeCount ? showAmount(change.before) + ' → ' + showAmount(change.after)
+                : adjustmentText(change.before, change.after, change.delta, info);
+              item.append(node('p', batchLabel(change) + ' · ' + changeText, 'diet-meta'));
             }
           } else if (adjust && batchLabel(info)) {
             item.append(node('p', batchLabel(info), 'diet-meta'));
@@ -2031,10 +2087,22 @@ const pageLock = (() => {
           const changed = node('p', null, 'diet-note');
           const updateAmount = () => {
             const qty = field.valueAsNumber;
-            displayAmount.textContent = Number.isFinite(qty) ? ' · ' + quantity(qty, info) : '';
-            if (adjustmentDisplay) adjustmentDisplay.textContent = corrected && row.value === undefined
-              ? adjustmentText(adjustment.before, adjustment.after, adjustment.delta, info)
-              : Number.isFinite(qty) ? adjustmentText(adjustment.before, qty, qty - adjustment.before, info) : '';
+            displayAmount.textContent = Number.isFinite(qty) ? ' · ' + showAmount(qty) : '';
+            if (adjustmentDisplay && Number.isFinite(qty)) {
+              if (line.split_state) {
+                const amount = line.split_state === 'Opened'
+                  ? showAmount(qty).replace(/^開封那[^\d\s約剩幾]+\s*/, '') : showAmount(qty).replace(/^未開 /, '');
+                adjustmentDisplay.textContent = '會另外記一批' + (line.split_state === 'Opened' ? '開封的 ' : '沒開的 ') + amount;
+              } else if (describeCount) {
+                const after = corrected && row.value === undefined ? adjustment.after : qty;
+                adjustmentDisplay.textContent = showAmount(adjustment.before) + ' → ' + batchCountText(after,
+                  { ...info, state: line.opened ? 'Opened' : info.state }) + (line.opened ? '（會標成開封）' : '');
+              } else {
+                adjustmentDisplay.textContent = corrected && row.value === undefined
+                  ? adjustmentText(adjustment.before, adjustment.after, adjustment.delta, info)
+                  : adjustmentText(adjustment.before, qty, qty - adjustment.before, info);
+              }
+            } else if (adjustmentDisplay) adjustmentDisplay.textContent = '';
             const gap = row.value === undefined ? preview.shortage : available != null && qty > available ? qty - available : 0;
             shortage.textContent = gap > 0 ? '缺 ' + quantity(gap, info) : '';
             changed.textContent = row.value === undefined ? '' : '已修改，實際批次以確認結果為準。';
@@ -2043,8 +2111,8 @@ const pageLock = (() => {
             const problem = failed.find(entry => entry.index === index);
             const reason = problem?.reason ?? preview.reason;
             error.textContent = reason ? reasonText(reason) +
-              (problem?.need != null && problem?.have != null ? ' 需 ' + quantity(problem.need, info) +
-                '，帳上 ' + quantity(problem.have, info) + '。' : '') : '';
+              (problem?.need != null && problem?.have != null ? ' 需 ' + showAmount(problem.need) +
+                '，帳上 ' + showAmount(problem.have) + '。' : '') : '';
           };
           updateAmount();
           updateError();
@@ -2115,7 +2183,8 @@ const pageLock = (() => {
               const matches = stock.batches.filter(batch => batch.item_id === item.id);
               if (!matches.length) results.append(node('p', needsBatch, 'diet-note'));
               for (const batch of matches) {
-                const choice = button(batchLabel(batch) + ' · 帳上 ' + quantity(batch.qty, batch), null, () =>
+                const amount = packageStockSupported(stock) ? batchCountText(batch.qty, batch) : quantity(batch.qty, batch);
+                const choice = button(batchLabel(batch) + ' · 帳上 ' + amount, null, () =>
                   appendLine({ inventory_id: batch.inventory_id, counted_qty: batch.qty }, {
                     ...batch, adjustment: { inventory_id: batch.inventory_id, before: batch.qty, after: batch.qty, delta: 0 },
                   }));
@@ -2153,6 +2222,13 @@ const pageLock = (() => {
         }
         const payload = newPost(op, fields);
         perform(controls, status, async () => {
+          if (fields.lines?.some(line => 'opened' in line || 'split_inventory_id' in line)) {
+            let stock;
+            try { stock = await read('diet-stock'); } catch {}
+            if (!packageStockSupported(stock)) {
+              return { body: { ok: false, error: 'pack_features_unavailable' }, message: reasonText('pack_features_unavailable') };
+            }
+          }
           const outcome = await write(payload);
           if (op === 'confirm' && outcome.body?.ok &&
             !Array.isArray(outcome.body.result?.[adjust ? 'lines' : 'stock_events'])) {
@@ -2832,7 +2908,8 @@ const pageLock = (() => {
           return cancelVoice(readable(voiceErrors, body?.error, voiceFailed));
         }
         cancelVoice();
-        $($('agent-extra').hidden ? 'agent-text' : 'agent-answer').value = text;
+        const field = $($('agent-extra').hidden ? 'agent-text' : 'agent-answer');
+        field.value = [field.value.trimEnd(), text].filter(Boolean).join(' ');
         showText('agent-heard', '聽到：' + text);
         sendAgent();
       } catch {
@@ -2967,15 +3044,20 @@ const pageLock = (() => {
             const previous = countState;
             countState = { ...previous, rows: { ...previous.rows }, removed: [...previous.removed] };
             const kept = [];
-            for (const [id, row] of edits) {
-              if (!countRows.has(Number(id))) {
-                const missing = '批 #' + id + '（已不在帳上）';
-                if (!countState.removed.includes(missing)) countState.removed.push(missing);
-              } else if (countState.rows[id]?.counted != null || countState.changes[id]) {
-                kept.push('批 #' + id);
-              } else {
-                countState.rows[id] = { counted: row.counted, done: false };
+            for (const ids of countEditGroups(edits.map(([id]) => Number(id)), saved.rows)) {
+              const missing = ids.filter(id => !countRows.has(id) ||
+                (saved.rows[id].group && !stockCountGroupMatches(id, saved.rows[id])));
+              if (missing.length) {
+                const label = missing.map(id => '批 #' + id + (countRows.has(id) ? '（包裝批次有變動）' : '（已不在帳上）')).join('、') +
+                  (ids.length > 1 ? '，請重對這張卡' : '');
+                if (!countState.removed.includes(label)) countState.removed.push(label);
+                continue;
               }
+              if (ids.some(id => countState.rows[id]?.counted != null || countState.changes[id])) {
+                kept.push(...ids.map(id => '批 #' + id));
+                continue;
+              }
+              for (const id of ids) countState.rows[id] = { ...saved.rows[id], done: false };
             }
             if (!saveCount()) {
               countState = previous;
@@ -3020,6 +3102,18 @@ const pageLock = (() => {
       return Object.values(countState?.rows ?? {}).filter(row => row.counted != null).length;
     }
 
+    function countEditGroups(ids, rows) {
+      const groups = new Map();
+      for (const id of ids) {
+        const row = rows[id];
+        if (row?.counted == null) continue;
+        const key = row.group ?? id;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(id);
+      }
+      return Array.from(groups.values());
+    }
+
     function countRowLocked(id) {
       const job = countState.job;
       return countSending || (job?.ids.includes(id) && !!(job.next || !job.draftId));
@@ -3037,10 +3131,41 @@ const pageLock = (() => {
       if (changes.length) {
         const list = node('ul');
         for (const change of changes) {
-          list.append(node('li', change.name + ' · 批 #' + change.inventory_id + ' · ' +
-            signed(change.delta) + ' ' + unitLabel(change)));
+          const delta = change.opened && change.delta === 0 ? '已開封'
+            : packageStockSupported(countSnapshot)
+              ? batchCountText(change.before, { ...change, state: change.beforeState ?? change.state }) + ' → ' +
+                batchCountText(change.after, change) : signed(change.delta) + ' ' + unitLabel(change);
+          list.append(node('li', change.name + ' · 批 #' + change.inventory_id + ' · ' + delta));
         }
-        summary.append(list);
+        if (packageStockSupported(countSnapshot)) {
+          const items = node('ul');
+          const details = node('details', null, 'diet-past');
+          details.append(node('summary', '看明細'), list);
+          const byItem = new Map();
+          for (const change of changes) {
+            const key = change.item_id ?? change.name;
+            if (!byItem.has(key)) byItem.set(key, new Map());
+            const sections = byItem.get(key);
+            const section = change.packReport?.group ?? change.inventory_id;
+            const prior = sections.get(section);
+            const { before, after, merged } = change.packReport ?? {
+              before: batchCountText(change.before, change), after: batchCountText(change.after, change), merged: 0,
+            };
+            sections.set(section, { name: change.name, before: prior?.before ?? before, after,
+              merged: Math.max(prior?.merged ?? 0, merged), expired: change.expired });
+          }
+          for (const sections of byItem.values()) {
+            const entries = Array.from(sections.values());
+            items.append(node('li', entries[0].name + '：' + entries.map(({ before, after, merged, expired }) => {
+              const note = [before === after ? '沒變' : '', merged > 1 ? mergeDescription(merged) : ''].filter(Boolean);
+              return (expired ? '已過期 ' : '') + (before === after ? before : before + ' → ' + after) +
+                (note.length ? '（' + note.join('，') + '）' : '');
+            }).join('；')));
+          }
+          summary.append(items, details);
+        } else {
+          summary.append(list);
+        }
       }
       if (countState.removed.length) {
         summary.append(node('p', '重讀後已不在庫存清單，已移除本機標記：' + countState.removed.join('、') + '。', 'diet-note'));
@@ -3062,6 +3187,7 @@ const pageLock = (() => {
     function redrawCountRow(id) {
       const entry = countRows.get(id);
       if (!entry) return;
+      if (entry.redraw) return entry.redraw();
       const { batch, card, status, detail, edit, compare, empty, form, input } = entry;
       const row = countState.rows[id] ?? {};
       const change = countState.changes[id];
@@ -3080,30 +3206,36 @@ const pageLock = (() => {
         input.defaultValue = count;
         if (!wasEdited || locked || row.done) input.value = count;
       }
-      detail.replaceChildren(node('p', '帳上 ' + quantity(before, batch) +
-        (row.counted != null ? ' → 實際 ' + quantity(row.counted, batch) : '')));
+      detail.replaceChildren(node('p', '帳上 ' + stocktakeQuantity(before, batch) +
+        (row.counted != null ? ' → 實際 ' + stocktakeQuantity(row.counted, batch) : '')));
       if (change) {
-        detail.append(node('p', adjustmentText(change.before, change.after, change.delta, batch) +
+        detail.append(node('p', (packageStockSupported(countSnapshot)
+          ? batchCountText(change.before, batch) + ' → ' + batchCountText(change.after, batch)
+          : adjustmentText(change.before, change.after, change.delta, batch)) +
           (change.status === 'matched' ? ' · 相符' : ''), 'diet-note'));
       }
       if (row.error) detail.append(node('p', row.error, 'diet-error'));
     }
 
     function redrawCountGroup(group) {
+      for (const card of group.querySelectorAll('.count-raw-pack')) {
+        card.hidden = !Array.from(card.querySelectorAll('.count-row')).some(row => !row.hidden);
+      }
       group.hidden = !Array.from(group.querySelectorAll('.count-row')).some(card => !card.hidden);
     }
 
     function editCountRow(batch, counted, done) {
       const id = batch.inventory_id;
       if (countRowLocked(id)) return;
-      countState.rows[id] = { counted, done };
+      countState.rows[id] = { counted, done, ...(packageStockSupported(countSnapshot) &&
+        { note: '逐批盤點', basis: 'measured' }) };
       saveCount();
       redrawCountRow(id);
-      redrawCountGroup(stockGroups.get(batch.location));
+      redrawCountGroup(stockGroups.get(countRows.get(id).location));
       updateCountProgress();
     }
 
-    function makeCountRow(batch) {
+    function makeCountRow(batch, expired = false, location = batch.location) {
       const id = batch.inventory_id;
       const card = node('article', null, 'diet-card count-row');
       card.dataset.inventoryId = id;
@@ -3114,7 +3246,7 @@ const pageLock = (() => {
         !batch.expiry && '期限未記'].filter(Boolean);
       const metadata = node('p', notes.join(' · '), 'diet-meta');
       metadata.title = metadata.textContent;
-      name.append(node('strong', itemName(batch)), status, metadata);
+      name.append(node('strong', expired ? '已過期的 ' + batchCountText(batch.qty, batch) + '（要丟就填 0）' : itemName(batch)), status, metadata);
       head.append(name);
       updateDietPhoto(head, batch.image_url);
       const detail = node('div', null, 'diet-meta count-detail');
@@ -3157,9 +3289,446 @@ const pageLock = (() => {
       operations.append(compare, edit, empty);
       actionPanel.append(operations, form);
       card.append(head, detail, actionPanel);
-      countRows.set(id, { batch, card, status, detail, edit, compare, empty, form, input });
+      countRows.set(id, { batch, card, status, detail, edit, compare, empty, form, input, expired, location });
       redrawCountRow(id);
       return card;
+    }
+
+    const packUnits = { bottle: '瓶', jar: '罐', can: '罐', bag: '袋', box: '盒', pack: '包',
+      carton: '盒', packet: '小包', pouch: '袋', tin: '罐', tub: '盒', sachet: '小包', roll: '卷', bowl: '碗',
+      '瓶': '瓶', '罐': '罐', '袋': '袋', '盒': '盒', '包': '包' };
+    const looseUnits = new Set(['piece', 'bun', 'egg', 'slice', 'sandwich', 'bar', 'waffle',
+      '個', '塊', '片', '顆', '條', '串', '支', '粒']);
+    const quickRemainders = [['.9', '幾乎全滿'], ['.5', '一半'], ['.15', '剩一點'], ['0', '沒了']];
+    const roundCount = qty => Math.round((qty + Number.EPSILON) * 1000) / 1000;
+    const roundedGrams = weight => formatQty.format(Math.round(weight)) + ' g';
+    const earlierBatch = (a, b) => (a.expiry ?? '9999').localeCompare(b.expiry ?? '9999') ||
+      a.inventory_id - b.inventory_id;
+
+    function stocktakeQuantity(qty, batch) {
+      return packageStockSupported(countSnapshot) ? batchCountText(qty, batch) : amount(qty, batch);
+    }
+
+    function packageWeight(item) {
+      const packaged = Object.hasOwn(packUnits, item.unit);
+      const size = packaged ? 1 : item.pack_size ?? (looseUnits.has(item.unit) ? 1 : null);
+      const net = hasWeight(item.net_g) ? item.net_g : null;
+      const gramsPerUnit = net == null ? null : hasWeight(size) ? net / size : item.unit === 'g' ? 1 : null;
+      return { packaged, size, net, gramsPerUnit };
+    }
+
+    function packCountInfo(batches) {
+      const item = batches[0];
+      if (!hasFields(item, ['pack_size'])) return null;
+      const serving = isServing(item.unit);
+      const { packaged, size, net } = packageWeight(item);
+      const loose = looseUnits.has(item.unit);
+      if (!hasWeight(size)) return null;
+      const piece = item.unit === 'piece' && /豆[乾干]/.test(itemName(item)) ? '塊' : unitLabel(item);
+      const label = item.pack_label || (serving ? '袋' : packaged ? packUnits[item.unit] : unitLabel(item));
+      const netLabel = item.net_label && !item.net_label.includes('份') ? item.net_label : net && formatQty.format(net) + ' g';
+      const countable = loose && Number.isInteger(size) && batches.every(batch => Number.isInteger(batch.qty));
+      const description = loose && size > 1 ? '每' + label + ' ' + size + ' ' + piece
+        : netLabel ? '每' + label + ' ' + netLabel : '';
+      return { size, label, piece, net, countable, serving, description };
+    }
+
+    function packageBalance(batches, pack, getQty = batch => batch.qty) {
+      let total = 0;
+      let sealed = 0;
+      for (const batch of batches) {
+        const qty = getQty(batch);
+        total += qty;
+        if (batch.state === 'Sealed') sealed += qty;
+      }
+      const whole = Math.floor(sealed / pack.size + 1e-9);
+      return { whole, remainder: Math.max(0, total - whole * pack.size) };
+    }
+
+    function packageBalanceText({ whole, remainder }, pack, state, { summary = false } = {}) {
+      const wholeText = (summary && pack.label === '小包' ? '' : '未開 ') + whole + ' ' + pack.label;
+      if (remainder < 1e-9) return wholeText;
+      const ratio = remainder / pack.size;
+      const opened = ['Cooked', 'Thawed'].includes(state) ? states[state] : '開封那' + (pack.net ? pack.label : '包');
+      const rest = pack.countable ? '零散 ' + formatQty.format(remainder) + ' ' + pack.piece
+        : pack.net ? opened + (summary ? ' ' : '約剩 ') + roundedGrams(ratio * pack.net)
+        : opened + estimatedRemainderText(ratio);
+      return [whole > 0 ? wholeText : '', rest].filter(Boolean).join('＋');
+    }
+
+    function estimatedRemainderText(ratio) {
+      if (ratio < .1) return '剩一點';
+      if (ratio >= .9) return '幾乎全滿';
+      return '約剩 ' + Math.round(ratio * 10) + ' 成';
+    }
+
+    function batchCountText(qty, batch) {
+      if (!Number.isFinite(qty)) return '';
+      const item = { ...batch, qty };
+      const pack = packCountInfo([item]);
+      if (pack) return packageBalanceText(packageBalance([item], pack), pack, item.state, { summary: true });
+      return formatQty.format(qty) + (isServing(item.unit) ? ' 庫存單位' : ' ' + unitLabel(item));
+    }
+
+    const mergeDescription = length => (length === 2 ? '兩' : length + ' ') + '批併成一批';
+    const largestBatch = (a, b) => b.qty - a.qty || a.inventory_id - b.inventory_id;
+    const expiredBatch = (batch, date) => batch.expiry != null && batch.expiry < date;
+
+    function packCountEntries(batches, pack, whole, remainder, note, basis) {
+      const rank = batches[0].category === 'Drink' ? largestBatch : earlierBatch;
+      const active = batches.filter(batch => batch.qty > 0);
+      const sorted = (active.length ? active : [batches[0]]).sort(rank);
+      const sealed = sorted.find(batch => batch.state === 'Sealed');
+      const opened = sorted.find(batch => batch.state === 'Opened');
+      const fullQty = roundCount(whole * pack.size);
+      const restQty = roundCount(remainder);
+      const qtyByBatch = new Map();
+      let source;
+      let splitState;
+      let splitQty;
+      let markOpened = false;
+      if (sealed && opened) {
+        qtyByBatch.set(sealed, fullQty);
+        qtyByBatch.set(opened, restQty);
+      } else if (sealed) {
+        qtyByBatch.set(sealed, fullQty || restQty);
+        if (restQty > 0 && fullQty > 0) [source, splitState, splitQty] = [sealed, 'Opened', restQty];
+        markOpened = fullQty === 0 && restQty > 0;
+      } else if (opened) {
+        qtyByBatch.set(opened, restQty);
+        if (fullQty > 0) [source, splitState, splitQty] = [opened, 'Sealed', fullQty];
+      } else {
+        qtyByBatch.set(sorted[0], roundCount(fullQty + restQty));
+      }
+      const entries = batches.map(batch => [batch.inventory_id, sorted.includes(batch) ? {
+        counted: qtyByBatch.get(batch) ?? 0, done: false, note, basis,
+        ...(markOpened && batch === sealed && { opened: true }),
+        ...(batch === source && { split: { split_inventory_id: source.inventory_id, item_id: source.item_id,
+          counted_qty: splitQty, split_state: splitState, note, basis } }),
+      } : { done: true }]);
+      return source || markOpened || entries.some(([, row], idx) => row.counted != null && row.counted !== batches[idx].qty)
+        ? entries : entries.map(([id]) => [id, { done: true }]);
+    }
+
+    function makePackCountCard(batches, pack, location, sectionOnly = false, expired = []) {
+      const item = batches[0];
+      const name = itemName(item);
+      const ids = batches.map(batch => batch.inventory_id);
+      const group = (item.category === 'Drink' ? 'Drink' : location) + '/' + item.item_id + '/' +
+        (['Sealed', 'Opened'].includes(item.state) ? 'package' : item.state);
+      const card = node(sectionOnly ? 'section' : 'article', null, 'count-row count-pack' + (sectionOnly ? '' : ' diet-card'));
+      if (!sectionOnly) card.dataset.countItem = item.item_id;
+      const head = node('div', null, 'count-pack-head');
+      const identity = node('div', null, 'food-heading');
+      const title = node('div');
+      const status = node('span', null, 'diet-status');
+      const description = node('span', pack.description, 'diet-meta');
+      description.style.marginInlineStart = '8px';
+      const metadata = node('p', null, 'diet-meta');
+      const mergeHint = node('p', null, 'diet-note');
+      const mergeCount = () => Math.max(...Array.from(new Set(batches.map(batch => batch.state)),
+        state => batches.filter(batch => batch.qty > 0 && batch.state === state).length));
+      title.append(node('strong', sectionOnly
+        ? (['Sealed', 'Opened'].includes(item.state) ? '原包裝' : states[item.state]) : name), status, description, metadata, mergeHint);
+      if (item.category === 'Drink') title.append(node('p', '冰箱和櫃子的合在一起算', 'diet-note'));
+      identity.append(title);
+      if (!sectionOnly) updateDietPhoto(identity, batches.find(batch => batch.image_url)?.image_url);
+      const book = node('p', null, 'count-pack-book');
+      head.append(identity, book);
+
+      const tareForm = node('form', null, 'count-pack-tare');
+      tareForm.hidden = true;
+      const gross = numberInput(null, 0, '未開整包含包裝重量（g）');
+      const tareSave = node('button', '記下包裝重', 'primary');
+      tareSave.type = 'submit';
+      tareForm.append(gross, tareSave);
+      const tareToggle = button('秤一包沒開的', null, () => {
+        tareForm.hidden = !tareForm.hidden;
+        tareToggle.setAttribute('aria-expanded', String(!tareForm.hidden));
+        if (!tareForm.hidden) gross.focus();
+      });
+      tareToggle.setAttribute('aria-expanded', 'false');
+      head.append(tareToggle);
+      const tareStatus = node('p', null, 'diet-status');
+      tareStatus.setAttribute('aria-live', 'polite');
+
+      const form = node('form', null, 'count-pack-fields');
+      const booked = packageBalance(batches, pack);
+      let saved = ids.map(id => countState.rows[id]?.packInput).find(Boolean);
+      const whole = numberInput(saved?.whole ?? booked.whole, 0, '未開幾' + pack.label);
+      whole.step = '1';
+      whole.inputMode = 'numeric';
+      function updateTare() {
+        tareToggle.hidden = !pack.net || item.tare_basis === 'measured' || !(whole.valueAsNumber >= 1);
+        if (tareToggle.hidden) {
+          tareForm.hidden = true;
+          tareToggle.setAttribute('aria-expanded', 'false');
+        }
+      }
+      whole.oninput = updateTare;
+      const wholeField = node('label');
+      wholeField.append(node('span', '未開幾' + pack.label, 'diet-meta'));
+      const step = node('span', null, 'count-pack-step');
+      const stepBy = (change, symbol) => button(symbol,
+        (change < 0 ? '減少' : '增加') + '一' + pack.label + '未開封', () => {
+          whole.value = Math.max(0, (whole.valueAsNumber || 0) + change);
+          updateTare();
+        });
+      step.append(stepBy(-1, '−'), whole, stepBy(1, '＋'));
+      wholeField.append(step);
+
+      const remainderField = node('div', null, 'count-pack-remainder');
+      const modes = node('select');
+      modes.setAttribute('aria-label', '開封量輸入方式');
+      const option = (value, label) => {
+        const entry = node('option', label);
+        entry.value = value;
+        modes.append(entry);
+        return entry;
+      };
+      const grossMode = option('gross', '含包裝秤重');
+      if (pack.net) option('grams', '直接填剩幾克');
+      const ratio = booked.remainder / pack.size;
+      if (ratio > 0) option('account', '原帳餘量');
+      for (const [value, label] of quickRemainders) option(value, label);
+      modes.value = saved?.mode ?? (pack.net ? 'grams' : ratio > 0 ? 'account' : '0');
+      if (!modes.value) modes.value = ratio > 0 ? 'account' : '0';
+      modes.hidden = pack.countable;
+
+      const defaultRemainder = pack.countable ? booked.remainder : Math.round(ratio * (pack.net ?? 0));
+      let gramsEdited = saved?.gramsEdited ?? false;
+      const input = numberInput(saved?.amount ?? defaultRemainder, 0, '剩餘克數');
+      if (pack.countable) {
+        input.step = '1';
+        input.inputMode = 'numeric';
+      }
+      const remainderLabelText = pack.countable ? '零散幾' + pack.piece
+        : ['Sealed', 'Opened'].includes(item.state) ? '開封那包' : states[item.state] + '剩量';
+      const remainderLabel = node('span', remainderLabelText, 'diet-meta');
+      remainderLabel.classList.add('count-pack-remainder-label');
+      const result = node('span', null, 'diet-meta');
+      remainderLabel.append(result);
+      remainderField.append(remainderLabel, modes, input);
+      let remainderVisible = pack.countable || booked.remainder > 0 || saved?.remainderVisible === true;
+      const showRemainder = button('有開過的', null, () => {
+        remainderVisible = true;
+        updateRemainder();
+        (input.hidden ? modes : input).focus();
+      });
+      showRemainder.classList.add('count-pack-open');
+      showRemainder.setAttribute('aria-expanded', 'false');
+
+      const finish = node('button', '完成', 'primary');
+      finish.type = 'submit';
+      form.append(wholeField, showRemainder, remainderField, finish);
+      const error = node('p', null, 'diet-error');
+      error.setAttribute('aria-live', 'polite');
+      card.append(head, form, error, tareForm, tareStatus, ...expired.map(batch => makeCountRow(batch, true, location)));
+
+      const validTare = () => Number.isFinite(item.tare_g) && item.tare_g >= 0;
+      let tarePending = false;
+      let tareRequest;
+      function readRemainder() {
+        if (!remainderVisible) return { qty: 0, note: '沒有開封餘量', basis: 'measured' };
+        const weight = input.valueAsNumber;
+        if (pack.countable) return { qty: weight, note: '零散 ' + input.value + ' ' + pack.piece, basis: 'measured' };
+        if (modes.value === 'gross') {
+          const grams = Math.max(0, weight - item.tare_g);
+          const estimated = item.tare_basis === 'estimated';
+          return { qty: grams / pack.net * pack.size, grams, basis: 'measured',
+            note: '含包裝 ' + input.value + ' g，包裝 ' + formatQty.format(item.tare_g) + ' g' +
+              (estimated ? '（估）' : '') + '，剩 ' + formatQty.format(grams) + ' g',
+            error: grams > pack.net * 1.05 ? '比一整包還重，請確認包裝重' : '',
+            estimate: estimated ? '包裝重是估的' : '' };
+        }
+        if (modes.value === 'grams') {
+          if (!gramsEdited && weight === defaultRemainder) {
+            return { qty: booked.remainder, grams: weight, note: '原帳餘量', basis: 'estimated' };
+          }
+          return { qty: weight / pack.net * pack.size, grams: weight,
+            note: '直接填剩 ' + input.value + ' g', basis: 'measured' };
+        }
+        const fraction = modes.value === 'account' ? ratio : Number(modes.value);
+        return { qty: fraction * pack.size, grams: pack.net == null ? null : fraction * pack.net, basis: 'estimated',
+          note: (modes.selectedOptions[0]?.textContent ?? '沒了') + '（' + formatQty.format(100 * fraction) + '%）' };
+      }
+      function updateRemainder() {
+        grossMode.hidden = !pack.net || !validTare();
+        grossMode.disabled = grossMode.hidden;
+        if (!modes.value || (modes.value === 'gross' && grossMode.disabled)) modes.value = pack.net ? 'grams' : '0';
+        input.hidden = !(pack.countable || modes.value === 'grams' || modes.value === 'gross');
+        showRemainder.hidden = remainderVisible;
+        showRemainder.setAttribute('aria-expanded', String(remainderVisible));
+        remainderField.hidden = !remainderVisible;
+        modes.disabled = !remainderVisible || ids.some(countRowLocked);
+        input.required = remainderVisible && !input.hidden;
+        input.disabled = !input.required || ids.some(countRowLocked);
+        input.setAttribute('aria-label', pack.countable ? remainderLabelText :
+          modes.value === 'gross' ? '開封包含包裝重量（g）' : '剩餘克數');
+        const choice = readRemainder();
+        input.setCustomValidity(choice.error || '');
+        const estimatedPortion = remainderVisible && !pack.countable && !pack.net && choice.qty > 0;
+        result.textContent = [Number.isFinite(choice.grams) && '剩 ' + roundedGrams(choice.grams),
+          estimatedPortion && estimatedRemainderText(choice.qty / pack.size),
+          estimatedPortion && '沒有淨重資料，用估的', choice.estimate]
+          .filter(Boolean).join(' · ');
+        error.textContent = choice.error || ids.map(id => countState.rows[id]?.error).find(Boolean) || '';
+        finish.disabled = tarePending || !!choice.error || ids.some(countRowLocked);
+      }
+      modes.onchange = () => {
+        if (modes.value === 'grams') {
+          gramsEdited = false;
+          input.value = defaultRemainder;
+        }
+        if (modes.value === 'gross') input.value = '';
+        updateRemainder();
+      };
+      input.oninput = () => {
+        if (modes.value === 'grams') gramsEdited = true;
+        updateRemainder();
+      };
+
+      const redraw = () => {
+        const rows = ids.map(id => countState.rows[id]);
+        const pending = rows.some(row => row?.counted != null);
+        const done = rows.every(row => row?.done);
+        const locked = ids.some(countRowLocked);
+        const restored = rows.find(row => row?.packInput)?.packInput;
+        if (restored && restored !== saved) {
+          saved = restored;
+          whole.value = saved.whole;
+          modes.value = saved.mode;
+          input.value = saved.amount;
+          gramsEdited = saved.gramsEdited;
+          remainderVisible ||= saved.remainderVisible === true;
+        }
+        card.hidden = $('count-filter').checked && done && expired.every(batch => countState.rows[batch.inventory_id]?.done);
+        card.classList.toggle('count-done', done);
+        const live = batches.filter(batch => batch.qty > 0);
+        const merged = mergeCount();
+        mergeHint.textContent = merged > 1
+          ? '這樣東西帳上分成 ' + live.length + ' 批，送出後' +
+            (live.length === merged ? '' : '同狀態的') + '併成一批（總數照你填的）' : '';
+        metadata.textContent = live.map(batch => '#' + batch.inventory_id + ' ' + states[batch.state] + ' ' +
+          (batch.expiry ? batch.expiry.slice(5).replace('-', '/') : '期限未記')).join(' ／ ');
+        metadata.title = live.map(batch => '批 #' + batch.inventory_id + ' ' + states[batch.state] + ' · ' +
+          (batch.expiry ? '期限 ' + batch.expiry : '期限未記')).join(' ／ ');
+        const balance = packageBalance(batches, pack);
+        book.textContent = '帳上 ' + packageBalanceText(balance, pack, item.state);
+        description.textContent = !pack.net && !pack.countable && balance.remainder > 0 ? '沒有淨重資料，用估的' : pack.description;
+        description.hidden = !description.textContent;
+        status.textContent = pending ? '待送出' : done ? '已對' : '待核對';
+        updateTare();
+        tareToggle.disabled = locked || tarePending;
+        for (const control of form.elements) control.disabled = locked;
+        updateRemainder();
+      };
+      form.onsubmit = event => {
+        event.preventDefault();
+        if (ids.some(countRowLocked) || tarePending || !form.reportValidity()) return;
+        const remainder = readRemainder();
+        const total = whole.valueAsNumber * pack.size + remainder.qty;
+        if (!Number.isFinite(total) || total > maxQuantity) {
+          error.textContent = '請核對數量，單次盤點最多 100,000 個庫存單位。';
+          return;
+        }
+        const note = '未開 ' + whole.value + ' ' + pack.label + '，' + remainder.note;
+        const packInput = saved = { whole: whole.value, mode: modes.value, amount: input.value, gramsEdited, remainderVisible };
+        const summaryOptions = { summary: true };
+        const before = packageBalanceText(packageBalance(batches, pack), pack, item.state, summaryOptions);
+        const after = packageBalanceText({ whole: whole.valueAsNumber, remainder: remainder.qty }, pack, item.state, summaryOptions);
+        for (const [id, row] of packCountEntries(batches, pack, whole.valueAsNumber, remainder.qty, note, remainder.basis)) {
+          countState.rows[id] = row.counted == null ? row : { ...row, group, packInput,
+            packSourceIds: batches.filter(batch => batch.qty > 0).map(batch => batch.inventory_id),
+            packReport: { group, before, after, merged: mergeCount() } };
+        }
+        saveCount();
+        redraw();
+        redrawCountGroup(stockGroups.get(location));
+        updateCountProgress();
+      };
+
+      tareForm.onsubmit = async event => {
+        event.preventDefault();
+        if (tarePending || ids.some(countRowLocked) || !tareForm.reportValidity()) return;
+        if (tareRequest?.gross_g !== gross.valueAsNumber) {
+          tareRequest = newPost('pack_tare', { item_id: item.item_id, gross_g: gross.valueAsNumber });
+        }
+        tarePending = gross.disabled = tareSave.disabled = true;
+        redraw();
+        tareStatus.textContent = '正在記包裝重…';
+        const outcome = await write(tareRequest);
+        if (outcome.expired || !card.isConnected || !counting) return;
+        tarePending = gross.disabled = tareSave.disabled = false;
+        if (!outcome.retry) tareRequest = null;
+        const learned = outcome.body?.pack;
+        if (outcome.body?.ok && learned?.tare_basis === 'measured' &&
+          Number.isFinite(learned.tare_g) && learned.tare_g >= 0) {
+          for (const { batch } of countRows.values()) {
+            if (batch.item_id === item.item_id) {
+              batch.tare_g = learned.tare_g;
+              batch.tare_basis = learned.tare_basis;
+            }
+          }
+          tareStatus.textContent = '已記包裝重 ' + formatQty.format(learned.tare_g) + ' g。';
+          for (const id of countRows.keys()) redrawCountRow(id);
+        } else {
+          const messages = { invalid_gross_weight: '請確認秤的是未開整包，並以克輸入。', missing_net_weight: '先補包裝淨重才能記皮重。' };
+          tareStatus.textContent = '包裝重未更新。' + (messages[outcome.body?.error] ?? '請稍後再試。');
+          redraw();
+        }
+      };
+      function addSplit(batch) {
+        if (batches.some(lot => lot.inventory_id === batch.inventory_id)) return;
+        batches.push(batch);
+        ids.push(batch.inventory_id);
+        countRows.set(batch.inventory_id, { batch, card, redraw, addSplit, location, packGroup: group });
+      }
+      for (const batch of batches) countRows.set(batch.inventory_id, { batch, card, redraw, addSplit, location, packGroup: group });
+      redraw();
+      return card;
+    }
+
+    function drawCountItems(group, batches, date) {
+      const location = group.dataset.place;
+      const byItem = new Map();
+      for (const batch of batches) {
+        if (!byItem.has(batch.item_id)) byItem.set(batch.item_id, []);
+        byItem.get(batch.item_id).push(batch);
+      }
+      for (const lots of byItem.values()) {
+        const expired = lots.filter(batch => expiredBatch(batch, date));
+        const live = lots.filter(batch => !expiredBatch(batch, date));
+        const pack = live.length && packCountInfo(live);
+        // Reserve a draft line for a possible split.
+        if (pack && live.length < 25) {
+          const byState = new Map();
+          for (const batch of live) {
+            const state = ['Sealed', 'Opened'].includes(batch.state) ? 'package' : batch.state;
+            if (!byState.has(state)) byState.set(state, []);
+            byState.get(state).push(batch);
+          }
+          if (byState.size === 1) {
+            group.append(makePackCountCard(live, pack, location, false, expired));
+            continue;
+          }
+          const card = node('article', null, 'diet-card count-raw-pack diet-stack');
+          card.dataset.countItem = lots[0].item_id;
+          const title = node('div', null, 'food-heading');
+          title.append(node('strong', itemName(lots[0])));
+          updateDietPhoto(title, lots.find(batch => batch.image_url)?.image_url);
+          card.append(title, ...Array.from(byState.values(), stateLots => makePackCountCard(stateLots, pack, location, true)),
+            ...expired.map(batch => makeCountRow(batch, true, location)));
+          group.append(card);
+        } else if (lots.length > 1 || expired.length) {
+          const card = node('article', null, 'diet-card count-raw-pack');
+          card.append(node('strong', itemName(lots[0])), ...live.map(batch => makeCountRow(batch, false, location)),
+            ...expired.map(batch => makeCountRow(batch, true, location)));
+          group.append(card);
+        } else {
+          group.append(makeCountRow(lots[0], false, location));
+        }
+      }
     }
 
     function drawCount(data, date = data.date) {
@@ -3172,11 +3741,25 @@ const pageLock = (() => {
       countRows.clear();
       stockGroups.clear();
       const present = new Set(data.batches.map(batch => batch.inventory_id));
+      const supported = packageStockSupported(data);
+      if (!supported && !countState.job?.draftId) {
+        const packageCountJob = countState.job?.ids.some(id => countState.rows[id]?.group);
+        for (const [id, row] of Object.entries(countState.rows)) {
+          if (!row.group) continue;
+          delete countState.rows[id];
+          countState.removed.push('批 #' + id + '（包裝盤點暫不可用，請重對）');
+        }
+        if (packageCountJob) countState.job = null;
+      }
       const job = countState.job;
+      const missingGroups = new Set(Object.entries(countState.rows).filter(([id, row]) =>
+        row.group && !present.has(Number(id)) && !job?.ids.includes(Number(id))).map(([, row]) => row.group));
       for (const id of Object.keys(countState.rows).map(Number)) {
-        if (present.has(id) || (job?.next && job.ids.includes(id))) continue;
+        if (job?.next && job.ids.includes(id)) continue;
+        const incomplete = missingGroups.has(countState.rows[id].group);
+        if (present.has(id) && !incomplete) continue;
         delete countState.rows[id];
-        const label = '批 #' + id;
+        const label = '批 #' + id + (incomplete ? '（合併批次有變動，請重對）' : '');
         if (!countState.removed.includes(label)) countState.removed.push(label);
       }
       saveCount();
@@ -3184,23 +3767,51 @@ const pageLock = (() => {
       root.replaceChildren();
       const countCategories = ['Protein', 'ReadyMeal', 'Staple', 'Vegetable', 'Fruit', 'Dairy', 'Drink', 'Snack', 'Seasoning'];
       const countCategoryRank = batch => (countCategories.indexOf(batch.category) + 1) || countCategories.length + 1;
+      const drinks = new Map();
+      if (supported) {
+        for (const batch of data.batches) {
+          if (batch.category !== 'Drink' || batch.qty <= 0) continue;
+          const lead = drinks.get(batch.item_id);
+          if (!lead || largestBatch(batch, lead) < 0) drinks.set(batch.item_id, batch);
+        }
+      }
       for (const location of inPlaces) {
         const group = node('section', null, 'diet-section');
         group.dataset.place = location;
         group.append(node('h2', places[location]));
         // Ben 12/11：同類的排在一起（例如汽水），所以先照類別、再照品名。
-        const batches = data.batches.filter(batch => batch.location === location).sort((a, b) =>
+        const batches = data.batches.filter(batch => (drinks.get(batch.item_id)?.location ?? batch.location) === location).sort((a, b) =>
           countCategoryRank(a) - countCategoryRank(b) ||
           itemName(a).localeCompare(itemName(b), 'zh-Hant') ||
-          (a.expiry ?? '9999').localeCompare(b.expiry ?? '9999') || a.inventory_id - b.inventory_id);
-        for (const batch of batches) group.append(makeCountRow(batch));
+          earlierBatch(a, b));
+        if (supported) drawCountItems(group, batches, data.date);
+        else for (const batch of batches) group.append(makeCountRow(batch));
         if (!batches.length) group.append(node('p', '沒有庫存批次。', 'diet-note count-row'));
         root.append(group);
         stockGroups.set(location, group);
         redrawCountGroup(group);
       }
+      const changedGroups = new Set(Object.entries(countState.rows).filter(([id, row]) =>
+        row.group && !job?.ids.includes(Number(id)) && !stockCountGroupMatches(Number(id), row)).map(([, row]) => row.group));
+      if (changedGroups.size) {
+        for (const [id, row] of Object.entries(countState.rows)) {
+          if (!changedGroups.has(row.group)) continue;
+          delete countState.rows[id];
+          countState.removed.push('批 #' + id + '（包裝批次有變動，請重對）');
+        }
+        saveCount();
+        for (const entry of countRows.values()) redrawCountRow(entry.batch.inventory_id);
+      }
       updateCountProgress();
       drawCountCarry();
+    }
+
+    function stockCountGroupMatches(id, row) {
+      const entry = countRows.get(id);
+      if (!(entry?.packGroup === row.group || (entry?.packGroup && row.group === entry.batch.location + '/' + entry.batch.item_id))) return false;
+      if (!row.packSourceIds) return true;
+      const members = Array.from(countRows.values()).filter(lot => lot.packGroup === entry.packGroup && lot.batch.qty > 0);
+      return members.length === row.packSourceIds.length && members.every(lot => row.packSourceIds.includes(lot.batch.inventory_id));
     }
 
     async function openCount() {
@@ -3251,20 +3862,42 @@ const pageLock = (() => {
     }
 
     function countLines(ids) {
-      return ids.filter(id => countState.rows[id]?.counted != null).map(id => ({
-        inventory_id: id, counted_qty: countState.rows[id].counted, note: '盤點',
-      }));
+      const supported = packageStockSupported(countSnapshot);
+      return ids.filter(id => countState.rows[id]?.counted != null).flatMap(id => {
+        const { counted, note, basis, opened, split } = countState.rows[id];
+        const line = supported ? { inventory_id: id, counted_qty: counted, note: note ?? '盤點',
+          ...(basis && { basis }), ...(opened && { opened: true }) }
+          : { inventory_id: id, counted_qty: counted, note: '盤點' };
+        return supported && split ? [line, split] : [line];
+      });
     }
 
     function applyCountResults(results, ids) {
       const completed = new Set();
+      const staged = { ...countState.rows };
       for (const line of results) {
-        const batch = countRows.get(line.inventory_id)?.batch;
+        const entry = countRows.get(line.split_inventory_id ?? line.inventory_id);
+        const batch = entry?.batch;
         const item = batch ?? itemFor(line);
-        const record = { ...line, name: itemName(batch ?? line), unit: item.unit ?? '' };
-        if (batch) batch.qty = record.after;
+        const packReport = staged[line.split_inventory_id ?? line.inventory_id]?.packReport;
+        const record = { ...line, name: itemName(batch ?? line), unit: item.unit ?? '', beforeState: item.state,
+          state: line.split_state ?? (line.opened ? 'Opened' : item.state), expired: entry?.expired,
+          pack_size: item.pack_size, net_g: item.net_g, pack_label: item.pack_label, packReport };
+        if (line.split_inventory_id != null && batch && countSnapshot) {
+          const created = { ...batch, inventory_id: line.inventory_id, state: line.split_state, qty: line.after,
+            opened_on: line.opened_on, expiry: line.expiry };
+          entry.addSplit?.(created);
+          if (!countSnapshot.batches.some(lot => lot.inventory_id === created.inventory_id)) countSnapshot.batches.push(created);
+        }
+        if (batch && line.split_inventory_id == null) {
+          batch.qty = record.after;
+          if (record.opened) {
+            batch.state = 'Opened';
+            batch.opened_on = record.opened_on;
+          }
+        }
         countState.changes[line.inventory_id] = record;
-        if (record.status === 'changed') countState.history.push(record);
+        if (record.status === 'changed' || record.opened || packReport) countState.history.push(record);
         if (counting && !batch) {
           delete countState.rows[line.inventory_id];
           const label = '批 #' + line.inventory_id;
@@ -3298,14 +3931,19 @@ const pageLock = (() => {
 
     function countFailure(payload, body) {
       for (const problem of rowErrors(body)) {
-        const id = payload.lines?.[problem.index]?.inventory_id;
+        const line = payload.lines?.[problem.index];
+        const id = line?.inventory_id ?? line?.split_inventory_id;
         if (id != null && countState.rows[id]) countState.rows[id].error = reasonText(problem.reason);
       }
     }
 
     async function nextCount() {
       if (!countState.job) {
-        const ids = Array.from(countRows.keys()).filter(id => countState.rows[id]?.counted != null).slice(0, 25);
+        const ids = [];
+        for (const group of countEditGroups(countRows.keys(), countState.rows)) {
+          if (countLines(ids).length + countLines(group).length > 25) break;
+          ids.push(...group);
+        }
         if (!ids.length) return { finished: true };
         countState.job = { ids, next: newPost('submit', {
           source: 'page-manual', kind: 'adjust', meal_date: stockDate, lines: countLines(ids),
@@ -3313,6 +3951,9 @@ const pageLock = (() => {
         saveCount();
       }
       const job = countState.job;
+      if (!packageStockSupported(countSnapshot) && job.ids.some(id => countState.rows[id]?.group)) {
+        return { message: '包裝盤點暫不可用，請等功能恢復後續送原草稿。' };
+      }
       if (!job.next) {
         const lines = countLines(job.ids);
         job.next = lines.length ? newPost('confirm', { draft_id: job.draftId, lines })
@@ -3320,6 +3961,9 @@ const pageLock = (() => {
         saveCount();
       }
       const payload = job.next;
+      if (!packageStockSupported(countSnapshot) && payload.lines?.some(line => 'opened' in line || 'split_inventory_id' in line)) {
+        return { message: '包裝盤點暫不可用，請等功能恢復後續送原草稿。' };
+      }
       const outcome = await write(payload);
       if (outcome.expired || outcome.retry) return outcome;
       const body = outcome.body ?? {};
@@ -3341,13 +3985,20 @@ const pageLock = (() => {
         const results = body.result?.lines;
         const byBatch = Array.isArray(results) && new Map(results.map(line => [line.inventory_id, line]));
         const byIndex = Array.isArray(results) && new Map(results.map(line => [line.index, line]));
-        const actual = payload.lines.map((line, index) => byBatch && (byBatch.get(line.inventory_id) ?? byIndex.get(index)));
-        if (results?.length !== payload.lines.length || actual.some((record, index) =>
-          !record || (record.inventory_id != null && record.inventory_id !== payload.lines[index].inventory_id) ||
-          ![record.before, record.after, record.delta].every(Number.isFinite) || !['changed', 'matched'].includes(record.status))) {
+        const actual = payload.lines.map((line, index) => line.split_inventory_id != null ? byIndex?.get(index)
+          : byBatch && (byBatch.get(line.inventory_id) ?? byIndex.get(index)));
+        if (results?.length !== payload.lines.length || actual.some((record, index) => {
+          const line = payload.lines[index];
+          return !record || (line.split_inventory_id != null
+            ? record.split_inventory_id !== line.split_inventory_id || record.split_state !== line.split_state ||
+              !validId(record.inventory_id) || record.inventory_id === line.split_inventory_id
+            : record.inventory_id != null && record.inventory_id !== line.inventory_id) ||
+            ![record.before, record.after, record.delta].every(Number.isFinite) || !['changed', 'matched'].includes(record.status);
+        })) {
           return { retry: true, message: noWrite };
         }
-        applyCountResults(actual.map((line, index) => ({ ...line, inventory_id: payload.lines[index].inventory_id })), job.ids);
+        applyCountResults(actual.map((line, index) =>
+          ({ ...line, inventory_id: payload.lines[index].inventory_id ?? line.inventory_id })), job.ids);
       } else {
         for (const id of job.ids) delete countState.rows[id];
       }
@@ -3368,7 +4019,7 @@ const pageLock = (() => {
         const groups = new Set();
         for (const id of ids) {
           redrawCountRow(id);
-          const location = countRows.get(id)?.batch.location;
+          const location = countRows.get(id)?.location ?? countRows.get(id)?.batch.location;
           if (location) groups.add(stockGroups.get(location));
         }
         for (const group of groups) redrawCountGroup(group);
@@ -3391,6 +4042,7 @@ const pageLock = (() => {
       for (const id of countState.job?.ids ?? []) changed.add(id);
       redraw(changed);
       updateCountProgress();
+      if (result.finished && packageStockSupported(countSnapshot) && countState.history.length) countSummaryView(true);
       drawCountCarry();
       feedback($('count-status'), result.finished ? '盤點改動已確認。' : result.message,
         result.retry ? sendCount : null);
