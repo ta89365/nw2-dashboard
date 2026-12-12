@@ -228,9 +228,24 @@
     .meal-ingredient-controls input::-webkit-inner-spin-button,
     .meal-ingredient-controls input::-webkit-outer-spin-button { appearance: none; }
     .meal-ingredient.removed .food-heading { text-decoration: line-through; color: #505b49; }
+    .meal-pick-list { margin-block: 0; }
+    .meal-pick-scroll { min-block-size: 0; overflow-y: auto; }
+    .meal-pick-row[data-selected="true"] { background: var(--t-surface-2); border-color: var(--t-accent); }
+    #inventory .meal-pick-row[data-selected="false"] input { color: var(--t-placeholder); }
+    .meal-pick-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .meal-pick-head h4 { margin: 0; }
+    #inventory .meal-pick-head button { width: auto; }
+    .meal-pick-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .meal-pick-row .meal-ingredient-controls { flex-wrap: nowrap; }
+    .meal-pick-row .meal-ingredient-controls input { width: 4.5rem; }
+    .meal-pick-row > select, .meal-pick-row > .diet-error { grid-column: 1 / -1; }
+    .meal-pick-row strong { overflow-wrap: anywhere; }
+    .meal-pick-row .diet-status { margin-inline-start: .35em; }
+    #take-feedback { margin-top: 8px; }
     .meal-item :is(.measured-take, .stock-actions, details) { width: 100%; }
     .diet-row { display: flex; flex-wrap: wrap; gap: 8px; }
     #inventory .diet-row > button, #inventory .diet-line-controls > button { flex: 1 1 auto; width: auto; }
+    .meal-deducted-label { margin: 0; font-size: .9rem; }
     .diet-result, .count-done { background: #e9ecde; }
     .diet-result ul, #count-summary ul { padding-inline-start: 1.25em; }
     .diet-status { font-size: .89rem; font-weight: 700; color: #365840; }
@@ -329,6 +344,14 @@
       .recipe-lines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
       .diet-meals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    @media (min-width: 900px) and (pointer: coarse) {
+      .meal-pick-actions { position: sticky; bottom: 0; z-index: 1; padding-block: 8px;
+        background: var(--t-surface); }
+      #diet-today .meal-pick-card { grid-column: 1 / -1; }
+      .meal-pick-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+      .meal-pick-scroll { max-block-size: min(48dvh, 32rem); }
+      .meal-pick-row { padding: 8px; border: 1px solid var(--t-border); border-radius: 8px; }
+    }
     @media (min-width: 900px) and (orientation: landscape) {
       #dinner, #meal-recipe {
         display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -343,6 +366,16 @@
         grid-template-areas: "heading heading" "today agent" "today pending" "today past" "today .";
         align-items: start;
       }
+    }
+    @media (min-width: 900px) and (orientation: landscape) and (pointer: coarse) {
+      #diet-content:has(#diet-today .meal-pick-card) {
+        grid-template-rows: auto;
+        grid-template-areas: "heading heading" "today today" "agent pending" "past pending";
+      }
+      #diet-content:has(#diet-today .meal-pick-card) .diet-meals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1200px) and (orientation: landscape) and (pointer: coarse) {
+      .meal-pick-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 430px) {
       .count-open-label { display: none; }
@@ -429,6 +462,8 @@
     dialog::backdrop { background: var(--t-backdrop); }
     .diet-error { color: var(--t-danger); }
     #action-warning { color: var(--t-warn); }
+    #take-feedback { color: var(--t-warn); }
+    #take-feedback:empty { display: none; }
     .diet-status { color: var(--t-accent-text); }
     .diet-photo { background: var(--t-photo-img); }
     :is(#agent-voice, .outside-voice)[aria-pressed="true"] {
@@ -599,7 +634,11 @@ html.nw2-locked body > .nw2-lock-form {
           <button type="button" id="add-leftover">記成剩菜盒</button>
         </div>
         <label class="purpose" for="take-purpose">取用用途
-          <select id="take-purpose"><option value="meal_take">這一餐</option><option value="offmenu">菜單外吃喝</option></select>
+          <select id="take-purpose">
+            <option value="Breakfast">早餐</option><option value="Lunch">午餐</option>
+            <option value="Dinner">晚餐</option><option value="Snack">點心</option>
+            <option value="offmenu">菜單外吃喝</option>
+          </select>
         </label>
         <div id="stock-items" class="stock-grid"></div>
         <p class="subdued">按錯了請跟 NW2-Build 說</p>
@@ -622,8 +661,10 @@ html.nw2-locked body > .nw2-lock-form {
       <p id="action-warning" role="status" hidden></p>
       <div class="dialog-actions">
         <button type="button" id="cancel-inventory">取消</button>
-        <button type="submit" class="primary">確認送出</button>
+        <button type="submit" id="confirm-inventory" class="primary">確認送出</button>
       </div>
+      <p id="take-feedback" role="alert"></p>
+      <button type="button" id="take-retry" hidden>重試同一筆</button>
     </form>
   </dialog>
   </template>
@@ -1119,6 +1160,25 @@ const pageLock = (() => {
     '克', '公克', '公斤', '毫升', '公升']);
   const isMeasured = item => measuredUnits.has(item.unit?.trim().toLowerCase());
   const unitLabel = item => units[item.unit] ?? item.unit;
+  const mealMeasure = item => {
+    const unit = unitLabel(item);
+    const label = item.pack_label;
+    if (['serving', 'servings', '份'].includes(item.unit) &&
+        Number.isFinite(item.pack_size) && item.pack_size > 0) {
+      if (Number.isFinite(item.net_g) && item.net_g > 0) {
+        return { unit: 'g', factor: item.pack_size / item.net_g };
+      }
+      if (typeof label === 'string' && /[瓶罐]/.test(label)) return { unit: label, factor: item.pack_size };
+    }
+    return { unit, factor: 1 };
+  };
+  const decimalQty = qty => Number(qty.toFixed(3));
+  const toStockQty = (qty, measure) => decimalQty(qty * measure.factor);
+  const mealAmount = (qty, item) => {
+    const measure = mealMeasure(item);
+    return formatQty.format(qty / measure.factor) + ' ' + measure.unit;
+  };
+  const askBuild = reason => '這一樣現在記不上去，請跟 NW2-Build 說（原因：' + reason + '）。';
   const recipeUnitPattern = new RegExp('([\\d半]\\s*)(' + Object.keys(units).join('|') + ')(?![A-Za-z])', 'gi');
   const recipeUnits = text => text.replace(recipeUnitPattern, (_, qty, unit) => qty + unitLabel({ unit: unit.toLowerCase() }));
   const maxQuantity = 100000;
@@ -1134,7 +1194,17 @@ const pageLock = (() => {
     stale_date: '日期已切換，請依重新讀取的餐別操作。',
     too_many: '操作太頻繁，請稍後再試。',
     bad_quantity: '請核對數量與單位。',
-    meal_needs_check: '這餐的用量需要核對，請跟 Ask 說。',
+    bad_input: '取用資料格式不符。請核對餐別、數量與地點，再送一次。',
+    bad_meal: '找不到選定餐別。請重讀頁面，再選早餐、午餐、晚餐或點心。',
+    bad_location: '取用地點無效。請重讀庫存，再從冷藏或冷凍取用。',
+    meal_needs_check: askBuild('這餐的扣帳量需要核對'),
+    meal_pending: '這一餐有待確認草稿。請先到餐卡確認或處理原草稿，再記這樣食材。',
+    meal_outside: '這一餐已記外食。請改選其他餐或「菜單外吃喝」。',
+    meal_skipped: '這一餐已記沒吃。請改選其他餐或「菜單外吃喝」。',
+    legacy_meal: askBuild('這一餐的舊帳需要核對'),
+    prior_ledger_conflict: askBuild('原有扣帳與這次用量對不上'),
+    unknown_item: '找不到這個庫存品項。請重讀庫存後再選。',
+    request_conflict: '這筆的請求編號已用過。請重讀餐卡，核對後再取用。',
   };
   const formatQty = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 3 });
   const amount = (qty, item) => `${formatQty.format(qty)} ${unitLabel(item)}`;
@@ -1276,9 +1346,10 @@ const pageLock = (() => {
   }
 
   function returnButton(item, available) {
-    const measured = isMeasured(item);
+    const measure = mealMeasure(item);
+    const measured = isMeasured(item) || measure.unit === 'g';
     return button(measured ? '放回' : '＋ 放回', `${item.zh}放回這一餐`,
-      () => openAction('meal_return', item, { qty: measured ? null : Math.min(available, 1), max: available }));
+      () => openAction('meal_return', item, { qty: measured ? null : Math.min(available, measure.factor), max: available }));
   }
 
   function renderMealItems() {
@@ -1289,8 +1360,8 @@ const pageLock = (() => {
       item.deducted > 0 || menu.title).map((item) => {
       const row = node('div', null, 'meal-item');
       const info = node('div', null, 'meal-qty');
-      info.append(node('div', item.planned == null ? '預定量未填' : `預定 ${amount(item.planned, item)}`));
-      info.append(node('div', `${item.deducted > 0 ? `已扣 ${amount(item.deducted, item)} · ` : ''}帳上剩 ${amount(item.on_hand, item)}`));
+      info.append(node('div', item.planned == null ? '預定量未填' : `預定 ${mealAmount(item.planned, item)}`));
+      info.append(node('div', `${item.deducted > 0 ? `已扣 ${mealAmount(item.deducted, item)} · ` : ''}帳上剩 ${mealAmount(item.on_hand, item)}`));
       row.append(itemIdentity(item), info);
       const stock = inventoryData.stock.find(stock => stock.id === item.id &&
         (!item.location || stock.location === item.location));
@@ -1307,14 +1378,14 @@ const pageLock = (() => {
     $('meal-items').replaceChildren(...rows);
   }
 
+  function takeAction() {
+    return $('take-purpose').value === 'offmenu' ? 'offmenu' : 'meal_take';
+  }
+
   function quickTake(item, qty) {
-    const action = $('take-purpose').value;
-    const draft = { location: item.location, max: item.qty, qty: qty ?? Math.min(item.qty, 1) };
-    if (action === 'meal_take' && qty != null) {
-      submitInventory(actionPayload(action, item, qty, item.location));
-    } else {
-      openAction(action, item, draft);
-    }
+    const action = takeAction();
+    const factor = action === 'meal_take' ? mealMeasure(item).factor : 1;
+    openAction(action, item, { location: item.location, max: item.qty, qty: qty ?? Math.min(item.qty, factor) });
   }
 
   function measuredTake(item, planned) {
@@ -1332,7 +1403,7 @@ const pageLock = (() => {
     submit.type = 'submit';
     form.append(label, submit);
 
-    const confirmTake = qty => openAction($('take-purpose').value, item, {
+    const confirmTake = qty => openAction(takeAction(), item, {
       location: item.location, qty, max: item.qty,
     });
     form.onsubmit = event => {
@@ -1351,7 +1422,9 @@ const pageLock = (() => {
     card.setAttribute('aria-label', item.zh);
     const heading = node('div', null, 'section-head stock-heading');
     const qty = node('div', null, 'stock-qty');
-    qty.append(node('strong', formatQty.format(item.qty)), node('small', unitLabel(item)));
+    const measure = takeAction() === 'meal_take' && !isMeasured(item) ? mealMeasure(item) : null;
+    qty.append(node('strong', formatQty.format(item.qty / (measure?.factor ?? 1))),
+      node('small', measure?.unit ?? unitLabel(item)));
     heading.append(itemIdentity(item), qty);
     const mealItem = selectedMenu()?.items.find(row => row.id === item.id && (!row.location || row.location === item.location));
     card.append(heading, ...stockControls(item, mealItem));
@@ -1365,9 +1438,11 @@ const pageLock = (() => {
     if (measured) {
       controls.push(measuredTake(item, mealItem?.planned));
     } else {
+      const measure = takeAction() === 'meal_take' ? mealMeasure(item) : { unit: unitLabel(item), factor: 1 };
       for (const [count, label] of [[1, '−1'], ...(item.split ? [[0.5, '−½']] : [])]) {
-        const take = button(label, `${item.zh}拿出 ${amount(count, item)}`, () => quickTake(item, count));
-        take.disabled = item.qty < count;
+        const qty = toStockQty(count, measure);
+        const take = button(label, `${item.zh}拿出 ${formatQty.format(count)} ${measure.unit}`, () => quickTake(item, qty));
+        take.disabled = qty <= 0 || item.qty < qty;
         actions.append(take);
       }
       actions.append(button('自訂', `${item.zh}自訂數量`, () => quickTake(item)));
@@ -1419,7 +1494,7 @@ const pageLock = (() => {
       if (data?.version !== 'kitchen-inventory-1') throw new Error();
       if (!inventoryData || inventoryData.date !== data.date) {
         selectedMeal = data.next_meal;
-        $('take-purpose').value = 'meal_take';
+        $('take-purpose').value = selectedMeal;
       }
       inventoryData = data;
       indexFoodPhotos(data);
@@ -1460,8 +1535,11 @@ const pageLock = (() => {
 
   function updateDialog(resetQty = false) {
     const { action, leftover, item, boxed, location, boxes } = dialogValues();
+    const takingMeal = action === 'meal_take';
+    const mealQuantity = takingMeal || action === 'meal_return';
+    const measure = mealQuantity ? mealMeasure(item) : { unit: unitLabel(item), factor: 1 };
     const measured = isMeasured(item);
-    const allowsOverage = measured && (action === 'meal_take' || action === 'offmenu');
+    const allowsOverage = measured && (takingMeal || action === 'offmenu');
     const max = leftover || allowsOverage ? maxQuantity : action === 'freeze' ? item.freezable : currentDialog.max;
     $('action-title').textContent = operations[action];
     $('leftover-label').hidden = $('boxes-label').hidden = $('destination-label').hidden = !leftover;
@@ -1469,32 +1547,41 @@ const pageLock = (() => {
     const qtyInput = $('action-qty');
     qtyInput.disabled = boxed;
     qtyInput.classList.toggle('measured-qty', measured);
-    qtyInput.step = item.split ? '0.001' : '1';
+    qtyInput.step = mealQuantity || item.split ? '0.001' : '1';
     qtyInput.min = qtyInput.step;
-    qtyInput.max = max;
-    $('qty-title').textContent = `數量（${unitLabel(item)}）`;
+    qtyInput.max = max / measure.factor;
+    $('qty-title').textContent = `數量（${measure.unit}）`;
     if (resetQty) {
+      const initial = allowsOverage ? currentDialog.qty : Math.min(currentDialog.qty, max);
       qtyInput.value = currentDialog.qty == null || (measured && leftover) ? ''
-        : allowsOverage ? currentDialog.qty : Math.min(currentDialog.qty, max);
+        : mealQuantity ? Math.floor(initial / measure.factor * 1000 + 1e-9) / 1000 : initial;
     }
     const qty = boxed ? boxes : qtyInput.valueAsNumber;
     const destination = {
-      meal_take: mealNames[selectedMeal], meal_return: `${mealNames[selectedMeal]}原扣的地點`,
+      meal_take: mealNames[currentDialog.meal], meal_return: `${mealNames[selectedMeal]}原扣的地點`,
       offmenu: '記到今天菜單外攝取', discard: '丟掉', thaw: '冷藏', freeze: '冷凍',
       leftover: places[location],
     }[action];
     const source = location && !leftover ? `。${places[location]}取出` : '';
     const boxText = leftover && !boxed && Number.isFinite(boxes) ? `（${boxes} 盒）` : '';
-    $('action-confirmation').textContent =
-      `${item.zh} ${Number.isFinite(qty) ? amount(qty, item) : ''}${boxText}${source} → ${destination}`;
+    const shown = formatQty.format(qty) + ' ' + measure.unit;
+    $('action-confirmation').textContent = `${item.zh} ${Number.isFinite(qty) ? shown : ''}${boxText}${source} → ${destination}`;
+    const confirm = $('confirm-inventory');
+    confirm.textContent = takingMeal ? '記到' + destination : '確認送出';
+    confirm.disabled = mealQuantity && (!qtyInput.validity.valid || toStockQty(qty, measure) <= 0);
     const warning = $('action-warning');
-    warning.hidden = !allowsOverage || !(qty > currentDialog.max);
-    warning.textContent = warning.hidden ? '' : `帳上只剩 ${amount(currentDialog.max, item)}，照你輸入的扣，晚上跟 Ask 核對`;
+    const invalid = takingMeal && (qtyInput.validity.badInput || qtyInput.value !== '' && confirm.disabled);
+    const shortage = allowsOverage && qty > currentDialog.max;
+    warning.textContent = invalid ? '請輸入大於 0、最多三位小數且在上限內的數量。'
+      : shortage ? `帳上只剩 ${amount(currentDialog.max, item)}，照你輸入的扣，晚上跟 Ask 核對` : '';
+    warning.hidden = !warning.textContent;
   }
 
   function openAction(action, item, { choices = [action], location, qty = 1, max } = {}) {
     if (pendingAction || inventorySending || inventoryLoading) return;
-    currentDialog = { item, location, qty, max };
+    currentDialog = { item, location, qty, max, meal: selectedMeal };
+    $('take-feedback').textContent = '';
+    $('take-retry').hidden = true;
     $('operation-label').hidden = choices.length === 1;
     $('operation').replaceChildren(...choices.map((value) => new Option(operations[value], value)));
     $('operation').value = action;
@@ -1513,24 +1600,46 @@ const pageLock = (() => {
     template.after(template.content.cloneNode(true));
     dialog = $('inventory-dialog');
     $('cancel-inventory').onclick = () => dialog.close();
+    dialog.oncancel = event => { if (pendingAction?.action === 'meal_take') event.preventDefault(); };
+    $('take-retry').onclick = () => { if (pendingAction) void submitInventory(pendingAction); };
     for (const id of ['operation', 'leftover-item']) $(id).onchange = () => updateDialog(true);
     for (const id of ['destination', 'leftover-boxes', 'action-qty']) $(id).oninput = () => updateDialog();
+    $('action-qty').addEventListener('input', () => { $('take-feedback').textContent = ''; });
     $('inventory-form').onsubmit = (event) => {
       event.preventDefault();
       const { action, item, qty, location, boxes } = dialogValues();
       if (!Number.isFinite(qty) || (action === 'leftover' && !Number.isInteger(boxes))) return;
-      dialog.close();
-      submitInventory(actionPayload(action, item, qty, location, boxes));
+      if (action === 'meal_take') {
+        if ($('confirm-inventory').disabled || pendingAction) return;
+        const payload = actionPayload(action, item, toStockQty(qty, mealMeasure(item)), location, boxes);
+        void submitInventory({ ...payload, meal: currentDialog.meal });
+      } else {
+        dialog.close();
+        const stockQty = action === 'meal_return' ? toStockQty(qty, mealMeasure(item)) : qty;
+        void submitInventory(actionPayload(action, item, stockQty, location, boxes));
+      }
     };
   }
 
   async function submitInventory(payload) {
-    if (inventorySending || inventoryLoading || sending) return;
+    const inline = payload.action === 'meal_take' && dialog?.open;
+    if (inventorySending) return;
+    if (inventoryLoading || sending) {
+      if (inline) $('take-feedback').textContent = '頁面正在更新。請等更新完成，再按一次確認。';
+      return;
+    }
+    const showFailure = text => { $(inline ? 'take-feedback' : 'inventory-status').textContent = text; };
     pendingAction = payload;
     inventorySending = true;
     $('inventory-content').inert = true;
     $('inventory-retry').hidden = true;
-    $('inventory-status').textContent = '正在記錄…';
+    if (inline) {
+      $('take-feedback').textContent = '';
+      $('take-retry').hidden = true;
+      $('action-qty').disabled = $('cancel-inventory').disabled = $('confirm-inventory').disabled = true;
+      $('confirm-inventory').textContent = '正在記到' + mealNames[payload.meal] + '…';
+      dialog.setAttribute('aria-busy', 'true');
+    } else $('inventory-status').textContent = '正在記錄…';
     let refresh = '';
     try {
       const response = await request(null, 'inventory', payload);
@@ -1540,28 +1649,43 @@ const pageLock = (() => {
         return unauthorized(proof);
       }
       const result = await response.json();
-      if (response.status >= 500 || typeof result.ok !== 'boolean') throw new Error();
+      if (response.status >= 500 || typeof result?.ok !== 'boolean') throw new Error();
       pendingAction = null;
       if (result.ok) {
+        if (inline) dialog.close();
+        if (payload.meal) dietPage.recordInventoryMeal(payload, result);
         if (payload.meal === 'Dinner') menuDirty = true;
         refresh = `已記錄${operations[payload.action]}。`;
         if (result.stock_adjustment > 0) refresh += ' 帳上差額請晚上跟 Ask 核對。';
       } else {
-        const message = messages[result.error] || '這次沒有記下來，請跟 Ask 核對。';
-        if (['stale_date', 'return_exceeds_taken', 'insufficient_stock', 'already_thawed'].includes(result.error)) {
+        const message = messages[result.error] ||
+          (inline ? dietPage.takeError(result) : '這次沒有記下來，請跟 Ask 核對。');
+        if (inline) showFailure(message);
+        else if (['stale_date', 'return_exceeds_taken', 'insufficient_stock', 'already_thawed'].includes(result.error)) {
           refresh = message;
         } else {
           $('inventory-status').textContent = message;
         }
       }
     } catch {
-      $('inventory-status').textContent = '連線中斷，請重試同一筆以確認結果。';
-      $('inventory-retry').hidden = false;
+      showFailure(inline ? '目前無法確認送出結果，請重試同一筆。' : '連線中斷，請重試同一筆以確認結果。');
+      $(inline ? 'take-retry' : 'inventory-retry').hidden = false;
     } finally {
       inventorySending = false;
+      if (inline) {
+        dialog.removeAttribute('aria-busy');
+        if (!pendingAction) {
+          $('cancel-inventory').disabled = false;
+          if (dialog.open) updateDialog();
+        } else {
+          $('confirm-inventory').textContent = '記到' + mealNames[payload.meal];
+          $('take-retry').focus();
+        }
+      }
       if (refresh) {
+        const readingMeal = inline && activeTab === 'inventory' && dietPage.load();
         await loadInventory(refresh);
-        if (activeTab === 'inventory') void dietPage.load();
+        if (!readingMeal && activeTab === 'inventory') void dietPage.load();
       }
       else $('inventory-content').inert = !!pendingAction;
       if (menuDirty && activeTab === 'menu') selectTab('menu');
@@ -1592,10 +1716,11 @@ const pageLock = (() => {
       page_only: '請在 NW2-Diet 確認。',
       use_skip: '請按「確認沒吃」。',
       line_precheck_failed: '用量或批次無法扣帳，請查看逐行提示。',
-      prior_ledger_conflict: '先前扣帳和這次用量對不上，請重新核對。',
-      net_used_mismatch: '先前扣帳和這次用量對不上，請重新核對。',
-      needs_pack_size: '品項缺包裝份量，請先補資料。',
-      legacy_meal: '舊餐的庫存帳需要先核對。',
+      prior_ledger_conflict: messages.prior_ledger_conflict,
+      net_used_mismatch: messages.prior_ledger_conflict,
+      needs_pack_size: askBuild('品項缺包裝份量'),
+      meal_needs_check: messages.meal_needs_check,
+      legacy_meal: messages.legacy_meal,
       pantry_rejected: '這次確認未完成，請核對草稿再試。',
       meal_log_failed: '這次確認未完成，請核對草稿再試。',
       outside_stock_events: '這次確認未完成，請核對草稿再試。',
@@ -1660,6 +1785,7 @@ const pageLock = (() => {
     let catalog = new Map();
     let dietData;
     let draftStock = [];
+    let pickStock;
     let dietRead = 0;
     let session = 0;
     let agentFiles = [];
@@ -1701,6 +1827,11 @@ const pageLock = (() => {
     const signed = qty => (qty > 0 ? '+' : '') + formatQty.format(qty);
     const reasonText = code => readable(errorText, code, '這次確認未完成，請核對後再試。');
     const rowErrors = body => Array.isArray(body.lines) ? body.lines : Array.isArray(body.detail) ? body.detail : [];
+    const takeError = body => {
+      const reason = rowErrors(body)[0]?.reason;
+      if (reason === 'insufficient_stock') return '選定地點的可用庫存不足。請減少用量，或重讀庫存並核對批次到期日。';
+      return reasonText(reason ?? body.error);
+    };
     const isMeal = draft => ['meal_home', 'meal_out'].includes(draft.kind) && !!draft.meal;
     const newPost = (op, fields) => ({ op, id: crypto.randomUUID(), ...fields });
     const withoutPhoto = ({ image_url, ...line }) => line;
@@ -1845,13 +1976,13 @@ const pageLock = (() => {
       }
     }
 
-    function feedback(target, text, retry) {
+    function feedback(target, text, retry, warning = false) {
       target.replaceChildren();
-      if (text) target.append(node('p', text, 'diet-status'));
+      if (text) target.append(node('p', text, warning ? 'diet-error' : 'diet-status'));
       if (retry) target.append(button('重試同一筆', null, retry));
     }
 
-    function perform(scope, status, work, finish, sendingText = '正在送出…') {
+    function perform(scope, status, work, finish, sendingText = '正在送出…', warnOnFailure = false) {
       if (scope.inert) return;
       const current = session;
       const attempt = async () => {
@@ -1861,12 +1992,13 @@ const pageLock = (() => {
         const outcome = await work();
         if (outcome.expired || current !== session) return;
         if (outcome.retry) {
-          feedback(status, outcome.message, attempt);
+          feedback(status, warnOnFailure && !outcome.body?.error
+            ? '目前無法確認送出結果。請重試同一筆。' : outcome.message, attempt, warnOnFailure);
           return;
         }
         scope.inert = false;
         if (scope === $('agent-controls')) $('agent-send').disabled = false;
-        feedback(status, outcome.message);
+        feedback(status, outcome.message, null, warnOnFailure && !outcome.body?.ok);
         finish(outcome.body ?? {});
       };
       void attempt();
@@ -2034,7 +2166,8 @@ const pageLock = (() => {
 
     function receipt(draft, body, op) {
       const result = body.result ?? {};
-      const title = op === 'confirm' ? '實際扣了' : result.reason === 'not_eaten' ? '已確認沒吃' : '已退回';
+      const title = op === 'meal_return' ? '已放回' : op === 'confirm' ? '實際扣了'
+        : result.reason === 'not_eaten' ? '已確認沒吃' : '已退回';
       const card = node('article', null, 'diet-card diet-result');
       card.append(node('h3', title), node('p', [draft.meal_date, mealNames[draft.meal]].filter(Boolean).join(' '), 'diet-meta'));
       if (result.outside?.vendor) card.append(node('p', '外食 · ' + vendorName(result.outside.vendor)));
@@ -2055,7 +2188,8 @@ const pageLock = (() => {
         }
       } else {
         for (const line of result.stock_events ?? []) {
-          lines.append(node('li', [itemName(line), quantity(line.delta, line), batchLabel(line)].filter(Boolean).join(' · ')));
+          const used = draft.meal ? mealAmount(line.delta, { ...itemFor(line), ...line }) : quantity(line.delta, line);
+          lines.append(node('li', [itemName(line), used.trim(), batchLabel(line)].filter(Boolean).join(' · ')));
         }
       }
       if (lines.childElementCount) card.append(lines);
@@ -2530,8 +2664,10 @@ const pageLock = (() => {
 
     function mealEditor(slot, draft, key, controls, primary) {
       const starting = draft?.lines ?? slot.planned_used;
+      const rowMeasure = line => mealMeasure({ ...itemFor(line), ...line });
+      const rowValue = (line, measure) => String(measure.factor === 1 ? line.qty : decimalQty(line.qty / measure.factor));
       const rows = mealJob(key)?.rows?.map(row => ({ ...row })) ??
-        starting.map(line => ({ line, value: String(line.qty) }));
+        starting.map(line => ({ line, value: rowValue(line, rowMeasure(line)) }));
       const panel = node('div', null, 'diet-stack');
       const list = node('ul', null, 'diet-lines');
       const picker = node('details', null, 'diet-past');
@@ -2549,8 +2685,14 @@ const pageLock = (() => {
       const isZero = row => row.value !== '' && Number(row.value) === 0;
       const included = row => !row.removed && !isZero(row);
       const activeRows = () => rows.filter(included);
-      const lines = () => activeRows().map(({ line, field }) => ({
-        ...(draft ? withoutPhoto(line) : { item_id: line.item_id }), qty: field?.valueAsNumber,
+      const stockQty = ({ line, field }) => {
+        const measure = rowMeasure(line);
+        if (measure.factor === 1) return field?.valueAsNumber;
+        if (Number(rowValue(line, measure)) === field?.valueAsNumber) return Number(line.qty);
+        return toStockQty(field?.valueAsNumber, measure);
+      };
+      const lines = () => activeRows().map(row => ({
+        ...(draft ? withoutPhoto(row.line) : { item_id: row.line.item_id }), qty: stockQty(row),
       }));
       const unchanged = lines => lines.length === starting.length && lines.every((line, index) =>
         line.item_id === starting[index].item_id && line.qty === Number(starting[index].qty));
@@ -2559,7 +2701,7 @@ const pageLock = (() => {
         const job = mealJob(key);
         const resuming = job && !job.failure;
         primary.disabled = !resuming && (!active.length ||
-          active.length > 30 || active.some(row => !row.field?.validity.valid));
+          active.length > 30 || active.some(row => !row.field?.validity.valid || !(stockQty(row) > 0)));
         primary.textContent = !draft && slot.plan_id && !job && unchanged(lines()) ? '照菜單吃了' : '確認吃了';
       };
       const updatePhotos = (next = photoLines) => {
@@ -2588,19 +2730,21 @@ const pageLock = (() => {
         for (const row of rows) {
           const info = { ...itemFor(row.line), ...row.line };
           const name = itemName(info);
-          const measured = isMeasured(info);
+          const measure = rowMeasure(row.line);
+          const measured = isMeasured(info) || measure.unit === 'g';
           const item = node('li', null, 'diet-line meal-ingredient');
           item.dataset.itemId = row.line.item_id;
           const title = node('div');
-          title.append(node('strong', name), node('span', ' · ' + unitLabel(info), 'diet-meta'));
+          title.append(node('strong', name), node('span', ' · ' + measure.unit, 'diet-meta'));
           if (['serving', 'default'].includes(info.source)) title.append(node('span', ' · 估計', 'diet-meta'));
           const edited = node('span', null, 'diet-status');
           title.append(edited);
           const heading = row.heading = node('div', null, 'food-heading');
           heading.append(title);
           const editor = node('div', null, 'meal-ingredient-controls');
-          const field = numberInput(row.value, 0, name + '數量（' + unitLabel(info) + '）');
+          const field = numberInput(row.value, 0, name + '數量（' + measure.unit + '）');
           if (measured) field.step = '0.001';
+          field.max = String(Math.min(maxQuantity, maxQuantity / measure.factor));
           row.field = field;
           row.error = node('p', null, 'diet-error');
           row.error.setAttribute('aria-live', 'polite');
@@ -2612,7 +2756,7 @@ const pageLock = (() => {
           });
           const restore = button('復原', '復原：' + name, () => {
             row.removed = false;
-            if (!included(row)) row.value = row.previousValue ?? String(row.line.qty);
+            if (!included(row)) row.value = row.previousValue ?? rowValue(row.line, measure);
             field.value = row.value;
             update();
             field.focus();
@@ -2628,7 +2772,7 @@ const pageLock = (() => {
               restore.focus();
             }
           };
-          const step = info.unit?.trim().toLowerCase() === 'g' ? 10 : 1;
+          const step = measure.unit === 'g' || info.unit?.trim().toLowerCase() === 'g' ? 10 : 1;
           const down = button('−', '減少：' + name, () => adjust((field.valueAsNumber || 0) - step));
           const up = button('＋', '增加：' + name, () => adjust((field.valueAsNumber || 0) + step));
           const update = () => {
@@ -2637,7 +2781,7 @@ const pageLock = (() => {
             editor.hidden = removed;
             restore.hidden = !removed;
             edited.textContent = removed ? '' : row.added ? ' · 新增'
-              : row.value !== '' && Number(row.value) !== Number(row.line.qty) ? ' · 已改用量' : '';
+              : row.value !== '' && Number(row.value) !== Number(rowValue(row.line, measure)) ? ' · 已改用量' : '';
             row.error.textContent = '';
             canSend();
           };
@@ -2685,7 +2829,7 @@ const pageLock = (() => {
               results.replaceChildren(node('p', '一餐最多 30 行食材。', 'diet-note'));
               return;
             }
-            rows.push({ line: { item_id: item.id, qty: 1 }, value: isMeasured(item) ? '' : '1', added: true });
+            rows.push({ line: { item_id: item.id, qty: 1 }, value: isMeasured(item) || mealMeasure(item).unit === 'g' ? '' : '1', added: true });
             draw();
             picker.open = false;
             search.value = '';
@@ -2706,6 +2850,145 @@ const pageLock = (() => {
       };
     }
 
+    function mealPicker(slot, items, batches, saved, controls, status, primary) {
+      const planned = new Map();
+      for (const { item_id, qty } of slot.planned_used) {
+        if (validId(item_id) && Number.isFinite(qty) && qty > 0) planned.set(item_id, (planned.get(item_id) ?? 0) + qty);
+      }
+      const previous = new Map(saved.map(row => [row.line.item_id, row]));
+      const rows = (items ?? saved.map(row => row.line)).map(line => {
+        const stored = previous.get(line.item_id);
+        const lots = items ? batches.filter(batch => batch.item_id === line.item_id) : stored.batches;
+        const available = lots.reduce((total, batch) => total + batch.qty, 0);
+        const suggested = planned.get(line.item_id);
+        const measure = mealMeasure(line);
+        const suggestedValue = suggested ? String(decimalQty(suggested / measure.factor)) : '0';
+        return { line, lots, available, suggested, suggestedValue, measure,
+          value: stored?.value ?? suggestedValue, selected: stored?.selected ?? false, batchId: stored?.batchId ?? null };
+      }).sort((a, b) => Number(Boolean(b.suggested)) - Number(Boolean(a.suggested)));
+
+      const panel = node('section', null, 'diet-stack');
+      panel.setAttribute('aria-label', mealNames[slot.meal] + '材料');
+      const heading = node('div', null, 'meal-pick-head');
+      const all = button('照建議全選', null, () => {
+        for (const row of rows) {
+          if (!row.suggested || !row.available) continue;
+          row.field.value = row.suggestedValue;
+          row.field.oninput();
+        }
+      });
+      all.disabled = !rows.some(row => row.suggested && row.available);
+      const total = node('p', null, 'diet-meta');
+      total.setAttribute('aria-live', 'polite');
+      heading.append(node('h4', mealNames[slot.meal] + '材料'), all);
+      const available = node('ul', null, 'diet-lines meal-pick-list');
+      const unavailable = node('ul', null, 'diet-lines meal-pick-list');
+      const empty = node('details', null, 'diet-past');
+      empty.append(node('summary', '沒庫存（' + rows.filter(row => !row.available).length + '）'), unavailable);
+      const seasonings = node('section');
+      seasonings.hidden = true;
+      seasonings.append(node('h4', '調味料'));
+      const scroll = node('div', null, 'diet-stack meal-pick-scroll');
+      scroll.append(available, empty, seasonings);
+      panel.append(heading, scroll, total);
+      empty.hidden = !rows.some(row => !row.available);
+      if (!rows.some(row => row.available)) available.append(node('li', '目前沒有可選的材料。', 'diet-meta'));
+      controls.append(panel);
+
+      const chosen = () => rows.filter(row => row.selected);
+      const stockQty = row => row.suggested && row.field.valueAsNumber === Number(row.suggestedValue)
+        ? row.suggested : toStockQty(row.field.valueAsNumber, row.measure);
+      const canUse = row => row.available > 0 && row.field.validity.valid &&
+        stockQty(row) > 0 &&
+        (row.batchId == null || row.lots.some(batch => batch.inventory_id === row.batchId));
+      const selection = () => {
+        const count = chosen().length;
+        total.textContent = '已選 ' + count + ' 樣';
+        primary.textContent = '確認' + mealNames[slot.meal] + (count ? '（' + count + ' 樣）' : '');
+      };
+      const drawRow = row => {
+        const name = itemName(row.line);
+        const item = node('li', null, 'diet-line meal-pick-row');
+        item.dataset.itemId = row.line.item_id;
+        const title = node('div');
+        title.append(node('strong', name));
+        if (row.suggested) title.append(node('span', '建議', 'diet-status'));
+        const checked = node('span', null, 'diet-status');
+        title.append(checked, node('p', '帳上 ' + formatQty.format(row.available / row.measure.factor) +
+          ' ' + row.measure.unit, 'diet-meta'));
+        const field = row.field = numberInput(row.value, 0, name + '數量（' + row.measure.unit + '）');
+        field.step = '0.001';
+        field.max = String(Math.min(maxQuantity, maxQuantity / row.measure.factor));
+        field.disabled = !row.available;
+        row.error = node('p', null, 'diet-error');
+        const changed = () => {
+          item.dataset.selected = String(row.selected);
+          checked.textContent = row.selected ? '✓ 已選' : '';
+          row.error.textContent = row.selected && !canUse(row) ? '請核對數量，並選擇仍有庫存的批次。' : '';
+          feedback(status, '');
+          selection();
+        };
+        field.oninput = () => {
+          row.value = field.value;
+          row.selected = field.validity.badInput || field.valueAsNumber > 0 || field.valueAsNumber < 0;
+          changed();
+        };
+        field.onchange = () => {
+          if (field.validity.valid) field.value = decimalQty(field.valueAsNumber);
+          field.oninput();
+        };
+        const add = button('＋1', '加一份：' + name, () => {
+          field.value = decimalQty((row.selected ? field.valueAsNumber || 0 : 0) + 1);
+          field.oninput();
+        });
+        add.disabled = field.disabled;
+        const editor = node('div', null, 'meal-ingredient-controls');
+        editor.append(field, add);
+        item.append(title, editor);
+        if (row.lots.length > 1 || row.batchId) {
+          const batch = node('select');
+          batch.setAttribute('aria-label', name + '批次');
+          batch.append(new Option('自動分配批次', ''), ...row.lots.map(lot =>
+            new Option(batchLabel(lot) + ' · ' + formatQty.format(lot.qty / row.measure.factor) +
+              ' ' + row.measure.unit, lot.inventory_id)));
+          if (row.batchId && !row.lots.some(lot => lot.inventory_id === row.batchId)) {
+            batch.append(new Option('原選批次已無庫存', row.batchId));
+          }
+          batch.value = row.batchId ?? '';
+          batch.onchange = () => {
+            row.batchId = Number(batch.value) || null;
+            changed();
+          };
+          item.append(batch);
+        }
+        item.append(row.error);
+        (row.available ? available : unavailable).append(item);
+        changed();
+      };
+      for (const row of rows) drawRow(row);
+      selection();
+
+      return {
+        panel, isPicker: true, updatePhotos() {},
+        unchanged: () => false,
+        invalid: () => chosen().some(row => !canUse(row)),
+        lines: () => chosen().filter(canUse).map(row => ({
+          item_id: row.line.item_id, qty: stockQty(row),
+          ...(row.batchId && { inventory_id: row.batchId }),
+        })),
+        showErrors(errors) {
+          const selected = chosen();
+          for (const error of errors) {
+            const row = selected[error.index];
+            if (row) row.error.textContent = reasonText(error.reason);
+          }
+        },
+        snapshot: () => rows.map(({ line, lots, value, selected, batchId }) => ({
+          line, batches: lots.map(withoutPhoto), value, selected, batchId,
+        })),
+      };
+    }
+
     function renderSlot(slot, date) {
       const id = mealKey(date, slot.meal);
       const draft = dietData.pending.find(row => row.id === slot.pending_draft_id);
@@ -2713,7 +2996,11 @@ const pageLock = (() => {
         ...slot.outside, vendor: slot.vendor, text: slot.outside_text, needs_screenshot: slot.needs_screenshot,
       } : slot.outside) : draft?.outside;
       const kind = slot.state ?? (slot.pending_draft_id ? 'pending' : 'none');
-      const signature = dietSignature([slot, draft?.kind, draft?.actual, draft?.lines, outside, slotNotices.get(id)]);
+      const list = date === dietData.date && slot.meal === 'Breakfast' ? pickStock?.items : null;
+      const job = mealJob(id);
+      const usePicker = Boolean(job?.picker || list && !draft && !slot.pending_draft_id && !job);
+      const signature = dietSignature([slot, draft?.kind, draft?.actual, draft?.lines, outside, slotNotices.get(id),
+        usePicker ? [list, pickStock?.batches] : null]);
       const previous = meals.get(id);
       const editable = kind === 'none' || kind === 'pending';
       if (previous && (previous.signature === signature || previous.finished && editable ||
@@ -2723,6 +3010,7 @@ const pageLock = (() => {
       }
       const card = node('article', null, 'diet-card');
       card.dataset.meal = slot.meal;
+      if (usePicker && editable) card.classList.add('meal-pick-card');
       const head = node('header');
       head.append(node('h3', mealNames[slot.meal]), node('span', mealStates[kind], 'diet-status'));
       card.append(head);
@@ -2733,20 +3021,26 @@ const pageLock = (() => {
       const entry = { card, controls, signature };
       meals.set(id, entry);
 
+      if (slot.meal === 'Breakfast' && slot.plan_description) controls.append(node('p',
+        '菜單建議 · ' + slot.plan_description, 'diet-note'));
       if (kind === 'confirmed') {
         const timestamp = slot.confirmed_at && new Date(slot.confirmed_at);
         controls.append(node('p', timestamp && Number.isFinite(+timestamp)
           ? chicagoTime.format(timestamp) + ' · ' + readable(sourceLabels, slot.confirmed_source, slot.confirmed_source || '來源未記錄')
           : '舊紀錄', 'diet-meta'));
-        if (slot.actual && slot.actual !== slot.outside_text) controls.append(node('p', slot.actual));
+        const actualLines = slot.confirmed_lines.map(line => itemName(line) + ' ' + amount(line.qty, line)).join('、');
+        if (slot.actual && slot.actual !== slot.outside_text && slot.actual !== actualLines &&
+            (slot.meal !== 'Breakfast' || slot.actual !== slot.plan_description)) controls.append(node('p', slot.actual));
         if (slot.confirmed_lines.length) {
           const list = node('ul', null, 'diet-lines');
-          for (const line of slot.confirmed_lines) list.append(node('li', itemName(line) + ' ' + quantity(line.qty, line)));
-          controls.append(list);
+          for (const line of slot.confirmed_lines) {
+            list.append(node('li', itemName(line) + ' ' + mealAmount(line.qty, { ...itemFor(line), ...line })));
+          }
+          controls.append(node('h4', '實際扣了', 'meal-deducted-label'), list);
         }
       } else if (kind === 'skipped') {
         controls.append(node('p', '沒吃'));
-      } else if (slot.plan_description) {
+      } else if (slot.meal !== 'Breakfast' && slot.plan_description) {
         controls.append(node('p', slot.plan_description, 'diet-note'));
       }
       const outsidePanel = node('div', null, 'diet-stack');
@@ -2820,11 +3114,16 @@ const pageLock = (() => {
       }
 
       function confirmMeal() {
-        if (busyDraft()) return;
+        if (controls.inert || busyDraft()) return;
         let job = mealJob(id);
         if (!job && draft?.actual === '沒吃') return send('reject', { draft_id: draft.id, reason: 'not_eaten' });
         if (!job || job.failure) {
           const lines = editor?.lines() ?? [];
+          if (usePicker) {
+            if (editor.invalid()) return feedback(status, '請核對所選材料的數量和批次。', null, true);
+            if (!lines.length) return feedback(status, '請至少選一樣材料，或按「沒吃」或「外食」。', null, true);
+            if (lines.length > 30) return feedback(status, '一餐最多 30 樣，請減少已選材料。', null, true);
+          }
           const unchanged = editor?.unchanged(lines);
           if (!job && !draft && slot.plan_id && unchanged) return send('plan_eaten');
           const draftId = job?.draftId ?? draft?.id;
@@ -2832,9 +3131,11 @@ const pageLock = (() => {
           if (job?.failure || draftId && editor && !unchanged) fields.lines = lines;
           job = {
             rows: editor?.snapshot() ?? [], draftId,
+            ...(usePicker && { picker: true }),
             confirm: newPost('confirm', fields),
             submit: draftId ? null : newPost('submit', {
               kind: 'meal_home', meal_date: date, meal: slot.meal, source: 'page-manual', lines,
+              ...(usePicker && { text: '早餐自選' }),
             }),
           };
           saveMealJob(id, job);
@@ -2853,7 +3154,8 @@ const pageLock = (() => {
           if (body.ok) return finishMeal(body);
           const errors = rowErrors(body);
           editor?.showErrors(errors);
-          if (body.error === 'line_precheck_failed' && job.draftId && editor) {
+          const staleDraft = ['not_pending', 'already_confirmed', 'not_found', 'request_conflict'].includes(body.error);
+          if ((usePicker && !staleDraft || body.error === 'line_precheck_failed') && job.draftId && editor) {
             // 已記錄的 409 必須換請求 UUID，草稿編號保持原值。
             job.failure = errors;
             saveMealJob(id, job);
@@ -2863,14 +3165,14 @@ const pageLock = (() => {
           }
           if (editor) editor.panel.inert = false;
           toggle.disabled = skip.disabled = false;
-        });
+        }, '正在送出…', usePicker);
       }
 
       const historicalFallback = date !== dietData.date && !Array.isArray(slot.planned_used);
       const pendingUnavailable = !!slot.pending_draft_id && !draft && !mealJob(id);
       const canEdit = !historicalFallback && !pendingUnavailable && Array.isArray(slot.planned_used) &&
         (!draft || draft.kind === 'meal_home' && draft.actual !== '沒吃');
-      const actions = node('div', null, 'diet-row');
+      const actions = node('div', null, usePicker ? 'diet-row meal-pick-actions' : 'diet-row');
       const planned = button(historicalFallback ? '照菜單吃了' : draft?.actual === '沒吃' ? '確認沒吃' : '確認吃了',
         null, historicalFallback ? () => send('plan_eaten') : confirmMeal);
       planned.classList.add('primary');
@@ -2878,7 +3180,10 @@ const pageLock = (() => {
       if (historicalFallback) controls.append(node('p',
         '這一餐只能整組確認；要改食材請用上面的輸入框打一句', 'diet-note'));
       if (pendingUnavailable && !historicalFallback) controls.append(node('p', '讀不到這張待確認草稿，請重新整理。', 'diet-note'));
-      if (canEdit) entry.editor = editor = mealEditor(slot, draft, id, controls, planned);
+      if (canEdit) entry.editor = editor = usePicker
+        ? mealPicker(slot, list, pickStock?.batches ?? [], job?.rows ??
+          (previous?.editor?.isPicker ? previous.editor.snapshot() : []), controls, status, planned)
+        : mealEditor(slot, draft, id, controls, planned);
       const vendors = node('div', null, 'diet-stack');
       vendors.hidden = true;
       const vendorsRow = node('div', null, 'diet-row');
@@ -2903,7 +3208,7 @@ const pageLock = (() => {
           planned.disabled = true;
           feedback(status, '有一筆確認待完成。', confirmMeal);
         } else {
-          feedback(status, '有一筆確認待完成，請按「確認吃了」續送。');
+          feedback(status, '有一筆確認待完成，請按「' + planned.textContent + '」續送。');
         }
       }
       const other = node('form', null, 'diet-stack');
@@ -3060,11 +3365,23 @@ const pageLock = (() => {
       dietData = data;
       olderCounts(data.date);
       catalog = new Map(data.catalog.map(item => [item.id, item]));
-      if (data.pending.some(draft => draft.kind === 'adjust')) {
+      const breakfast = data.today.find(slot => slot.meal === 'Breakfast');
+      const wantsPicker = breakfast.state === 'none' || !!mealJob(mealKey(data.date, 'Breakfast'))?.picker;
+      const hasCountDraft = data.pending.some(draft => draft.kind === 'adjust');
+      pickStock = null;
+      if (hasCountDraft || wantsPicker) {
         let stock;
         try { stock = await read('diet-stock'); } catch {}
         if (session !== current || readId !== dietRead) return;
-        draftStock = validStock(stock) ? stock.batches : [];
+        const batches = validStock(stock) ? stock.batches : null;
+        draftStock = hasCountDraft ? batches ?? [] : [];
+        const items = stock?.pick_lists?.Breakfast;
+        if (wantsPicker && batches && stock.date === data.date && Array.isArray(items) &&
+            new Set(items.map(item => item?.item_id)).size === items.length &&
+            items.every(item => validId(item?.item_id) && hasFields(item, ['name_zh', 'name_en', 'unit']))) {
+          const ids = new Set(items.map(item => item.item_id));
+          pickStock = { items, batches: batches.filter(batch => ids.has(batch.item_id)) };
+        }
       } else draftStock = [];
       drawDiet(front);
       $('diet-content').hidden = counting;
@@ -4883,12 +5200,19 @@ const pageLock = (() => {
     });
 
     return {
-      load, cancelVoice, leaveCount: () => leaveCount(),
+      load, cancelVoice, takeError, leaveCount: () => leaveCount(),
+      recordInventoryMeal(payload, body) {
+        if (!Array.isArray(body.result?.stock_events)) return;
+        const op = payload.action === 'meal_return' ? 'meal_return' : 'confirm';
+        receipts.set(body.draft_id ?? payload.id, receipt({ meal_date: payload.date, meal: payload.meal }, body, op));
+        drawReceipts();
+      },
       reset() {
         session++;
         cancelVoice();
         leaveCount(true, false);
         dietData = null;
+        pickStock = null;
         cards.clear();
         meals.clear();
         mealJobs.clear();
@@ -4933,6 +5257,15 @@ const pageLock = (() => {
   }
   $('current-meal').onchange = (event) => {
     selectedMeal = event.target.value;
+    if (takeAction() === 'meal_take') $('take-purpose').value = selectedMeal;
+    renderMealItems();
+    renderStock();
+  };
+  $('take-purpose').onchange = event => {
+    if (event.target.value !== 'offmenu') {
+      selectedMeal = event.target.value;
+      $('current-meal').value = selectedMeal;
+    }
     renderMealItems();
     renderStock();
   };
