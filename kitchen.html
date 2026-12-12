@@ -7,6 +7,32 @@
   <meta name="referrer" content="no-referrer">
   <meta name="apple-mobile-web-app-title" content="NW2-Kitchen">
   <title>NW2-Kitchen</title>
+  <script>
+  // 主題切換：日出到日落是白天配色，其餘是夜間配色。用休士頓座標在本機算（NOAA 近似式），不連網。
+  // 網址加 ?theme=day 或 ?theme=night 可以強制（測試、預覽用）。
+  function nw2Night(now, forced) {
+    if (forced === 'day' || forced === 'night') return forced === 'night';
+    const LAT = 29.76, LON = -95.37, rad = Math.PI / 180;
+    const solar = new Date(now.getTime() + LON * 240000);
+    const midnight = Date.UTC(solar.getUTCFullYear(), solar.getUTCMonth(), solar.getUTCDate());
+    const g = 2 * Math.PI / 365 * Math.round((midnight - Date.UTC(solar.getUTCFullYear(), 0, 1)) / 864e5);
+    const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g)
+      - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g)
+      + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    const half = 4 * Math.acos(Math.cos(90.833 * rad) / (Math.cos(LAT * rad) * Math.cos(decl))
+      - Math.tan(LAT * rad) * Math.tan(decl)) / rad;
+    const noon = 720 - 4 * LON - eq, minute = (now.getTime() - midnight) / 60000;
+    return minute < noon - half || minute >= noon + half;
+  }
+  (() => {
+    const forced = new URLSearchParams(location.search).get('theme');
+    const apply = () => { document.documentElement.dataset.theme = nw2Night(new Date(), forced) ? 'night' : 'day'; };
+    apply();
+    setInterval(apply, 60000);
+    document.addEventListener('visibilitychange', apply);
+  })();
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -299,6 +325,78 @@
       .location-buttons { flex: 1 1 auto; }
       .purpose { justify-content: space-between; }
     }
+    /* 主題（Ben 12/11：白天 A 清爽藍白、晚上 D 墨黑藍，照日出日落切換）。只改顏色、表面、邊框色、陰影；
+       預設是白天，head 裡的 nw2Night() 在日落後把 html 標成 data-theme="night"。 */
+    :root {
+      --t-bg: #f5f8fc; --t-surface: #ffffff; --t-surface-2: #eaf2fb;
+      --t-border: #d9e4f0; --t-border-strong: #9db2ca; --t-line: #e5edf6;
+      --t-text: #13233a; --t-text-2: #4a5a70;
+      --t-accent: #1570c4; --t-on-accent: #ffffff; --t-accent-text: #0f5ea8;
+      --t-control: #ffffff; --t-control-text: #14304f; --t-placeholder: #5f6f84;
+      --t-focus: #0284c7; --t-danger: #c0262d; --t-warn: #9a4d00; --t-success: #18794a;
+      --t-done-bg: #e4f4ec; --t-done-border: #9fd2b6;
+      --t-photo-bg: #edf3f9; --t-photo-img: #ffffff; --t-backdrop: #0b1a2e80;
+      --t-shadow: 0 1px 2px #0f2a4a0f, 0 1px 1px #0f2a4a0a; --t-rec: #b3261e;
+      color-scheme: light; color: var(--t-text); background: var(--t-bg);
+    }
+    :root[data-theme="night"] {
+      --t-bg: #07090d; --t-surface: #10141b; --t-surface-2: #171d27;
+      --t-border: #262e3b; --t-border-strong: #4a5668; --t-line: #1e2531;
+      --t-text: #f2f5f9; --t-text-2: #9ba7b8;
+      --t-accent: #1f6feb; --t-on-accent: #ffffff; --t-accent-text: #58a6ff;
+      --t-control: #0c1016; --t-control-text: #f2f5f9; --t-placeholder: #7d8899;
+      --t-focus: #58a6ff; --t-danger: #ff7b72; --t-warn: #e3b341; --t-success: #3fb950;
+      --t-done-bg: #0f2a1b; --t-done-border: #2a6b3d;
+      --t-photo-bg: #d9dee6; --t-photo-img: #e9edf2; --t-backdrop: #000000b3;
+      --t-shadow: none; --t-rec: #da3633;
+      color-scheme: dark; color: var(--t-text); background: var(--t-bg);
+    }
+    html:not(.nw2-locked) body { background: var(--t-bg); color: var(--t-text); }
+    h1 { letter-spacing: -.01em; }
+    #dinner, #gate, #meal-panel { background: var(--t-surface-2); border-color: var(--t-border); }
+    .recipe, #inventory, dialog { color: var(--t-text); }
+    #prep, #meal-title, .recipe-qty small, .list li span + span, footer,
+    .item-main small, .subdued, .meal-qty, .diet-meta, .diet-note,
+    .meal-ingredient.removed .food-heading { color: var(--t-text-2); }
+    .recipe h3, .recipe-qty, #meal-status, .stock-qty, #inventory-status,
+    .stock-card summary, .meal-item summary { color: var(--t-accent-text); }
+    .recipe-lines li, .list li + li, .stock-card li, .diet-line { border-color: var(--t-line); }
+    .recipe-step label { background: var(--t-surface); border-color: var(--t-border); }
+    .recipe-step label:has(:checked) { background: var(--t-done-bg); border-color: var(--t-done-border); }
+    .recipe-step-number { background: var(--t-accent); color: var(--t-on-accent); }
+    :is(#dinner, #meal-recipe) .recipe-step input[type="checkbox"],
+    #inventory .count-filter input { accent-color: var(--t-accent); }
+    button, input, #inventory select, dialog select {
+      background: var(--t-control); color: var(--t-control-text); border-color: var(--t-border-strong);
+    }
+    input::placeholder { color: var(--t-placeholder); opacity: 1; }
+    input[type="file"] { color: var(--t-text-2); }
+    input[type="file"]::file-selector-button {
+      background: var(--t-surface-2); color: var(--t-control-text);
+      border: 1px solid var(--t-border-strong); border-radius: 8px;
+    }
+    button[data-choice="planned"], [aria-selected="true"], [aria-pressed="true"], .primary {
+      background: var(--t-accent); border-color: var(--t-accent); color: var(--t-on-accent);
+    }
+    :focus-visible { outline-color: var(--t-focus); }
+    .meal-item, .stock-card, .diet-card, .diet-panel {
+      background: var(--t-surface); border-color: var(--t-border); box-shadow: var(--t-shadow);
+    }
+    .item-image { background: var(--t-photo-bg); }
+    .item-image img { background: var(--t-photo-img); }
+    .diet-result, #action-confirmation, .stock-actions button:first-child,
+    #count-top, #count-bottom { background: var(--t-surface-2); }
+    .count-done { background: var(--t-done-bg); border-color: var(--t-done-border); }
+    #count-groups > section > h2 { background: var(--t-bg); border-color: var(--t-border); }
+    dialog { background: var(--t-bg); border-color: var(--t-border-strong); }
+    dialog::backdrop { background: var(--t-backdrop); }
+    .diet-error { color: var(--t-danger); }
+    #action-warning { color: var(--t-warn); }
+    .diet-status { color: var(--t-accent-text); }
+    .diet-photo { background: var(--t-photo-img); }
+    #agent-voice[aria-pressed="true"] { background: var(--t-rec); border-color: var(--t-rec); color: #fff; }
+    .agent-attachments label { background: var(--t-control); color: var(--t-control-text); border-color: var(--t-border-strong); }
+    #agent-files:focus-visible + label { outline-color: var(--t-focus); }
   </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
