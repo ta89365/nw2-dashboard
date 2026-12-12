@@ -89,7 +89,7 @@
     #inventory h1 { font-size: clamp(1.45rem, 3vw, 2rem); }
     #inventory h2 { font-size: 1.16rem; }
     #inventory button, #inventory select, #inventory input, dialog button, dialog select, dialog input, .stock-card summary {
-      min-height: 46px; border-radius: 9px; padding: 7px 10px;
+      min-height: 48px; border-radius: 9px; padding: 7px 10px;
     }
     #inventory select, dialog select {
       font: inherit; min-width: 0; max-width: 100%; background: #fffdf6; color: #253d2b;
@@ -153,6 +153,47 @@
     dialog .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; }
     #action-confirmation { margin-top: 10px; padding: 8px; background: #e9ecde; border-radius: 8px; }
     #action-warning { margin-top: 8px; color: #753c22; }
+    #diet-content, #count-content { display: grid; gap: 20px; margin-bottom: 24px; }
+    #diet-content h3, #count-content h3 { margin: 0; font-size: 1rem; }
+    .diet-stack { display: grid; gap: 8px; }
+    .diet-section { display: grid; gap: 10px; }
+    .diet-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 12px; }
+    .diet-card, .diet-panel {
+      display: grid; align-content: start; gap: 8px; min-width: 0; padding: 12px;
+      border: 1px solid #d4d9c7; border-radius: 12px; background: #fffdf6;
+    }
+    .diet-meals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .diet-card > header, .count-row header, .count-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; }
+    .diet-meta, .diet-note { font-size: .86rem; color: #505b49; }
+    .diet-error { color: #922f27; }
+    .diet-lines { list-style: none; padding: 0; display: grid; gap: 8px; }
+    .diet-line { border-top: 1px solid #e4e6db; padding-top: 7px; display: grid; gap: 4px; }
+    .diet-line-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .diet-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    #inventory .diet-row > button, #inventory .diet-line-controls > button { flex: 1 1 auto; width: auto; }
+    .diet-result, .count-done { background: #e9ecde; }
+    .diet-result ul, #count-summary ul { padding-inline-start: 1.25em; }
+    .diet-status { font-size: .89rem; font-weight: 700; color: #365840; }
+    .diet-status:empty, .diet-error:empty { display: none; }
+    .diet-past summary, .count-filter { min-height: 48px; align-content: center; cursor: pointer; }
+    .diet-past[open] summary { margin-bottom: 8px; }
+    .diet-evidence { max-width: 100%; max-height: 240px; display: block; border-radius: 8px; }
+    #diet-content input[type="file"] { padding-inline: 6px; font-size: .85rem; }
+    #diet-content input[type="file"]::file-selector-button { min-height: 32px; font: inherit; }
+    #diet-version, #count-version, #count-leave-note { margin-bottom: 12px; }
+    #count-top { position: sticky; top: 0; z-index: 2; }
+    #count-bottom { position: sticky; bottom: 0; z-index: 1; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    #count-top, #count-bottom { background: #e9ecde; }
+    .count-filter { display: flex; align-items: center; gap: 8px; }
+    #inventory .count-filter input { width: 48px; height: 48px; accent-color: #304b35; margin: 0; }
+    .count-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); align-items: center; gap: 8px; }
+    .count-row .count-detail { grid-column: 1 / -1; }
+    .count-edit { grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; }
+    @media (max-width: 700px) { .diet-meals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 430px) {
+      .count-row { grid-template-columns: minmax(0, 1fr); }
+      .diet-meals > .diet-card { padding: 8px; }
+    }
     @media (max-width: 430px) {
       main:has(#inventory:not([hidden])) { padding: 12px 12px 22px; }
       #meal-panel { padding: 10px; }
@@ -199,7 +240,7 @@ html.nw2-locked body > .nw2-lock-form {
   </section>
   <nav id="kitchen-tabs" aria-label="冰箱" role="tablist" hidden>
     <button type="button" id="menu-tab" role="tab" aria-controls="view" aria-selected="true" data-tab="menu">今晚菜單／做法</button>
-    <button type="button" id="inventory-tab" role="tab" aria-controls="inventory" aria-selected="false" data-tab="inventory">庫存</button>
+    <button type="button" id="inventory-tab" role="tab" aria-controls="inventory" aria-selected="false" data-tab="inventory">飲食記錄</button>
   </nav>
   <article id="view" role="tabpanel" aria-labelledby="menu-tab" hidden>
     <h1 id="date"></h1>
@@ -226,6 +267,59 @@ html.nw2-locked body > .nw2-lock-form {
     <footer id="updated" hidden></footer>
   </article>
   <article id="inventory" role="tabpanel" aria-labelledby="inventory-tab" hidden>
+    <p id="diet-version" role="status" hidden></p>
+    <p id="count-leave-note" role="status" hidden></p>
+    <div id="diet-content" hidden>
+      <h1>飲食記錄</h1>
+      <section class="diet-section" aria-labelledby="diet-pending-title">
+        <h2 id="diet-pending-title">待確認</h2>
+        <div id="diet-pending" class="diet-cards"></div>
+        <div id="diet-results" class="diet-cards" hidden></div>
+      </section>
+      <section id="diet-past-section" class="diet-section" aria-labelledby="diet-past-title" hidden>
+        <h2 id="diet-past-title">昨天以前還沒確認的餐</h2>
+        <div id="diet-past" class="diet-stack"></div>
+      </section>
+      <section class="diet-section" aria-labelledby="diet-today-title">
+        <h2 id="diet-today-title">今天 <span class="diet-meta" id="diet-date"></span></h2>
+        <div id="diet-today" class="diet-meals"></div>
+        <div id="diet-missing" class="diet-cards" hidden></div>
+      </section>
+      <form id="diet-agent" class="diet-panel">
+        <div id="agent-controls" class="diet-stack">
+        <label for="agent-text"><strong>打一句話讓 agent 整理</strong></label>
+        <input id="agent-text" type="text" maxlength="500" required placeholder="晚餐把剩的打拋雞吃完，再吃半顆地瓜">
+        <label for="agent-files" class="diet-note">附截圖（最多 2 張）</label>
+        <input id="agent-files" type="file" accept="image/*" multiple>
+        <div id="agent-extra" class="diet-stack" hidden>
+          <p id="agent-question"></p>
+          <label for="agent-answer">補充</label>
+          <input id="agent-answer" type="text" maxlength="500">
+        </div>
+        <button type="submit" id="agent-send" class="primary">送出</button>
+        </div>
+        <div id="agent-status" class="diet-stack" aria-live="polite"></div>
+      </form>
+      <button type="button" id="count-open" class="primary">對冰箱</button>
+      <p id="count-version" role="status" hidden></p>
+    </div>
+    <section id="count-content" aria-labelledby="count-title" hidden>
+      <div class="diet-row"><button type="button" id="count-back">回飲食記錄</button></div>
+      <h1 id="count-title">對冰箱</h1>
+      <p class="diet-note">多出來的東西請回飲食記錄，用輸入框打一句</p>
+      <div id="count-top" class="diet-panel count-bar">
+        <strong id="count-progress" aria-live="polite"></strong>
+        <label class="count-filter"><input id="count-filter" type="checkbox">只看還沒對的</label>
+      </div>
+      <div id="count-groups" class="diet-stack"></div>
+      <button type="button" id="count-finish">結束盤點</button>
+      <div id="count-summary" class="diet-panel" tabindex="-1" hidden></div>
+      <div id="count-bottom" class="diet-panel">
+        <div id="count-status" class="diet-stack" aria-live="polite"></div>
+        <button type="button" id="count-send" class="primary">送出 0 筆改動</button>
+      </div>
+    </section>
+    <div id="legacy-inventory">
     <h1>冰箱庫存</h1>
     <p id="inventory-status" role="status" aria-live="polite"></p>
     <button type="button" id="inventory-retry" hidden>重試同一筆</button>
@@ -254,6 +348,7 @@ html.nw2-locked body > .nw2-lock-form {
         <div id="stock-items" class="stock-grid"></div>
         <p class="subdued">按錯了晚上跟 Ask 說</p>
       </section>
+    </div>
     </div>
   </article>
   <template id="inventory-dialog-template">
@@ -290,7 +385,7 @@ const pageLock = (() => {
 
   const locked = () => root.classList.contains('nw2-locked');
   function open() {
-    document.title = '今晚的晚餐';
+    document.title = '飲食記錄';
     root.classList.remove('nw2-locked');
   }
   function close(message, focus = false) {
@@ -388,6 +483,7 @@ const pageLock = (() => {
     key = '';
     inventoryData = null;
     pendingAction = null;
+    dietPage.reset();
     $('inventory-content').hidden = true;
     $('inventory-retry').hidden = true;
     if (dialog?.open) dialog.close();
@@ -397,11 +493,12 @@ const pageLock = (() => {
 
   function request(choice, view = '', payload) {
     const headers = { 'x-nw2-kitchen': key };
-    const options = { headers, cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15_000) };
+    const timeout = ['agent', 'evidence'].includes(payload?.op) ? 60_000 : 15_000;
+    const options = { headers, cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(timeout) };
     if (choice || payload) {
       options.method = 'POST';
-      headers['content-type'] = 'application/json';
-      options.body = JSON.stringify(payload || { choice });
+      headers['content-type'] = payload instanceof Blob ? payload.type : 'application/json';
+      options.body = payload instanceof Blob ? payload : JSON.stringify(payload || { choice });
     }
     return fetch(view ? `${API}?view=${view}` : API, options);
   }
@@ -711,6 +808,11 @@ const pageLock = (() => {
       if (!response.ok) throw new Error();
       const result = await response.json();
       if (result.ok) {
+        if (result.pending_confirm) {
+          $('feedback').textContent = '已送出，請到飲食記錄確認';
+          if (activeTab === 'inventory') void dietPage.load();
+          return;
+        }
         meal.state = result.choice;
         inventoryData = null;
         renderChoices(!result.duplicate);
@@ -736,7 +838,7 @@ const pageLock = (() => {
 
   const tabPreference = 'nw2.kitchen.tab';
   const mealNames = { Breakfast: '早餐', Lunch: '午餐', Dinner: '晚餐', Snack: '宵夜' };
-  const places = { Freezer: '冷凍', Fridge: '冷藏' };
+  const places = { Fridge: '冷藏', Freezer: '冷凍', Pantry: '常溫', Office: '辦公室' };
   const states = { Sealed: '未開封', Opened: '已開封', Cooked: '熟食', Thawed: '已退冰' };
   const units = { serving: '份', piece: '個', bun: '顆', egg: '顆', bottle: '瓶',
     bag: '袋', pack: '包', box: '盒', bowl: '碗', slice: '片', cup: '杯' };
@@ -761,9 +863,9 @@ const pageLock = (() => {
   };
   const formatQty = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 3 });
   const amount = (qty, item) => `${formatQty.format(qty)} ${unitLabel(item)}`;
-  let activeTab = 'menu';
+  let activeTab = 'inventory';
   try {
-    if (localStorage.getItem(tabPreference) === 'inventory') activeTab = 'inventory';
+    if (localStorage.getItem(tabPreference) === 'menu') activeTab = 'menu';
   } catch {}
   let inventoryData;
   let inventoryLoading = false;
@@ -791,6 +893,7 @@ const pageLock = (() => {
   }
 
   function selectTab(tab) {
+    if (tab === 'menu' && !dietPage.leaveCount()) return;
     activeTab = tab;
     try { localStorage.setItem(tabPreference, tab); } catch {}
     for (const el of $('kitchen-tabs').querySelectorAll('button')) {
@@ -803,6 +906,7 @@ const pageLock = (() => {
     if (tab === 'menu') renderRecipe('detail', meal.stale ? null : meal.dinner, meal.date, 'Dinner');
     if (tab === 'inventory') {
       mountInventoryDialog();
+      dietPage.load();
       if (!pendingAction && !inventorySending) loadInventory();
     }
     if (tab === 'menu' && menuDirty) {
@@ -1105,11 +1209,1298 @@ const pageLock = (() => {
       $('inventory-retry').hidden = false;
     } finally {
       inventorySending = false;
-      if (refresh) await loadInventory(refresh);
+      if (refresh) {
+        await loadInventory(refresh);
+        if (activeTab === 'inventory') void dietPage.load();
+      }
       else $('inventory-content').inert = !!pendingAction;
       if (menuDirty && activeTab === 'menu') selectTab('menu');
     }
   }
+
+
+  const dietPage = (() => {
+    const outdated = '後端版本太舊，請通知 NW2-Build';
+    const noWrite = '沒有記到，請再按一次';
+    const rateLimit = '送太快，請等一分鐘再按送出';
+    const agentPaused = 'agent 暫停，請改用按鍵';
+    const needsBatch = '這一項帳上沒有這個狀態的批，請改用「對冰箱」';
+    const sourceLabels = {
+      Board: '看板', 'page-tap': '晚餐按鈕', 'page-button': '飲食記錄按鈕',
+      'page-agent': 'agent', 'page-manual': '飲食記錄手動輸入', Kitchen: 'Kitchen 對話',
+      'Pantry-Ask': '伙房對話', 'Body-Coach': '教練', 'NW2-Ask': 'NW2-Ask', 'NW2-Build': 'NW2-Build',
+      Home: '在家餐誌', WholeFoods: 'Whole Foods', Delivery: 'Delivery', Out: '外食餐誌', Skipped: '沒吃餐誌',
+    };
+    const errorText = {
+      unauthorized: '請重新輸入廚房密鑰。',
+      method_not_allowed: '此接口不接受這種請求。',
+      too_many: rateLimit,
+      request_conflict: '請求內容有衝突，請重新送出。',
+      request_in_progress: '這筆還在處理，請稍後重試。',
+      not_pending: '這張草稿已處理，請重新整理。',
+      already_confirmed: '這張草稿已確認，請重新整理。',
+      page_only: '請在飲食記錄頁確認。',
+      use_skip: '請按「確認沒吃」。',
+      line_precheck_failed: '用量或批次無法扣帳，請查看逐行提示。',
+      prior_ledger_conflict: '先前扣帳和這次用量對不上，請重新核對。',
+      net_used_mismatch: '先前扣帳和這次用量對不上，請重新核對。',
+      needs_pack_size: '品項缺包裝份量，請先補資料。',
+      legacy_meal: '舊餐的庫存帳需要先核對。',
+      pantry_rejected: '這次確認未完成，請核對草稿再試。',
+      meal_log_failed: '這次確認未完成，請核對草稿再試。',
+      outside_stock_events: '這次確認未完成，請核對草稿再試。',
+      not_found: '找不到這張草稿。',
+      missing_upload: '找不到可用的圖片，請重新上傳。',
+      no_plan: '這一餐沒有菜單，請輸入吃了什麼。',
+      invalid_input: '請檢查填寫的欄位再送出。',
+      invalid_request: '請檢查填寫的欄位再送出。',
+      invalid_request_id: '請檢查填寫的欄位再送出。',
+      invalid_op: '請檢查填寫的欄位再送出。',
+      invalid_source: '草稿的來源、種類或餐位不符。',
+      invalid_draft: '草稿的來源、種類或餐位不符。',
+      meal_reference_mismatch: '草稿的來源、種類或餐位不符。',
+      invalid_lines: '請核對品項與數量。',
+      needs_batch: needsBatch,
+      batch_not_found: '找不到這一批，請重讀庫存再盤點。',
+      batch_item_mismatch: '這一批的品項與填寫的品項不符。',
+      batch_location_mismatch: '這一批的地點已變動或與填寫的地點不符。',
+      batch_state_mismatch: '這一批的狀態已變動或與填寫的狀態不符。',
+      duplicate_batch: '有兩行盤到同一批，請合併或移除重複行。',
+      invalid_outside: '請確認店家和外食描述。',
+      invalid_reason: '請選「沒吃」或「不對」。',
+      invalid_evidence: '圖片路徑或檔頭不符，請重新上傳。',
+      invalid_image_bytes: '圖片路徑或檔頭不符，請重新上傳。',
+      invalid_image_size: '圖片太大，請縮小到 4 MiB 內。',
+      invalid_media_type: '請選可解碼的圖片。',
+      need_info: '草稿資料還不夠，請補充。',
+      db_error: noWrite, db_unavailable: noWrite, storage_unavailable: noWrite,
+      response_too_large: '資料超過單次讀取上限。', context_too_large: '資料超過單次讀取上限。',
+      model_error: agentPaused, budget_stop: agentPaused, budget_unavailable: agentPaused,
+      invalid_line: '這一行缺少有效品項。', invalid_item_id: '這一行缺少有效品項。',
+      unknown_or_inactive_item: '品項找不到或已停用。',
+      invalid_location: '請選有效的庫存地點和狀態。', invalid_state: '請選有效的庫存地點和狀態。',
+      invalid_qty: '請檢查這一行的數量。', invalid_counted_qty: '請檢查這一行的數量。',
+      invalid_basis: '請填盤點依據。',
+      invalid_note: '備註格式不符。', invalid_batch_note: '指定批的備註請填文字。',
+      invalid_inventory_id: '找不到指定批，請重選。',
+      batch_not_yet_received: '這批在該餐日還沒入庫。',
+      batch_expired_or_undated: '這批已到期或缺有效期限。',
+      insufficient_stock: '帳上不夠，請核對用量或改選批次。',
+    };
+    const mealStates = { confirmed: '已確認', pending: '待確認', none: '沒紀錄', skipped: '沒吃' };
+    const chicagoTime = new Intl.DateTimeFormat('zh-TW', {
+      timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    const inPlaces = Object.keys(places);
+    const paused = new Set(['budget_stop', 'budget_unavailable', 'model_error', 'too_many']);
+    const cards = new Map();
+    const meals = new Map();
+    const receipts = new Map();
+    const slotNotices = new Map();
+    const countRows = new Map();
+    const stockGroups = new Map();
+    let catalog = new Map();
+    let dietData;
+    let dietRead = 0;
+    let session = 0;
+    let agentFiles = [];
+    let counting = false;
+    let stockLoading = false;
+    let stockDate;
+    let countState;
+    let countSending = false;
+    let countMayRetry = false;
+    let countSummary = false;
+
+    const datestr = date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date);
+    const validId = id => Number.isSafeInteger(id) && id > 0;
+    const hasFields = (data, fields) => !!data && fields.every(field => Object.hasOwn(data, field));
+    const mealKey = (date, meal) => date + '/' + meal;
+    const readable = (map, value, fallback) => Object.hasOwn(map, value) ? map[value] : fallback;
+    const vendorName = value => value === 'Other' ? '其他' : value;
+    const titleOf = item => item?.name_zh || item?.name_en;
+    const itemFor = line => catalog.get(line.item_id) ?? {};
+    const itemName = line => titleOf(line) || titleOf(itemFor(line)) || '品項 #' + (line.item_id ?? '—');
+    const quantity = (qty, line) => amount(qty, { unit: line.unit ?? itemFor(line).unit ?? '' }).trim();
+    const signed = qty => (qty > 0 ? '+' : '') + formatQty.format(qty);
+    const reasonText = code => readable(errorText, code, '這次確認未完成，請核對後再試。');
+    const rowErrors = body => Array.isArray(body.lines) ? body.lines : Array.isArray(body.detail) ? body.detail : [];
+    const isMeal = draft => ['meal_home', 'meal_out'].includes(draft.kind) && !!draft.meal;
+    const newPost = (op, fields) => ({ op, id: crypto.randomUUID(), ...fields });
+
+    function validDiet(data) {
+      return data?.version === 'diet-2' && datestr(data.date) &&
+        ['pending', 'today', 'unconfirmed', 'screenshots_missing', 'catalog'].every(k => Array.isArray(data[k])) &&
+        data.pending.every(d => validId(d?.id) && datestr(d.meal_date) &&
+          hasFields(d, ['source', 'meal', 'kind', 'text', 'actual', 'outside']) &&
+          [d.lines, d.preview_lines, d.line_errors].every(list => Array.isArray(list) &&
+            list.every(line => line && typeof line === 'object'))) &&
+        data.today.length === 4 && new Set(data.today.map(slot => slot?.meal)).size === 4 &&
+        data.today.every(slot => slot && Object.hasOwn(mealNames, slot.meal) && Object.hasOwn(mealStates, slot.state) &&
+          hasFields(slot, ['plan_id', 'plan_description', 'draft_id', 'pending_draft_id', 'outside']) &&
+          Array.isArray(slot.planned_used) && Array.isArray(slot.prior_net_used) &&
+          (!['confirmed', 'skipped'].includes(slot.state) ||
+            (hasFields(slot, ['confirmed_at', 'confirmed_source', 'confirmed_via', 'kind', 'actual',
+              'vendor', 'outside_text', 'needs_screenshot']) && Array.isArray(slot.confirmed_lines))) &&
+          (slot.state !== 'skipped' || Object.hasOwn(slot, 'skip_reason'))) &&
+        data.unconfirmed.every(slot => datestr(slot?.meal_date) && Object.hasOwn(mealNames, slot.meal) &&
+          hasFields(slot, ['plan_id', 'plan_description', 'pending_draft_id'])) &&
+        data.catalog.every(item => validId(item?.id) && hasFields(item, ['name_zh', 'name_en', 'unit'])) &&
+        data.screenshots_missing.every(item => validId(item?.draft_id) && datestr(item.meal_date) && item.outside);
+    }
+
+    function validStock(data) {
+      return data?.version === 'diet-stock-1' && datestr(data.date) && Number.isFinite(Date.parse(data.as_of)) &&
+        Array.isArray(data.batches) && new Set(data.batches.map(batch => batch?.inventory_id)).size === data.batches.length &&
+        data.batches.every(batch => validId(batch?.inventory_id) && validId(batch.item_id) &&
+          inPlaces.includes(batch.location) && Object.hasOwn(states, batch.state) &&
+          Number.isFinite(batch.qty) && batch.qty > 0 &&
+          hasFields(batch, ['name_zh', 'name_en', 'unit', 'category', 'expiry', 'opened_on']));
+    }
+
+    async function read(view) {
+      const current = session;
+      const response = await request(null, view);
+      if (current !== session) return null;
+      if (response.status === 401) {
+        unauthorized(proof);
+        return null;
+      }
+      return response.ok ? response.json() : null;
+    }
+
+    async function write(payload, blob) {
+      if (!navigator.onLine) return { retry: true, message: '目前離線。' + noWrite };
+      const current = session;
+      try {
+        const response = blob ? await request(null, 'diet-upload&id=' + payload.id, blob)
+          : await request(null, 'diet', payload);
+        if (current !== session) return { expired: true };
+        if (response.status === 401) {
+          unauthorized(proof);
+          return { expired: true };
+        }
+        const body = await response.json();
+        if (current !== session) return { expired: true };
+        const code = body?.error;
+        if (payload.op === 'agent' && paused.has(code)) return { body, message: agentPaused };
+        if (code === 'too_many' || code === 'request_in_progress') {
+          return { body, retry: true, message: reasonText(code) };
+        }
+        if (response.status >= 500) return { body, retry: true, message: noWrite };
+        if (!body || (response.ok && typeof body.ok !== 'boolean')) return { retry: true, message: noWrite };
+        return { body, message: body.ok ? '' : reasonText(code) };
+      } catch {
+        return current === session ? { retry: true, message: noWrite } : { expired: true };
+      }
+    }
+
+    function feedback(target, text, retry) {
+      target.replaceChildren();
+      if (text) target.append(node('p', text, 'diet-status'));
+      if (retry) target.append(button('重試同一筆', null, retry));
+    }
+
+    function perform(scope, status, work, finish, sendingText = '正在送出…') {
+      if (scope.inert) return;
+      const current = session;
+      const attempt = async () => {
+        scope.inert = true;
+        if (scope === $('agent-controls')) $('agent-send').disabled = true;
+        feedback(status, sendingText);
+        const outcome = await work();
+        if (outcome.expired || current !== session) return;
+        if (outcome.retry) {
+          feedback(status, outcome.message, attempt);
+          return;
+        }
+        scope.inert = false;
+        if (scope === $('agent-controls')) $('agent-send').disabled = false;
+        feedback(status, outcome.message);
+        finish(outcome.body ?? {});
+      };
+      void attempt();
+    }
+
+    function batchLabel(batch) {
+      return [batch.inventory_id && '批 #' + batch.inventory_id, places[batch.location],
+        states[batch.state], (batch.deadline || batch.expiry) && '期限 ' + (batch.deadline || batch.expiry)]
+        .filter(Boolean).join(' · ');
+    }
+
+    function priorNotice(lines) {
+      if (!lines?.length) return null;
+      const text = lines.map(line => itemName(line) + ' ' + quantity(line.net_qty, line)).join('、');
+      return node('p', '這一餐先前已扣 ' + text + '，沒有自動加回；要加回請跟 NW2-Build 說', 'diet-note');
+    }
+
+    function adjustmentText(before, after, delta, line) {
+      return '盤點前 ' + quantity(before, line) + ' → 盤點後 ' + quantity(after, line) + '（' + signed(delta) + '）';
+    }
+
+    function numberInput(value, min, label) {
+      const field = node('input');
+      field.type = 'number';
+      field.inputMode = 'decimal';
+      field.min = String(min);
+      field.max = String(maxQuantity);
+      field.step = 'any';
+      field.required = true;
+      field.value = value ?? '';
+      field.setAttribute('aria-label', label);
+      return field;
+    }
+
+    async function jpeg(file) {
+      const image = new Image();
+      const url = URL.createObjectURL(file);
+      try {
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = reject;
+          image.src = url;
+        });
+        const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = node('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const encode = quality => new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        const limit = 4 * 1024 * 1024;
+        let blob = await encode(.88);
+        if (blob?.size > limit) blob = await encode(.62);
+        return blob && blob.size <= limit ? { blob } : { message: errorText.invalid_image_size };
+      } catch {
+        return { message: '讀不到這張圖片，請再選一張。' };
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function uploadState(file) {
+      return { file, id: crypto.randomUUID() };
+    }
+
+    async function upload(image) {
+      if (image.path) return { body: { ok: true } };
+      if (!navigator.onLine) return { retry: true, message: '目前離線。' + noWrite };
+      if (!image.blob) {
+        const converted = await jpeg(image.file);
+        if (!converted.blob) return converted;
+        image.blob = converted.blob;
+      }
+      const outcome = await write({ id: image.id }, image.blob);
+      if (outcome.body?.ok) {
+        if (!outcome.body.path) return { retry: true, message: noWrite };
+        image.path = outcome.body.path;
+      }
+      return outcome;
+    }
+
+    function outsideDetails(target, outside, id, scope, status) {
+      target.replaceChildren();
+      if (!outside?.vendor) return;
+      target.append(node('strong', vendorName(outside.vendor)));
+      if (outside.text) target.append(node('p', outside.text));
+      if (typeof outside.evidence === 'string' && outside.evidence.startsWith('https://')) {
+        const image = node('img', null, 'diet-evidence');
+        image.alt = '外食截圖';
+        image.loading = 'lazy';
+        image.src = outside.evidence;
+        target.append(image);
+      }
+      if (!outside.needs_screenshot) return;
+      target.append(node('p', '缺截圖', 'diet-error'));
+      if (!id) return;
+      const file = node('input');
+      file.type = 'file';
+      file.accept = 'image/*';
+      const label = node('label', '上傳截圖', 'diet-stack diet-note');
+      label.append(file);
+      target.append(label);
+      file.onchange = () => {
+        if (!file.files.length) return;
+        const image = uploadState(file.files[0]);
+        const attach = newPost('evidence', { draft_id: id, path: null });
+        perform(scope, status, async () => {
+          const outcome = await upload(image);
+          if (!outcome.body?.ok) return outcome;
+          attach.path = image.path;
+          return write(attach);
+        }, body => {
+          if (body.ok) {
+            feedback(status, '截圖已上傳。');
+            outsideDetails(target, body.outside, id, scope, status);
+            void load();
+          } else {
+            file.value = '';
+          }
+        }, '正在上傳截圖…');
+      };
+    }
+
+    function receipt(draft, body, op) {
+      const result = body.result ?? {};
+      const title = op === 'confirm' ? '實際扣了' : result.reason === 'not_eaten' ? '已確認沒吃' : '已退回';
+      const card = node('article', null, 'diet-card diet-result');
+      card.append(node('h3', title), node('p', [draft.meal_date, mealNames[draft.meal]].filter(Boolean).join(' '), 'diet-meta'));
+      if (result.outside?.vendor) card.append(node('p', '外食 · ' + vendorName(result.outside.vendor)));
+      const lines = node('ul');
+      if (draft.kind === 'adjust') {
+        for (const line of result.lines ?? []) {
+          const preview = draft.preview_lines?.[line.index] ?? {};
+          const label = batchLabel({ ...preview, ...line });
+          lines.append(node('li', [itemName(line), label, adjustmentText(line.before, line.after, line.delta, line),
+            line.status === 'matched' ? '相符' : line.created ? '新建批' : ''].filter(Boolean).join(' · ')));
+          for (const batch of line.batches ?? []) {
+            lines.append(node('li', batchLabel(batch) + ' · ' + adjustmentText(batch.before, batch.after, batch.delta, line)));
+          }
+        }
+      } else {
+        for (const line of result.stock_events ?? []) {
+          lines.append(node('li', [itemName(line), quantity(line.delta, line), batchLabel(line)].filter(Boolean).join(' · ')));
+        }
+      }
+      if (lines.childElementCount) card.append(lines);
+      else if (op === 'confirm' && !result.outside) card.append(node('p', '庫存沒有異動。'));
+      const prior = priorNotice(result.prior_net_used ?? body.prior_net_used);
+      if (prior) card.append(prior);
+      return card;
+    }
+
+
+    function makeDraft(initial) {
+      let draft = initial;
+      let dirty = false;
+      const draftRows = data => data.lines.map((line, index) => ({
+        line, preview: data.preview_lines.find(p => p.index === index) ?? {},
+      }));
+      let rows = draftRows(draft);
+      let failed = draft.line_errors;
+      let hasFailure = false;
+      const card = node('article', null, 'diet-card');
+      card.dataset.draftId = draft.id;
+      const controls = node('div', null, 'diet-stack');
+      const history = node('div');
+      const lineList = node('ul', null, 'diet-lines');
+      const vendor = node('div', null, 'diet-stack');
+      const status = node('div', null, 'diet-stack');
+      status.setAttribute('aria-live', 'polite');
+      const source = readable(sourceLabels, draft.source, draft.source || '來源未記錄');
+      card.append(node('h3', source), node('p', [draft.meal_date, mealNames[draft.meal],
+        draft.kind === 'adjust' ? '盤點' : ''].filter(Boolean).join(' · '), 'diet-meta'));
+      if (draft.text || draft.actual) card.append(node('p', draft.text || draft.actual));
+      controls.append(history, vendor, lineList);
+      card.append(controls, status);
+      const adjust = draft.kind === 'adjust';
+      const alreadySkipped = isMeal(draft) && draft.actual === '沒吃';
+
+      function drawLines() {
+        lineList.replaceChildren();
+        for (const [index, row] of rows.entries()) {
+          const { line, preview } = row;
+          const info = { ...line, ...preview };
+          const item = node('li', null, 'diet-line');
+          const error = node('p', null, 'diet-error');
+          const amountKey = adjust ? 'counted_qty' : 'qty';
+          const field = numberInput(row.value ?? line[amountKey], 0, itemName(info) + '數量');
+          row.field = field;
+          const heading = node('strong', itemName(info));
+          const displayAmount = node('span', ' · ' + quantity(field.valueAsNumber, info), 'diet-meta');
+          heading.append(displayAmount);
+          item.append(heading);
+          const adjustment = preview.adjustment;
+          let adjustmentDisplay;
+          if (adjustment) {
+            const description = adjustment.creates_batch ? '預計新建批' : batchLabel({ ...info, ...adjustment });
+            if (description) item.append(node('p', description, 'diet-meta'));
+            const delta = Number.isFinite(field.valueAsNumber) ? field.valueAsNumber - adjustment.before : adjustment.delta;
+            adjustmentDisplay = node('p', adjustmentText(adjustment.before, field.valueAsNumber, delta, info), 'diet-meta');
+            item.append(adjustmentDisplay);
+            for (const change of adjustment.changes ?? []) {
+              if (change.inventory_id === adjustment.inventory_id && adjustment.changes.length === 1) continue;
+              item.append(node('p', batchLabel(change) + ' · ' + adjustmentText(change.before, change.after, change.delta, info), 'diet-meta'));
+            }
+          } else if (adjust && batchLabel(info)) {
+            item.append(node('p', batchLabel(info), 'diet-meta'));
+          }
+          for (const batch of preview.batches ?? []) {
+            item.append(node('p', batchLabel(batch) + ' · 擬扣 ' + quantity(batch.qty, info) +
+              ' · 帳上 ' + quantity(batch.available_qty, info), 'diet-meta'));
+          }
+          const available = preview.available_location ?? preview.available_total;
+          if (!adjust && available != null) item.append(node('p', '帳上 ' + quantity(available, info), 'diet-meta'));
+          const shortage = node('p', null, 'diet-error');
+          const changed = node('p', null, 'diet-note');
+          const updateAmount = () => {
+            const qty = field.valueAsNumber;
+            displayAmount.textContent = Number.isFinite(qty) ? ' · ' + quantity(qty, info) : '';
+            if (adjustmentDisplay) adjustmentDisplay.textContent = Number.isFinite(qty)
+              ? adjustmentText(adjustment.before, qty, qty - adjustment.before, info) : '';
+            const gap = row.value === undefined ? preview.shortage : available != null && qty > available ? qty - available : 0;
+            shortage.textContent = gap > 0 ? '缺 ' + quantity(gap, info) : '';
+            changed.textContent = row.value === undefined ? '' : '已修改，實際批次以確認結果為準。';
+          };
+          const updateError = () => {
+            const problem = failed.find(entry => entry.index === index);
+            const reason = problem?.reason ?? preview.reason;
+            error.textContent = reason ? reasonText(reason) +
+              (problem?.need != null && problem?.have != null ? ' 需 ' + quantity(problem.need, info) +
+                '，帳上 ' + quantity(problem.have, info) + '。' : '') : '';
+          };
+          updateAmount();
+          updateError();
+          item.append(shortage, changed, error);
+          field.oninput = () => {
+            dirty = true;
+            row.value = field.value;
+            field.setCustomValidity('');
+            failed = failed.filter(problem => problem.index !== index);
+            error.textContent = '';
+            updateAmount();
+          };
+          const editor = node('div', null, 'diet-line-controls');
+          editor.append(field, button('刪行', '刪行：' + itemName(info), () => {
+            dirty = true;
+            rows.splice(index, 1);
+            failed = [];
+            drawLines();
+          }));
+          item.append(editor);
+          lineList.append(item);
+        }
+      }
+
+      const isOutside = draft.kind === 'meal_out';
+      if (!isOutside) {
+        const picker = node('details', null, 'diet-past');
+        picker.append(node('summary', '加行'));
+        const search = node('input');
+        search.type = 'search';
+        search.placeholder = '搜尋中文或英文品名';
+        search.setAttribute('aria-label', search.placeholder);
+        const results = node('div', null, 'diet-stack');
+        const detail = node('div', null, 'diet-stack');
+        detail.append(search, results);
+        picker.append(detail);
+        let pickerRead = 0;
+        function appendLine(line, preview = {}) {
+          if (rows.length >= 30) return feedback(status, '一張草稿最多 30 行。');
+          dirty = true;
+          rows.push({ line, preview });
+          failed = [];
+          drawLines();
+          picker.open = false;
+          search.value = '';
+          updateSearch();
+          rows.at(-1).field.focus();
+        }
+        const updateSearch = () => {
+          pickerRead++;
+          results.replaceChildren();
+          const query = search.value.trim().toLocaleLowerCase();
+          if (!query) return;
+          const matches = Array.from(catalog.values()).filter(item =>
+            [item.name_zh, item.name_en].some(name => name?.toLocaleLowerCase().includes(query)));
+          if (!matches.length) results.append(node('p', '找不到品項。', 'diet-note'));
+          for (const item of matches.slice(0, 15)) {
+            results.append(button([item.name_zh, item.name_en].filter(Boolean).join(' · '), null, async () => {
+              if (!adjust) return appendLine({ item_id: item.id, qty: 1 });
+              const current = ++pickerRead;
+              results.replaceChildren(node('p', '正在讀取批次…', 'diet-note'));
+              let stock;
+              try { stock = await read('diet-stock'); } catch {}
+              if (current !== pickerRead || controls.inert) return;
+              results.replaceChildren();
+              if (!validStock(stock)) return results.append(node('p', outdated, 'diet-error'));
+              const matches = stock.batches.filter(batch => batch.item_id === item.id);
+              if (!matches.length) results.append(node('p', needsBatch, 'diet-note'));
+              for (const batch of matches) {
+                results.append(button(batchLabel(batch) + ' · 帳上 ' + quantity(batch.qty, batch), null, () =>
+                  appendLine({ inventory_id: batch.inventory_id, counted_qty: batch.qty }, {
+                    ...batch, adjustment: { inventory_id: batch.inventory_id, before: batch.qty, after: batch.qty, delta: 0 },
+                  })));
+              }
+            }));
+          }
+          if (matches.length > 15) results.append(node('p', '請多輸入幾個字縮小範圍。', 'diet-note'));
+        };
+        search.oninput = updateSearch;
+        controls.append(picker);
+      }
+
+      function resolveDraft(op, reason) {
+        if (draft.kind === 'adjust' && countJobBusy(draft.id, draft.meal_date)) {
+          return feedback(status, '這張盤點草稿仍在傳送中，請回「對冰箱」續送。');
+        }
+        if (draft.meal && meals.get(mealKey(draft.meal_date, draft.meal))?.controls.inert) {
+          return feedback(status, '這一餐仍在處理，請查看餐位。');
+        }
+        const fields = { draft_id: draft.id };
+        if (reason) fields.reason = reason;
+        if (op === 'confirm' && dirty) {
+          for (const row of rows) {
+            if (!adjust && row.field.valueAsNumber === 0) row.field.setCustomValidity('請輸入大於 0 的數量，或刪掉這一行。');
+            if (!row.field.reportValidity()) return;
+          }
+          fields.lines = rows.map(row => ({ ...row.line, [adjust ? 'counted_qty' : 'qty']: row.field.valueAsNumber }));
+        }
+        const payload = newPost(op, fields);
+        perform(controls, status, async () => {
+          const outcome = await write(payload);
+          if (op === 'confirm' && outcome.body?.ok &&
+            !Array.isArray(outcome.body.result?.[adjust ? 'lines' : 'stock_events'])) {
+            return { retry: true, message: '已收到確認回應，請重試讀取實際異動。' };
+          }
+          return outcome;
+        }, body => {
+          if (!body.ok) {
+            hasFailure = true;
+            failed = rowErrors(body);
+            drawLines();
+            return;
+          }
+          finishCountCard(draft, body, op);
+          const recorded = receipt({ ...draft, preview_lines: rows.map(row => row.preview) }, body, op);
+          recorded.tabIndex = -1;
+          receipts.set(draft.id, recorded);
+          cards.delete(draft.id);
+          card.remove();
+          drawReceipts();
+          if (activeTab === 'inventory' && !counting) recorded.focus();
+          void load();
+          if (op === 'confirm') refreshInventory();
+        });
+      }
+
+      const actions = node('div', null, 'diet-row');
+      const primary = button(alreadySkipped ? '確認沒吃' : '確認', null,
+        () => alreadySkipped ? resolveDraft('reject', 'not_eaten') : resolveDraft('confirm'));
+      primary.classList.add('primary');
+      actions.append(primary);
+      if (isMeal(draft) && !alreadySkipped) actions.append(button('沒吃', null, () => resolveDraft('reject', 'not_eaten')));
+      actions.append(button('不對', null, () => resolveDraft('reject', 'wrong')));
+      controls.append(actions);
+      drawLines();
+
+      function update(next, prior) {
+        if (!dirty && !hasFailure && !controls.inert &&
+          JSON.stringify([draft.lines, draft.preview_lines, draft.line_errors]) !==
+          JSON.stringify([next.lines, next.preview_lines, next.line_errors])) {
+          rows = draftRows(next);
+          failed = next.line_errors;
+          drawLines();
+        }
+        draft = next;
+        history.replaceChildren();
+        const notice = priorNotice(prior);
+        if (notice) history.append(notice);
+        if (isOutside && !controls.inert) {
+          outsideDetails(vendor, draft.outside, draft.id, controls, status);
+        }
+      }
+      return { card, controls, update };
+    }
+
+    function renderSlot(slot, date) {
+      const id = mealKey(date, slot.meal);
+      const draft = dietData.pending.find(row => row.id === slot.pending_draft_id);
+      const outside = slot.state === 'confirmed' ? (slot.vendor ? {
+        ...slot.outside, vendor: slot.vendor, text: slot.outside_text, needs_screenshot: slot.needs_screenshot,
+      } : slot.outside) : draft?.outside;
+      const kind = slot.state ?? (slot.pending_draft_id ? 'pending' : 'none');
+      const signature = JSON.stringify([slot, outside, slotNotices.get(id)]);
+      const previous = meals.get(id);
+      if (previous && (previous.signature === signature || previous.controls.inert)) return previous;
+      const card = node('article', null, 'diet-card');
+      card.dataset.meal = slot.meal;
+      const head = node('header');
+      head.append(node('h3', mealNames[slot.meal]), node('span', mealStates[kind], 'diet-status'));
+      card.append(head);
+      const controls = node('div', null, 'diet-stack');
+      const status = node('div', null, 'diet-stack');
+      status.setAttribute('aria-live', 'polite');
+      card.append(controls, status);
+      const entry = { card, controls, signature };
+      meals.set(id, entry);
+
+      if (kind === 'confirmed') {
+        const timestamp = slot.confirmed_at && new Date(slot.confirmed_at);
+        controls.append(node('p', timestamp && Number.isFinite(+timestamp)
+          ? chicagoTime.format(timestamp) + ' · ' + readable(sourceLabels, slot.confirmed_source, slot.confirmed_source || '來源未記錄')
+          : '舊紀錄', 'diet-meta'));
+        if (slot.actual && slot.actual !== slot.outside_text) controls.append(node('p', slot.actual));
+        if (slot.confirmed_lines.length) {
+          const list = node('ul', null, 'diet-lines');
+          for (const line of slot.confirmed_lines) list.append(node('li', itemName(line) + ' ' + quantity(line.qty, line)));
+          controls.append(list);
+        }
+      } else if (kind === 'skipped') {
+        controls.append(node('p', '沒吃'));
+      } else if (slot.plan_description) {
+        controls.append(node('p', slot.plan_description, 'diet-note'));
+      }
+      const outsidePanel = node('div', null, 'diet-stack');
+      outsideDetails(outsidePanel, outside, kind === 'confirmed' ? slot.draft_id : null, controls, status);
+      controls.append(outsidePanel);
+
+      function send(op, args = {}) {
+        if (cards.get(slot.pending_draft_id)?.controls.inert) {
+          return feedback(status, '這張草稿仍在處理，請回待確認區查看。');
+        }
+        const payload = newPost(op, op === 'reject' ? args : { date, meal: slot.meal, ...args });
+        perform(controls, status, () => write(payload), body => {
+          if (!body.ok) return;
+          const prior = body.prior_net_used ?? body.result?.prior_net_used;
+          const message = ['skip', 'reject'].includes(op) ? '已確認沒吃。' : '已確認。';
+          const notice = priorNotice(prior);
+          slotNotices.set(id, [message, notice?.textContent].filter(Boolean).join(' '));
+          feedback(status, slotNotices.get(id));
+          if (op === 'reject' && args.draft_id) {
+            cards.get(args.draft_id)?.card.remove();
+            cards.delete(args.draft_id);
+          }
+          if (op === 'plan_eaten') refreshInventory();
+          void load();
+        });
+      }
+
+      const actions = node('div', null, 'diet-row');
+      const planned = button('照菜單吃了', null, () => send('plan_eaten'));
+      planned.disabled = !slot.plan_id;
+      const vendors = node('div', null, 'diet-stack');
+      vendors.hidden = true;
+      const vendorsRow = node('div', null, 'diet-row');
+      const toggle = button('外食', null, () => {
+        vendors.hidden = !vendors.hidden;
+        toggle.setAttribute('aria-expanded', String(!vendors.hidden));
+      });
+      toggle.setAttribute('aria-expanded', 'false');
+      actions.append(planned, toggle, button('沒吃', null, () => {
+        if (slot.pending_draft_id) send('reject', { draft_id: slot.pending_draft_id, reason: 'not_eaten' });
+        else send('skip');
+      }));
+      controls.append(actions);
+      if (planned.disabled) controls.append(node('p', reasonText('no_plan'), 'diet-note'));
+      const other = node('form', null, 'diet-stack');
+      other.hidden = true;
+      const text = node('input');
+      text.type = 'text';
+      text.placeholder = '打一句外食內容';
+      text.setAttribute('aria-label', text.placeholder);
+      text.maxLength = 500;
+      text.required = true;
+      const submit = node('button', '記錄其他外食', 'primary');
+      submit.type = 'submit';
+      submit.disabled = true;
+      text.oninput = () => { submit.disabled = !text.value.trim(); };
+      other.append(text, submit);
+      other.onsubmit = event => {
+        event.preventDefault();
+        if (text.value.trim()) send('out', { vendor: 'Other', text: text.value.trim() });
+      };
+      for (const vendor of ['Whole Foods', 'Delivery']) {
+        vendorsRow.append(button(vendor, null, () => send('out', { vendor })));
+      }
+      vendorsRow.append(button('其他', null, () => { other.hidden = false; text.focus(); }));
+      vendors.append(vendorsRow, other);
+      controls.append(vendors);
+      if (slotNotices.has(id)) feedback(status, slotNotices.get(id));
+      return entry;
+    }
+
+    function drawReceipts() {
+      const container = $('diet-results');
+      container.replaceChildren(...Array.from(receipts.values()).reverse());
+      container.hidden = !receipts.size;
+    }
+
+    function reconcile(parent, nodes) {
+      const wanted = new Set(nodes);
+      for (const child of Array.from(parent.children)) {
+        if (!wanted.has(child)) child.remove();
+      }
+      nodes.forEach((child, index) => {
+        if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] ?? null);
+      });
+    }
+
+    function drawDiet(front) {
+      const { date, pending, today, unconfirmed, screenshots_missing } = dietData;
+      $('diet-date').textContent = date;
+      const draftIds = new Set(pending.map(draft => draft.id));
+      const priorities = new Map(front.map((id, index) => [id, index]));
+      const sorted = pending.slice().sort((a, b) =>
+        (priorities.get(a.id) ?? front.length) - (priorities.get(b.id) ?? front.length));
+      const unresolved = [];
+      for (const [id, entry] of cards) {
+        if (draftIds.has(id)) continue;
+        if (entry.controls.inert) unresolved.push(entry.card);
+        else cards.delete(id);
+      }
+      const pendingCards = sorted.map(draft => {
+        if (!cards.has(draft.id)) cards.set(draft.id, makeDraft(draft));
+        const entry = cards.get(draft.id);
+        const slot = draft.meal_date === date && today.find(slot => slot.meal === draft.meal);
+        entry.update(draft, draft.prior_net_used ?? slot?.prior_net_used);
+        return entry.card;
+      });
+      pendingCards.push(...unresolved);
+      reconcile($('diet-pending'), pendingCards.length ? pendingCards : [node('p', '目前沒有待確認的草稿。', 'diet-note')]);
+      drawReceipts();
+
+      const oldPast = new Map(Array.from($('diet-past').children, child => [child.dataset.meal, child]));
+      const liveMeals = new Set();
+      reconcile($('diet-past'), unconfirmed.map(slot => {
+        const key = mealKey(slot.meal_date, slot.meal);
+        liveMeals.add(key);
+        const details = oldPast.get(key) ?? node('details', null, 'diet-panel diet-past');
+        if (!oldPast.has(key)) {
+          details.dataset.meal = key;
+          details.append(node('summary', slot.meal_date + ' · ' + mealNames[slot.meal]));
+        }
+        const { card } = renderSlot(slot, slot.meal_date);
+        if (details.lastElementChild !== card) {
+          if (details.children.length > 1) details.lastElementChild.remove();
+          details.append(card);
+        }
+        return details;
+      }));
+      $('diet-past-section').hidden = !unconfirmed.length;
+      reconcile($('diet-today'), today.map(slot => {
+        liveMeals.add(mealKey(date, slot.meal));
+        return renderSlot(slot, date).card;
+      }));
+      const visibleOut = new Set(today.filter(slot => slot.state === 'confirmed').map(slot => slot.draft_id));
+      const missing = screenshots_missing.filter(slot => !visibleOut.has(slot.draft_id));
+      reconcile($('diet-missing'), missing.map(slot => {
+        const key = 'evidence/' + slot.draft_id;
+        liveMeals.add(key);
+        const existing = meals.get(key);
+        if (existing) return existing.card;
+        const card = node('article', null, 'diet-card');
+        const controls = node('div', null, 'diet-stack');
+        const status = node('div', null, 'diet-stack');
+        status.setAttribute('aria-live', 'polite');
+        card.append(node('h3', slot.meal_date + ' · ' + mealNames[slot.meal]), controls, status);
+        outsideDetails(controls, slot.outside, slot.draft_id, controls, status);
+        meals.set(key, { card, controls });
+        return card;
+      }));
+      $('diet-missing').hidden = !missing.length;
+      for (const key of meals.keys()) {
+        if (!liveMeals.has(key)) {
+          meals.delete(key);
+          slotNotices.delete(key);
+        }
+      }
+    }
+
+    async function load(front = []) {
+      const current = session;
+      const readId = ++dietRead;
+      let data;
+      try { data = await read('diet'); } catch {}
+      if (session !== current || readId !== dietRead) return;
+      if (!validDiet(data)) {
+        dietData = null;
+        if (counting) leaveCount(true, false);
+        $('diet-content').hidden = true;
+        showText('diet-version', outdated);
+        return;
+      }
+      dietData = data;
+      catalog = new Map(data.catalog.map(item => [item.id, item]));
+      drawDiet(front);
+      $('diet-content').hidden = counting;
+      showText('diet-version', '');
+    }
+
+    function refreshInventory() {
+      if (!pendingAction && !inventorySending && !counting) void loadInventory();
+    }
+
+    function sendAgent(event) {
+      event.preventDefault();
+      if ($('agent-controls').inert) return;
+      const input = $('agent-text').value.trim();
+      const answer = $('agent-extra').hidden ? '' : $('agent-answer').value.trim();
+      const text = [input, answer].filter(Boolean).join('\n');
+      const status = $('agent-status');
+      if (!text || text.length > 500) return feedback(status, '請輸入 1 至 500 個字。');
+      const payload = newPost('agent', { text });
+      const images = agentFiles.slice();
+      perform($('agent-controls'), status, async () => {
+        for (const image of images) {
+          const outcome = await upload(image);
+          if (!outcome.body?.ok) return outcome;
+        }
+        if (images.length) payload.evidence_paths = images.map(image => image.path);
+        return write(payload);
+      }, body => {
+        if (typeof body.need_info === 'string' && body.need_info) {
+          showText('agent-question', body.need_info);
+          $('agent-extra').hidden = false;
+          feedback(status, '');
+          $('agent-answer').focus();
+        } else if (Array.isArray(body.draft_ids)) {
+          $('diet-agent').reset();
+          agentFiles = [];
+          $('agent-extra').hidden = true;
+          feedback(status, '草稿已放到待確認。');
+          void load(body.draft_ids);
+        }
+      }, '整理中…');
+    }
+
+
+    function countKey(date) {
+      return 'nw2.kitchen.count.' + date;
+    }
+
+    function restoreCount(date) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(countKey(date)));
+        if (saved?.rows && saved.changes && Array.isArray(saved.removed)) {
+          saved.history ??= Object.values(saved.changes).filter(record => record.status === 'changed');
+          return saved;
+        }
+      } catch {}
+      return { rows: {}, changes: {}, history: [], removed: [], job: null };
+    }
+
+    function saveCount() {
+      try {
+        localStorage.setItem(countKey(stockDate), JSON.stringify(countState));
+      } catch {
+        feedback($('count-status'), '這部裝置無法保存盤點進度。關閉前請先送出改動。');
+      }
+    }
+
+    function countJobBusy(id, date) {
+      if (date !== dietData?.date && !counting) return false;
+      const job = (date === stockDate ? countState : restoreCount(date))?.job;
+      return job?.draftId === id && Boolean(countSending || job.next);
+    }
+
+    function countPending() {
+      return Object.values(countState?.rows ?? {}).filter(row => row.counted != null).length;
+    }
+
+    function countRowLocked(id) {
+      const job = countState.job;
+      return countSending || (job?.ids.includes(id) && !!(job.next || !job.draftId));
+    }
+
+    function countSummaryView(reveal = false) {
+      const summary = $('count-summary');
+      if (reveal) countSummary = true;
+      summary.hidden = !countSummary;
+      if (!countSummary) return;
+      const changes = countState.history;
+      const changed = new Set(changes.map(change => change.inventory_id)).size;
+      const done = Object.values(countState.rows).filter(row => row.done).length;
+      summary.replaceChildren(node('h3', '盤點小結'), node('p', '對了 ' + done + ' 行，改了 ' + changed + ' 行。'));
+      if (changes.length) {
+        const list = node('ul');
+        for (const change of changes) {
+          list.append(node('li', change.name + ' · 批 #' + change.inventory_id + ' · ' +
+            signed(change.delta) + ' ' + unitLabel(change)));
+        }
+        summary.append(list);
+      }
+      if (countState.removed.length) {
+        summary.append(node('p', '重讀後已不在庫存清單，已移除本機標記：' + countState.removed.join('、') + '。', 'diet-note'));
+      }
+    }
+
+    function updateCountProgress() {
+      const total = countRows.size;
+      const done = Object.values(countState.rows).filter(row => row.done).length;
+      $('count-progress').textContent = '已對 ' + done + '／共 ' + total + ' 行';
+      const pending = countPending();
+      $('count-send').textContent = '送出 ' + pending + ' 筆改動';
+      $('count-send').disabled = countSending || countMayRetry || (!pending && !countState.job);
+      $('count-finish').disabled = countSending;
+      $('count-back').disabled = countSending;
+      countSummaryView(done === total || countState.removed.length > 0);
+    }
+
+    function redrawCountRow(id) {
+      const entry = countRows.get(id);
+      if (!entry) return;
+      const { batch, card, status, detail, edit, compare, empty, form } = entry;
+      const row = countState.rows[id] ?? {};
+      const change = countState.changes[id];
+      const label = row.counted != null ? '待送出' : row.done ? '已對' : '待核對';
+      status.textContent = label;
+      card.classList.toggle('count-done', !!row.done);
+      card.hidden = $('count-filter').checked && !!row.done;
+      const locked = countRowLocked(id);
+      for (const control of [edit, compare, empty, ...form.elements]) control.disabled = locked;
+      if (locked) form.hidden = true;
+      compare.textContent = row.counted != null ? '取消改動' : '對';
+      const before = batch.qty;
+      detail.replaceChildren(node('p', '帳上 ' + quantity(before, batch) +
+        (row.counted != null ? ' → 實際 ' + quantity(row.counted, batch) : '')));
+      if (change) {
+        detail.append(node('p', adjustmentText(change.before, change.after, change.delta, batch) +
+          (change.status === 'matched' ? ' · 相符' : ''), 'diet-note'));
+      }
+      if (row.error) detail.append(node('p', row.error, 'diet-error'));
+    }
+
+    function redrawCountGroup(group) {
+      group.hidden = !Array.from(group.querySelectorAll('.count-row')).some(card => !card.hidden);
+    }
+
+    function editCountRow(batch, counted, done) {
+      const id = batch.inventory_id;
+      if (countRowLocked(id)) return;
+      countState.rows[id] = { counted, done };
+      saveCount();
+      redrawCountRow(id);
+      redrawCountGroup(stockGroups.get(batch.location));
+      updateCountProgress();
+    }
+
+    function makeCountRow(batch) {
+      const id = batch.inventory_id;
+      const card = node('article', null, 'diet-card count-row');
+      card.dataset.inventoryId = id;
+      const heading = node('div', null, 'diet-stack');
+      const head = node('header');
+      const status = node('span', null, 'diet-status');
+      head.append(node('strong', itemName(batch)), status);
+      const notes = [batchLabel(batch), batch.opened_on && '開封 ' + batch.opened_on,
+        !batch.expiry && '期限未記'].filter(Boolean);
+      const detail = node('div', null, 'diet-meta count-detail');
+      heading.append(head, node('p', notes.join(' · '), 'diet-meta'), detail);
+      const operations = node('div', null, 'diet-row');
+      const form = node('form', null, 'diet-line-controls count-detail count-edit');
+      form.hidden = true;
+      const input = numberInput(null, 0, itemName(batch) + '實際剩量');
+      const label = node('label', '實際剩量', 'diet-note');
+      label.append(input);
+      const save = node('button', '暫存', 'primary');
+      save.type = 'submit';
+      const cancel = button('取消', null, () => { form.hidden = true; });
+      form.append(label, save, cancel);
+      form.onsubmit = event => {
+        event.preventDefault();
+        if (!input.reportValidity()) return;
+        form.hidden = true;
+        editCountRow(batch, input.valueAsNumber, false);
+      };
+      const compare = button('對', null, () => {
+        const row = countState.rows[id];
+        form.hidden = true;
+        editCountRow(batch, null, row?.counted == null);
+      });
+      const edit = button('改', null, () => {
+        input.value = countState.rows[id]?.counted ?? batch.qty;
+        form.hidden = false;
+        input.focus();
+        input.select();
+      });
+      const empty = button('沒了', null, () => {
+        form.hidden = true;
+        editCountRow(batch, 0, false);
+      });
+      operations.append(compare, edit, empty);
+      card.append(heading, operations, form);
+      countRows.set(id, { batch, card, status, detail, edit, compare, empty, form });
+      redrawCountRow(id);
+      return card;
+    }
+
+    function drawCount(data) {
+      stockDate = data.date;
+      countState = restoreCount(stockDate);
+      countRows.clear();
+      stockGroups.clear();
+      const present = new Set(data.batches.map(batch => batch.inventory_id));
+      const job = countState.job;
+      for (const id of Object.keys(countState.rows).map(Number)) {
+        if (present.has(id) || (job?.next && job.ids.includes(id))) continue;
+        delete countState.rows[id];
+        const label = '批 #' + id;
+        if (!countState.removed.includes(label)) countState.removed.push(label);
+      }
+      saveCount();
+      const root = $('count-groups');
+      root.replaceChildren();
+      for (const location of inPlaces) {
+        const group = node('section', null, 'diet-section');
+        group.dataset.place = location;
+        group.append(node('h2', places[location]));
+        const batches = data.batches.filter(batch => batch.location === location).sort((a, b) =>
+          itemName(a).localeCompare(itemName(b), 'zh-Hant') ||
+          (a.expiry ?? '9999').localeCompare(b.expiry ?? '9999') || a.inventory_id - b.inventory_id);
+        for (const batch of batches) group.append(makeCountRow(batch));
+        if (!batches.length) group.append(node('p', '沒有庫存批次。', 'diet-note count-row'));
+        root.append(group);
+        stockGroups.set(location, group);
+        redrawCountGroup(group);
+      }
+      updateCountProgress();
+    }
+
+    async function openCount() {
+      if (!dietData || stockLoading || counting) return;
+      stockLoading = true;
+      $('count-open').disabled = true;
+      showText('count-version', '');
+      const current = session;
+      let data;
+      try { data = await read('diet-stock'); } catch {}
+      if (current !== session) return;
+      stockLoading = false;
+      $('count-open').disabled = false;
+      if (!validStock(data)) return showText('count-version', outdated);
+      if (!dietData || activeTab !== 'inventory') return;
+      counting = true;
+      countMayRetry = false;
+      countSummary = false;
+      $('count-filter').checked = false;
+      feedback($('count-status'), '');
+      showText('count-leave-note', '');
+      $('diet-content').hidden = true;
+      $('legacy-inventory').hidden = true;
+      $('count-content').hidden = false;
+      drawCount(data);
+      window.scrollTo(0, 0);
+      $('count-back').focus({ preventScroll: true });
+    }
+
+    function leaveCount(force = false, refresh = true) {
+      if (!counting) return true;
+      if (countSending && !force) return false;
+      const pending = countPending();
+      counting = false;
+      $('count-content').hidden = true;
+      $('legacy-inventory').hidden = false;
+      $('diet-content').hidden = !dietData;
+      showText('count-leave-note', pending ? '還有 ' + pending + ' 筆改動待送出，已留在這部裝置。' : '');
+      if (refresh) {
+        void load();
+        refreshInventory();
+      }
+      return true;
+    }
+
+    function countLines(ids) {
+      return ids.filter(id => countState.rows[id]?.counted != null).map(id => ({
+        inventory_id: id, counted_qty: countState.rows[id].counted, note: '盤點',
+      }));
+    }
+
+    function applyCountResults(results, ids) {
+      const completed = new Set();
+      for (const line of results) {
+        const batch = countRows.get(line.inventory_id)?.batch;
+        const item = batch ?? itemFor(line);
+        const record = { ...line, name: itemName(batch ?? line), unit: item.unit ?? '' };
+        if (batch) batch.qty = record.after;
+        countState.changes[line.inventory_id] = record;
+        if (record.status === 'changed') countState.history.push(record);
+        if (counting && !batch) {
+          delete countState.rows[line.inventory_id];
+          const label = '批 #' + line.inventory_id;
+          if (!countState.removed.includes(label)) countState.removed.push(label);
+        } else {
+          countState.rows[line.inventory_id] = { done: true };
+        }
+        completed.add(line.inventory_id);
+      }
+      for (const id of ids) {
+        if (!completed.has(id)) delete countState.rows[id];
+      }
+    }
+
+    function finishCountCard(draft, body, op) {
+      const date = draft.meal_date;
+      if (date !== stockDate) {
+        const saved = restoreCount(date);
+        if (saved.job?.draftId !== draft.id) return;
+        countState = saved;
+        stockDate = date;
+        countRows.clear();
+      }
+      if (countState?.job?.draftId !== draft.id) return;
+      const { ids } = countState.job;
+      if (op === 'confirm') applyCountResults(body.result?.lines ?? [], ids);
+      else for (const id of ids) delete countState.rows[id];
+      countState.job = null;
+      saveCount();
+    }
+
+    function countFailure(payload, body) {
+      for (const problem of rowErrors(body)) {
+        const id = payload.lines?.[problem.index]?.inventory_id;
+        if (id != null && countState.rows[id]) countState.rows[id].error = reasonText(problem.reason);
+      }
+    }
+
+    async function nextCount() {
+      if (!countState.job) {
+        const ids = Array.from(countRows.keys()).filter(id => countState.rows[id]?.counted != null).slice(0, 25);
+        if (!ids.length) return { finished: true };
+        countState.job = { ids, next: newPost('submit', {
+          source: 'page-manual', kind: 'adjust', meal_date: stockDate, lines: countLines(ids),
+        }) };
+        saveCount();
+      }
+      const job = countState.job;
+      if (!job.next) {
+        const lines = countLines(job.ids);
+        job.next = lines.length ? newPost('confirm', { draft_id: job.draftId, lines })
+          : newPost('reject', { draft_id: job.draftId, reason: 'wrong' });
+        saveCount();
+      }
+      const payload = job.next;
+      const outcome = await write(payload);
+      if (outcome.expired || outcome.retry) return outcome;
+      const body = outcome.body ?? {};
+      if (!body.ok) {
+        countFailure(payload, body);
+        if (payload.op === 'submit') countState.job = null;
+        else job.next = null;
+        saveCount();
+        return { ...outcome, changed: job.ids };
+      }
+      if (payload.op === 'submit') {
+        if (!validId(body.id)) return { retry: true, message: noWrite };
+        job.draftId = body.id;
+        job.next = newPost('confirm', { draft_id: body.id, lines: payload.lines });
+        saveCount();
+        return {};
+      }
+      if (payload.op === 'confirm') {
+        const results = body.result?.lines;
+        const byBatch = Array.isArray(results) && new Map(results.map(line => [line.inventory_id, line]));
+        const byIndex = Array.isArray(results) && new Map(results.map(line => [line.index, line]));
+        const actual = payload.lines.map((line, index) => byBatch && (byBatch.get(line.inventory_id) ?? byIndex.get(index)));
+        if (results?.length !== payload.lines.length || actual.some((record, index) =>
+          !record || (record.inventory_id != null && record.inventory_id !== payload.lines[index].inventory_id) ||
+          ![record.before, record.after, record.delta].every(Number.isFinite) || !['changed', 'matched'].includes(record.status))) {
+          return { retry: true, message: noWrite };
+        }
+        applyCountResults(actual.map((line, index) => ({ ...line, inventory_id: payload.lines[index].inventory_id })), job.ids);
+      } else {
+        for (const id of job.ids) delete countState.rows[id];
+      }
+      countState.job = null;
+      saveCount();
+      return { changed: job.ids };
+    }
+
+    async function sendCount() {
+      if (!counting || countSending) return;
+      const current = session;
+      countSending = true;
+      countMayRetry = false;
+      $('count-groups').inert = true;
+      updateCountProgress();
+      feedback($('count-status'), '正在送出盤點…');
+      const redraw = ids => {
+        const groups = new Set();
+        for (const id of ids) {
+          redrawCountRow(id);
+          const location = countRows.get(id)?.batch.location;
+          if (location) groups.add(stockGroups.get(location));
+        }
+        for (const group of groups) redrawCountGroup(group);
+      };
+      const changed = new Set();
+      let result;
+      do {
+        result = await nextCount();
+        if (result.expired || current !== session) return;
+        if (result.changed) {
+          for (const id of result.changed) changed.add(id);
+          redraw(result.changed);
+          updateCountProgress();
+        }
+      } while (!result.finished && !result.message);
+
+      countSending = false;
+      countMayRetry = !!result.retry && result.body?.error !== 'too_many';
+      $('count-groups').inert = false;
+      for (const id of countState.job?.ids ?? []) changed.add(id);
+      redraw(changed);
+      updateCountProgress();
+      feedback($('count-status'), result.finished ? '盤點改動已確認。' : result.message,
+        result.retry ? sendCount : null);
+    }
+
+    $('diet-agent').onsubmit = sendAgent;
+    $('agent-files').onchange = () => {
+      const input = $('agent-files');
+      const files = Array.from(input.files);
+      if (files.length > 2) {
+        input.value = '';
+        agentFiles = [];
+        feedback($('agent-status'), '一次最多附 2 張截圖。');
+      } else {
+        agentFiles = files.map(uploadState);
+        feedback($('agent-status'), '');
+      }
+    };
+    $('count-open').onclick = openCount;
+    $('count-back').onclick = () => {
+      if (leaveCount()) {
+        window.scrollTo(0, 0);
+        $('count-open').focus({ preventScroll: true });
+      }
+    };
+    $('count-finish').onclick = () => {
+      countSummaryView(true);
+      $('count-summary').focus();
+    };
+    $('count-filter').onchange = () => {
+      for (const id of countRows.keys()) redrawCountRow(id);
+      for (const group of stockGroups.values()) redrawCountGroup(group);
+    };
+    $('count-send').onclick = sendCount;
+    addEventListener('beforeunload', event => {
+      if (counting && countPending()) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+
+    return {
+      load, leaveCount: () => leaveCount(),
+      reset() {
+        session++;
+        leaveCount(true, false);
+        dietData = null;
+        cards.clear();
+        meals.clear();
+        receipts.clear();
+        slotNotices.clear();
+        countRows.clear();
+        stockGroups.clear();
+        stockDate = countState = undefined;
+        stockLoading = countSending = countMayRetry = false;
+        $('count-open').disabled = false;
+        $('count-groups').inert = false;
+        $('diet-content').hidden = true;
+        $('agent-controls').inert = false;
+        $('agent-send').disabled = false;
+        $('diet-agent').reset();
+        $('agent-extra').hidden = true;
+        agentFiles = [];
+        feedback($('agent-status'), '');
+        showText('diet-version', '');
+        showText('count-leave-note', '');
+      },
+    };
+  })();
 
   for (const el of $('kitchen-tabs').querySelectorAll('button')) {
     el.onclick = () => selectTab(el.dataset.tab);
