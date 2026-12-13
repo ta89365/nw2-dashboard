@@ -242,6 +242,8 @@ const roleURL = (role) => new URL(`?role=${encodeURIComponent(role)}`, API).href
 const ACCESS_ENTRIES = [
   { name: "看板", url: "board.html", description: "查看待辦、提醒與今日動態。", check: "page" },
   { name: "伙房", url: "kitchen.html", description: "記三餐、調料區、冰箱庫存與盤點。扣庫存只在這一頁。", check: "page" },
+  { name: "伙房對話（管庫存）", url: roleURL("Pantry-Kitchen"), description: "庫存數字怪怪的、還剩什麼、怎麼煮，都問這裡；它只能送草稿，扣帳要你在伙房頁確認。", check: "role" },
+  { name: "採買對話", url: roleURL("Pantry-Shop"), description: "照補貨清單幫你把購物車放好，你自己結帳。", check: "role" },
   { name: "出門清單", url: "carry.html", description: "今天出門要帶什麼（車庫門那一頁）。", check: "page" },
   { name: "健康總覽", url: "body.html", description: "查看體重、血壓、睡眠、飲食的趨勢與提醒。", check: "page" },
   { name: "財務總覽", url: "finance.html", description: "查看財務摘要與分析。", check: "page" },
@@ -251,8 +253,6 @@ const ACCESS_ENTRIES = [
   { name: "學習歷程", url: "learn.html", description: "查看系統從你的回饋學到什麼、哪些觀察等你確認。", check: "page" },
   { name: "報告", url: "report.html", description: "每週回顧與各種分析報告。", check: "page" },
   { name: "NW2-Ask", url: roleURL("NW2-Ask"), description: "開啟每日確認與規劃對話。", check: "role" },
-  { name: "伙房對話（管庫存）", url: roleURL("Pantry-Kitchen"), description: "庫存數字怪怪的、還剩什麼、怎麼煮，都問這裡；它只能送草稿，扣帳要你在伙房頁確認。", check: "role" },
-  { name: "採買對話", url: roleURL("Pantry-Shop"), description: "照補貨清單幫你把購物車放好，你自己結帳。", check: "role" },
   { name: "NW2-Finance 上傳", url: roleURL("NW2-Finance"), description: "上傳要整理的財務資料。", check: "role" },
   { name: "NW2-Lookup", url: roleURL("NW2-Lookup"), description: "查找訊息、會議與錄音。", check: "role" },
   { name: "系統健康", url: "health.html", description: "查看服務與排程的健康狀態。", check: "page" },
