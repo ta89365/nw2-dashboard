@@ -205,6 +205,26 @@
       border: 1px solid #d4d9c7; border-radius: 12px; background: #fffdf6;
     }
     .diet-meals { display: grid; gap: 10px; align-content: start; }
+    .diet-today-layout { display: grid; gap: 12px; align-items: start; }
+    #seasoning-zone { gap: 12px; }
+    #seasoning-meals { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+    #seasoning-meals legend { padding: 0; margin-block-end: 4px; }
+    #seasoning-meals .diet-row { gap: 4px; }
+    #seasoning-meals label {
+      display: inline-flex; min-block-size: 48px; align-items: center; gap: 4px; padding-inline: 4px;
+      border: 1px solid var(--t-border); border-radius: 8px; cursor: pointer; font-size: .86rem;
+    }
+    #seasoning-meals label:has(:checked) { border-color: var(--t-accent); background: var(--t-surface-2); }
+    #seasoning-meals input { inline-size: auto; min-height: 0; margin: 0; accent-color: var(--t-accent); }
+    .seasoning-date { display: flex; align-items: center; gap: 8px; }
+    .seasoning-rows { overflow: auto; max-block-size: min(53dvh, 34rem); margin: 0; }
+    .seasoning-row { padding: 8px 2px; border-block-start: 1px solid var(--t-border); }
+    .seasoning-line {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(42%, 9rem)); gap: 8px; align-items: center;
+    }
+    .seasoning-line label { display: grid; gap: 2px; }
+    .seasoning-preview:empty, .seasoning-result:empty { display: none; }
+    .seasoning-usage { color: var(--t-accent-text); font-weight: 650; }
     #diet-content { grid-template-areas: "heading" "agent" "pending" "today" "past"; }
     #diet-content > h1 { grid-area: heading; }
     #diet-agent { grid-area: agent; }
@@ -344,6 +364,11 @@
       .recipe-lines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
       .diet-meals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    @media (min-width: 900px) {
+      .diet-today-layout:has(#seasoning-zone:not([hidden])) {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      }
+    }
     @media (min-width: 900px) and (pointer: coarse) {
       .meal-pick-actions { position: sticky; bottom: 0; z-index: 1; padding-block: 8px;
         background: var(--t-surface); }
@@ -373,6 +398,13 @@
         grid-template-areas: "heading heading" "today today" "agent pending" "past pending";
       }
       #diet-content:has(#diet-today .meal-pick-card) .diet-meals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 900px) and (orientation: landscape) {
+      #diet-content:has(#seasoning-zone:not([hidden])) {
+        grid-template-rows: auto;
+        grid-template-areas: "heading heading" "today today" "agent pending" "past pending";
+      }
+      #diet-content:has(#seasoning-zone:not([hidden])) .diet-meals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (min-width: 1200px) and (orientation: landscape) and (pointer: coarse) {
       .meal-pick-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -577,7 +609,26 @@ html.nw2-locked body > .nw2-lock-form {
       </section>
       <section id="diet-today-section" class="diet-section" aria-labelledby="diet-today-title">
         <h2 id="diet-today-title">今天 <span class="diet-meta" id="diet-date"></span></h2>
-        <div id="diet-today" class="diet-meals"></div>
+        <div class="diet-today-layout">
+          <div id="diet-today" class="diet-meals"></div>
+          <section id="seasoning-zone" class="diet-panel" aria-labelledby="seasoning-title" hidden>
+            <h3 id="seasoning-title">調料區</h3>
+            <fieldset id="seasoning-meals">
+              <legend>記到</legend>
+              <div class="diet-row">
+                <label><input type="radio" name="seasoning-meal" value="Breakfast">早餐</label>
+                <label><input type="radio" name="seasoning-meal" value="Lunch">午餐</label>
+                <label><input type="radio" name="seasoning-meal" value="Dinner">晚餐</label>
+                <label><input type="radio" name="seasoning-meal" value="Snack">點心</label>
+                <label><input type="radio" name="seasoning-meal" value="none">不記到餐</label>
+              </div>
+            </fieldset>
+            <label class="seasoning-date">日期<select id="seasoning-date"></select></label>
+            <ul id="seasoning-rows" class="diet-lines seasoning-rows"></ul>
+            <p class="diet-note">用了幾克是準的；剩幾克可能差幾克。</p>
+            <button id="seasoning-confirm" type="button" class="primary" disabled>確認有填的這幾樣</button>
+          </section>
+        </div>
         <div id="diet-missing" class="diet-cards" hidden></div>
       </section>
       <section id="diet-past-section" class="diet-section" aria-labelledby="diet-past-title" hidden>
@@ -1773,6 +1824,9 @@ const pageLock = (() => {
     const chicagoTime = new Intl.DateTimeFormat('zh-TW', {
       timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     });
+    const chicagoDate = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+    });
     const inPlaces = Object.keys(places);
     const paused = new Set(['budget_stop', 'budget_unavailable', 'model_error', 'too_many']);
     const cards = new Map();
@@ -1782,10 +1836,13 @@ const pageLock = (() => {
     const slotNotices = new Map();
     const countRows = new Map();
     const stockGroups = new Map();
+    const seasoningRows = new Map();
     let catalog = new Map();
     let dietData;
     let draftStock = [];
     let pickStock;
+    let seasoningDate;
+    let seasoningSending = false;
     let dietRead = 0;
     let session = 0;
     let agentFiles = [];
@@ -1809,6 +1866,7 @@ const pageLock = (() => {
     const titleOf = item => item?.name_zh || item?.name_en;
     const itemFor = line => catalog.get(line.item_id) ?? {};
     const itemName = line => titleOf(line) || titleOf(itemFor(line)) || '品項 #' + (line.item_id ?? '—');
+    const grams = value => formatQty.format(value) + ' g';
     const isServing = unit => ['serving', 'servings', '份'].includes(unit);
     const hasWeight = value => Number.isFinite(value) && value > 0;
     const quantity = (qty, line) => {
@@ -2885,11 +2943,8 @@ const pageLock = (() => {
       const unavailable = node('ul', null, 'diet-lines meal-pick-list');
       const empty = node('details', null, 'diet-past');
       empty.append(node('summary', '沒庫存（' + rows.filter(row => !row.available).length + '）'), unavailable);
-      const seasonings = node('section');
-      seasonings.hidden = true;
-      seasonings.append(node('h4', '調味料'));
       const scroll = node('div', null, 'diet-stack meal-pick-scroll');
-      scroll.append(available, empty, seasonings);
+      scroll.append(available, empty);
       panel.append(heading, scroll, total);
       empty.hidden = !rows.some(row => !row.available);
       if (!rows.some(row => row.available)) available.append(node('li', '目前沒有可選的材料。', 'diet-meta'));
@@ -3046,6 +3101,8 @@ const pageLock = (() => {
       const outsidePanel = node('div', null, 'diet-stack');
       outsideDetails(outsidePanel, outside, kind === 'confirmed' ? slot.draft_id : null, controls, status);
       controls.append(outsidePanel);
+      if (slot.seasonings?.length) controls.append(node('p', '調味料：' +
+        slot.seasonings.map(line => itemName(line) + ' ' + grams(line.used_g)).join('、'), 'seasoning-usage'));
       if (!editable) {
         const job = mealJob(id);
         if (kind === 'confirmed' && job && !job.failure && job.draftId === slot.draft_id) {
@@ -3274,6 +3331,211 @@ const pageLock = (() => {
       });
     }
 
+    const hasSeasoningInput = row => row.input.value !== '' || row.input.validity.badInput;
+    const readyToWeigh = row => !row.awaiting && hasSeasoningInput(row);
+
+    function seasoningControls() {
+      $('seasoning-confirm').disabled = seasoningSending || ![...seasoningRows.values()].some(readyToWeigh);
+      $('seasoning-meals').disabled = seasoningSending;
+      $('seasoning-date').disabled = seasoningSending;
+      for (const row of seasoningRows.values()) {
+        row.input.disabled = seasoningSending || row.awaiting === 'retry';
+        row.result.querySelectorAll('button').forEach(button => { button.disabled = seasoningSending; });
+      }
+    }
+
+    function seasoningPreview(row) {
+      const { reading, input, preview } = row;
+      preview.replaceChildren();
+      if (!hasSeasoningInput(row)) return;
+      const gross = input.valueAsNumber;
+      if (!input.validity.valid || !Number.isFinite(gross)) {
+        preview.textContent = '請填 0 至 20,000 g 的含瓶重。';
+        return;
+      }
+      const net = gross - reading.tare_g;
+      if (net < 0) {
+        preview.textContent = '含瓶重不能小於空瓶重。';
+        return;
+      }
+      const diff = reading.multi ? reading.gross_g - gross : reading.book_g - net;
+      const weighed = '秤到 ' + grams(net);
+      if (reading.multi && reading.last_reading_id == null) preview.textContent = weighed + '，第一次秤：只記起點';
+      else if (reading.multi && diff < 0) preview.textContent = weighed + '，比上次重：只記新起點';
+      else if (diff < -0.000001) preview.textContent = weighed + '，比帳上多：只更新克數';
+      else preview.append(weighed + '，這次用了 ', node('strong', grams(Math.max(0, diff))));
+    }
+
+    function updateSeasoningRow(row, reading) {
+      row.reading = reading;
+      row.book.textContent = '帳上約 ' + grams(reading.book_g);
+      row.tare.textContent = reading.tare_basis === 'estimated' ? '空瓶重是估的（' + grams(reading.tare_g) + '）' : '';
+      row.tare.hidden = !row.tare.textContent;
+      seasoningPreview(row);
+    }
+
+    function makeSeasoningRow(reading) {
+      const name = itemName(reading) + (reading.multi ? ' · ' + reading.container : '');
+      const card = node('li', null, 'diet-stack seasoning-row');
+      card.dataset.inventoryId = reading.inventory_id;
+      card.dataset.container = reading.container;
+      const info = node('div');
+      const location = readable(places, reading.location, reading.location);
+      const book = node('p', null, 'diet-meta');
+      const tare = node('p', null, 'diet-meta');
+      info.append(node('strong', name), node('p', location +
+        (reading.state === 'Sealed' ? ' · 未開封' : ''), 'diet-meta'), book, tare);
+      const label = node('label');
+      const input = node('input');
+      Object.assign(input, { type: 'number', inputMode: 'decimal', min: '0', max: '20000', step: 'any' });
+      input.setAttribute('aria-label', name + '含瓶重 g');
+      label.append(node('span', '含瓶重 g', 'diet-meta'), input);
+      const line = node('div', null, 'seasoning-line');
+      line.append(info, label);
+      const preview = node('p', null, 'diet-note seasoning-preview');
+      const result = node('div', null, 'diet-stack seasoning-result');
+      result.setAttribute('aria-live', 'polite');
+      card.append(line, preview, result);
+      const row = { card, input, book, tare, preview, result, name, awaiting: null };
+      input.oninput = () => {
+        row.awaiting = null;
+        result.replaceChildren();
+        seasoningPreview(row);
+        seasoningControls();
+      };
+      updateSeasoningRow(row, reading);
+      return row;
+    }
+
+    function showSeasonings(stock, data) {
+      const enabled = stock?.weigh === true && Array.isArray(stock.seasonings);
+      $('seasoning-zone').hidden = !enabled;
+      if (!enabled) return;
+
+      const now = new Date(Number.isFinite(Date.parse(stock.as_of)) ? stock.as_of : Date.now());
+      const today = chicagoDate.format(now);
+      if (seasoningDate !== today) {
+        seasoningDate = today;
+        const yesterday = new Date(Date.parse(today + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+        $('seasoning-date').replaceChildren(new Option('今天 ' + today, today), new Option('昨天 ' + yesterday, yesterday));
+        const time = slot => Date.parse(slot.confirmed_at ?? slot.logged_at) || 0;
+        const recent = today === data.date ? data.today.filter(slot =>
+          slot.state === 'confirmed' && (slot.kind === 'meal_home' ||
+            slot.kind !== 'meal_out' && !slot.vendor && !slot.outside))
+          .sort((a, b) => time(b) - time(a))[0] : null;
+        const clock = chicagoTime.format(now);
+        const meal = recent?.meal ?? (clock < '10:30' ? 'Breakfast' : clock < '15:00' ? 'Lunch' : 'Dinner');
+        $('seasoning-meals').querySelector('input[value="' + meal + '"]').checked = true;
+      }
+
+      const present = new Set();
+      const cards = stock.seasonings.map(reading => {
+        const key = JSON.stringify([reading.inventory_id, reading.container]);
+        present.add(key);
+        if (!seasoningRows.has(key)) seasoningRows.set(key, makeSeasoningRow(reading));
+        const row = seasoningRows.get(key);
+        if (!seasoningSending && !hasSeasoningInput(row)) updateSeasoningRow(row, reading);
+        return row.card;
+      });
+      for (const [key, row] of seasoningRows) {
+        if (present.has(key)) continue;
+        if (hasSeasoningInput(row) || row.result.childElementCount) cards.push(row.card);
+        else seasoningRows.delete(key);
+      }
+      reconcile($('seasoning-rows'), cards.length ? cards : [node('li', '目前沒有可秤的調料。', 'diet-note')]);
+      seasoningControls();
+    }
+
+    async function sendSeasoning(row, payload) {
+      feedback(row.result, '正在送出…');
+      const outcome = await write(payload);
+      if (outcome.expired) return false;
+      const body = outcome.body;
+      if (outcome.retry && body?.error !== 'db_error') {
+        row.awaiting = 'retry';
+        feedback(row.result, outcome.message, () => sendSeasonings([[row, payload]]));
+        return false;
+      }
+      row.awaiting = null;
+      if (body?.ok) {
+        const oldEvent = row.reading.last_event_id;
+        const book = Math.round(body.book_after_g * 10) / 10;
+        row.input.value = '';
+        updateSeasoningRow(row, { ...row.reading, book_g: book, gross_g: payload.gross_g,
+          last_event_id: body.last_event_id, last_reading_id: body.reading_id, read_at: body.read_at,
+          meal_date: payload.meal_date ?? null, meal: payload.meal ?? null, used_g: body.used_g });
+        for (const other of seasoningRows.values()) {
+          if (other !== row && other.reading.inventory_id === payload.inventory_id &&
+            other.reading.last_event_id === oldEvent && !other.awaiting) {
+            updateSeasoningRow(other, { ...other.reading, book_g: book, last_event_id: body.last_event_id });
+          }
+        }
+        const balance = '帳改成 ' + grams(body.book_after_g);
+        const message = body.mode === 'meal'
+          ? (payload.meal_date === seasoningDate ? '' : payload.meal_date + ' ') + mealNames[payload.meal] +
+            '：' + row.name + '用了 ' + grams(body.used_g) + '，' + balance
+          : body.mode === 'start' ? '已記起點，帳上 ' + grams(body.book_after_g)
+            : body.draft_id == null ? '已記秤重，帳上 ' + grams(body.book_after_g) : '已更新克數，' + balance;
+        feedback(row.result, message);
+        return true;
+      }
+      if (body?.error === 'needs_choice') {
+        row.awaiting = 'choice';
+        feedback(row.result, '帳上 ' + grams(body.book_before_g) + '，秤到 ' + grams(body.net_g) +
+          '，少了 ' + grams(body.diff_g) + '：是這一餐用的嗎？');
+        const actions = node('div', null, 'diet-row');
+        const { id, op, ...fields } = payload;
+        actions.append(...[['meal', '是，記到' + mealNames[payload.meal]], ['correction', '不是，只更新克數']]
+          .map(([choice, label]) => button(label, null, () => sendSeasonings([[row, newPost(op, { ...fields, choice })]]))));
+        row.result.append(actions);
+      } else if (body?.error === 'stale') {
+        if (body.row) updateSeasoningRow(row, { ...row.reading, ...body.row });
+        feedback(row.result, '帳上數字或上次秤重已更新，請核對後再確認。', null, true);
+      } else {
+        const message = body?.error === 'pending_draft' ? '請先處理待確認草稿 #' + body.draft_id + '。'
+          : body?.error === 'not_weighable' ? '這批目前不可秤，請核對庫存。'
+            : body?.reason === 'below_book' ? '秤出的差超過這批帳上克數，請核對後再確認。'
+              : body?.error === 'db_error' ? '無法記錄這一筆，請核對後再確認。' : outcome.message;
+        feedback(row.result, message, null, true);
+      }
+      return false;
+    }
+
+    async function sendSeasonings(queue) {
+      if (seasoningSending) return;
+      const current = session;
+      seasoningSending = true;
+      seasoningControls();
+      let updated = false;
+      try {
+        for (const [row, retry] of queue) {
+          if (session !== current) return;
+          const reading = row.reading;
+          const gross = row.input.valueAsNumber;
+          if (!retry && (!Number.isFinite(gross) || gross < reading.tare_g || gross > 20000)) continue;
+          const meal = $('seasoning-meals').querySelector('input:checked').value;
+          const payload = retry ?? newPost('weigh', {
+            inventory_id: reading.inventory_id, container: reading.container, gross_g: gross,
+            ...(meal === 'none' ? { no_meal: true } : { meal_date: $('seasoning-date').value, meal }),
+            expected_event_id: reading.last_event_id, expected_reading_id: reading.last_reading_id,
+            choice: meal === 'none' ? 'correction' : 'auto',
+          });
+          updated = await sendSeasoning(row, payload) || updated;
+          if (row.awaiting === 'retry') break;
+        }
+      } finally {
+        if (session === current) {
+          seasoningSending = false;
+          seasoningControls();
+          if (updated) void load();
+        }
+      }
+    }
+
+    $('seasoning-confirm').onclick = () => sendSeasonings(
+      [...$('seasoning-rows').children].map(card => [...seasoningRows.values()].find(row => row.card === card))
+        .filter(row => row && readyToWeigh(row)).map(row => [row, null]));
+
     function drawDiet(front) {
       const { date, pending, today, unconfirmed, screenshots_missing } = dietData;
       $('diet-date').textContent = date;
@@ -3369,10 +3631,12 @@ const pageLock = (() => {
       const wantsPicker = breakfast.state === 'none' || !!mealJob(mealKey(data.date, 'Breakfast'))?.picker;
       const hasCountDraft = data.pending.some(draft => draft.kind === 'adjust');
       pickStock = null;
-      if (hasCountDraft || wantsPicker) {
-        let stock;
+      let stock;
+      if (hasCountDraft || wantsPicker || data.weigh === true) {
         try { stock = await read('diet-stock'); } catch {}
         if (session !== current || readId !== dietRead) return;
+      }
+      if (hasCountDraft || wantsPicker) {
         const batches = validStock(stock) ? stock.batches : null;
         draftStock = hasCountDraft ? batches ?? [] : [];
         const items = stock?.pick_lists?.Breakfast;
@@ -3384,6 +3648,7 @@ const pageLock = (() => {
         }
       } else draftStock = [];
       drawDiet(front);
+      showSeasonings(stock, data);
       $('diet-content').hidden = counting;
       $('count-open').hidden = counting || activeTab !== 'inventory';
       showText('diet-version', '');
@@ -5213,6 +5478,11 @@ const pageLock = (() => {
         leaveCount(true, false);
         dietData = null;
         pickStock = null;
+        seasoningRows.clear();
+        seasoningDate = undefined;
+        seasoningSending = false;
+        $('seasoning-zone').hidden = true;
+        $('seasoning-rows').replaceChildren();
         cards.clear();
         meals.clear();
         mealJobs.clear();
