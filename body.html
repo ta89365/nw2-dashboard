@@ -54,7 +54,7 @@
   h3 { font-size: 1.05rem; line-height: 1.35; }
   a { color: var(--accent); text-underline-offset: .2em; }
   :focus-visible { outline: 3px solid var(--t-focus, var(--accent)); outline-offset: 3px; }
-  .shell { max-width: 85rem; margin: auto; padding: 0 2rem 3rem; }
+  .shell { max-width: 85rem; margin: auto; padding: 0 var(--nw2-gutter, 2rem) 3rem; }
   nav { display: flex; padding: .75rem 0; }
   nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; }
   .from-board nav { justify-content: end; }
@@ -120,13 +120,58 @@
     .routines, .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   }
-  @media (min-width: 1100px) { .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-  @media (max-width: 699px) {
+  @media (min-width: 1200px) { .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  @media (width < 700px) {
     .shell { padding-inline: .75rem; }
     .panel { padding: .85rem; }
   }
+  /* 374px：看板入口在窄螢幕避開系統浮層。 */
   @media (max-width: 374px) { .from-board nav { padding-top: 150px; } }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
+  .body-content {
+    display: grid; gap: 1.5rem;
+    --nw2-tracks-tablet: minmax(220px, 1fr) minmax(0, 3fr);
+    --nw2-tracks-wide: minmax(320px, 1fr) minmax(0, 3fr);
+    --nw2-areas: "kpis kpis" "routines charts" "insights charts" "freshness freshness";
+  }
+  .body-kpis { --nw2-area: kpis; }
+  .body-routines { --nw2-area: routines; }
+  .body-insights { --nw2-area: insights; }
+  .body-charts { --nw2-area: charts; container-type: inline-size; }
+  .body-freshness { --nw2-area: freshness; }
+  .kpis { --nw2-cols-tablet: 3; --nw2-cols-wide: 5; }
+  .routines { --nw2-cols-tablet: 1; --nw2-cols-wide: 1; }
+  .charts { --nw2-cols-wide: 2; }
+  .nw2-layout .heading > div { flex: 1 1 0; }
+  .nw2-layout .body-content { gap: 1.25rem; }
+  .metric { padding-block: .7rem; }
+  .nw2-layout .metric-data {
+    margin-top: .35rem;
+    font-size: var(--nw2-meta-size, 16px);
+    line-height: 1.35;
+  }
+  .insight p { max-inline-size: 45em; }
+  .insight summary { line-height: 1.45; }
+  .chart { container-type: inline-size; }
+  .chart svg { overflow: visible; }
+  .chart :is(text, .plot-title) { font-size: var(--nw2-plot-fallback, 24px); }
+  .chart .axis-label { --nw2-plot-min: var(--nw2-axis-size, 12px); --nw2-plot-fallback: 22px; }
+  .chart .plot-title { --nw2-plot-base: 17px; }
+  @supports (font-size: calc(460 * 12px / (100cqw / 1px))) {
+    .chart :is(text, .plot-title) {
+      /* SVG 字級隨 viewBox 縮放，補正後軸標仍有 12 CSS px。 */
+      font-size: max(var(--nw2-plot-base, 15px),
+        calc(460 * var(--nw2-plot-min, var(--nw2-meta-size, 13px)) / (100cqw / 1px)));
+    }
+  }
+  @container (width < 540px) {
+    /* 兩張圖各小於 270px 時改單欄，保留橫軸文字的間距。 */
+    .charts { --nw2-cols-tablet: 1; }
+  }
+  @media (width < 700px) {
+    .metric-data { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .7rem; }
+    .metric-data div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -152,46 +197,48 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout">
 <form class="nw2-lock-form" id="login" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="dashboard-key" type="password" aria-label="Password" autocomplete="current-password" required>
   <button type="submit">Enter</button>
 </form>
-<main class="shell">
-  <nav aria-label="返回"><a id="back" href="hq.html">← Launchpad</a></nav>
+<main class="shell nw2-page nw2-nav-shell">
+  <nav class="nw2-nav nw2-nav-links" aria-label="返回"><a id="back" href="hq.html">← Launchpad</a></nav>
   <section class="panel gate" id="gate" aria-labelledby="gate-title">
     <h1 id="gate-title">健康總覽</h1>
     <p id="message" role="status"></p>
     <button class="button" id="retry" type="button" hidden>重試</button>
   </section>
-  <div id="view" hidden></div>
+  <div class="nw2-nav-content" id="view" hidden></div>
   <template id="dashboard">
-    <header class="heading">
+    <header class="heading nw2-nav">
       <div><h1>健康總覽</h1><p class="subtle" id="as-of"></p></div>
       <button class="button" id="refresh" type="button">更新</button>
     </header>
-    <section aria-labelledby="routines-title">
-      <h2 id="routines-title">今日例行量測</h2>
-      <div class="routines" id="routines"></div>
-    </section>
-    <section aria-labelledby="kpis-title">
-      <h2 id="kpis-title">健康指標</h2>
-      <div class="kpis" id="kpis"></div>
-    </section>
-    <section aria-labelledby="insights-title">
-      <h2 id="insights-title">分析與建議</h2>
-      <div id="insights"></div>
-    </section>
-    <section aria-labelledby="charts-title">
-      <h2 id="charts-title">30 天趨勢</h2>
-      <div class="charts" id="charts"></div>
-    </section>
-    <footer class="panel" aria-labelledby="freshness-title">
-      <h2 id="freshness-title">資料同步時間</h2>
-      <dl class="freshness" id="freshness"></dl>
-      <ul id="notes" hidden></ul>
-    </footer>
+    <div class="body-content nw2-grid nw2-sidebar-layout">
+      <section class="body-routines" aria-labelledby="routines-title">
+        <h2 id="routines-title">今日例行量測</h2>
+        <div class="routines nw2-grid" id="routines"></div>
+      </section>
+      <section class="body-kpis" aria-labelledby="kpis-title">
+        <h2 id="kpis-title">健康指標</h2>
+        <div class="kpis nw2-grid" id="kpis"></div>
+      </section>
+      <section class="body-insights" aria-labelledby="insights-title">
+        <h2 id="insights-title">分析與建議</h2>
+        <div id="insights"></div>
+      </section>
+      <section class="body-charts" aria-labelledby="charts-title">
+        <h2 id="charts-title">30 天趨勢</h2>
+        <div class="charts nw2-grid" id="charts"></div>
+      </section>
+      <footer class="panel body-freshness" aria-labelledby="freshness-title">
+        <h2 id="freshness-title">資料同步時間</h2>
+        <dl class="freshness" id="freshness"></dl>
+        <ul id="notes" hidden></ul>
+      </footer>
+    </div>
   </template>
 </main>
 <script>
@@ -467,15 +514,15 @@ const pageLock = (() => {
     const high = Math.max(low + 2 * step, Math.ceil(end / step) * step);
     const y = (value) => bottom - (value - low) / (high - low) * (bottom - top);
     const precision = Math.min(6, Math.max(0, 1 - Math.floor(Math.log10(step))));
-    svg.append(svgElement('text', { x: 4, y: top - 11 }, units));
+    svg.append(svgElement('text', { x: 4, y: top - 11, class: 'axis-label' }, units));
     for (const tick of [low, (low + high) / 2, high]) {
       svg.append(svgElement('line', { x1: left, x2: right, y1: y(tick), y2: y(tick), class: 'gridline' }));
-      svg.append(svgElement('text', { x: left - 5, y: y(tick) + 4, 'text-anchor': 'end' }, number(tick, precision).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')));
+      svg.append(svgElement('text', { x: left - 5, y: y(tick) + 4, 'text-anchor': 'end', class: 'axis-label' }, number(tick, precision).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')));
     }
     const dateIndices = new Set([0, Math.floor((days.length - 1) / 2), days.length - 1]);
     for (const i of dateIndices) {
       const day = dayText(days[i]);
-      if (day) svg.append(svgElement('text', { x: x(i), y: bottom + 20, 'text-anchor': 'middle' }, day.slice(5).replace('-', '/')));
+      if (day) svg.append(svgElement('text', { x: x(i), y: bottom + 20, 'text-anchor': 'middle', class: 'axis-label' }, day.slice(5).replace('-', '/')));
     }
     if (bars) {
       const width = Math.min(24, (right - left) / days.length * .72);

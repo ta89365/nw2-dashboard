@@ -30,7 +30,7 @@
             --hq:var(--t-series-purple, #b79cf0); --nw2:var(--t-series-blue, #8ab8ff); --pantry:var(--t-series-green, #5fd08a); --audit:var(--t-series-teal, #4fd1c5); --body:var(--t-series-pink, #f472b6); --spawn:var(--t-warn, #f3b35a); --spawn-bg:var(--t-warn-bg, #2a2010); }
   }
   * { box-sizing:border-box; }
-  body { margin:0; padding:20px 16px 40px; font:16px/1.45 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; color:var(--fg); background:var(--bg); }
+  body { margin:0; padding:20px var(--nw2-gutter, 16px) 40px; font:16px/1.45 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; color:var(--fg); background:var(--bg); }
   header { max-width:960px; margin:0 auto 18px; display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   h1 { font-size:22px; margin:0; letter-spacing:.2px; }
   .hint { color:var(--muted); font-size:13px; }
@@ -44,16 +44,16 @@
   .card:active { transform:scale(.99); }
   .card a.main { color:inherit; text-decoration:none; display:block; }
   .card .name { font-size:17px; font-weight:700; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .card .name .ver { font-size:12px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--line); color:var(--fg); }
+  .card .name .ver { font-size:var(--nw2-meta-size, 12px); font-weight:700; padding:2px 8px; border-radius:999px; background:var(--line); color:var(--fg); }
   .card .role { font-size:13px; color:var(--muted); }
-  .card .meta { font-size:12px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px; }
+  .card .meta { font-size:var(--nw2-meta-size, 12px); color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px; }
   .card.spawning { border-color:var(--spawn); background:var(--spawn-bg); }
   .card.spawning .ver { background:var(--t-warn-bg, var(--spawn)); color:var(--t-warn, #fff); }
-  .badge { font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; color:var(--t-on-series, #fff); }
+  .badge { font-size:var(--nw2-meta-size, 11px); font-weight:700; padding:2px 7px; border-radius:6px; color:var(--t-on-series, #fff); }
   .badge.hq { background:var(--hq); } .badge.nw2 { background:var(--nw2); } .badge.pantry { background:var(--pantry); }
   .badge.audit { background:var(--audit); } .badge.body { background:var(--body); }
   .open { display:inline-block; margin-top:4px; padding:8px 12px; border-radius:10px; background:var(--t-accent, var(--link)); color:var(--t-on-accent, #fff) !important; text-decoration:none; font-weight:700; font-size:14px; text-align:center; }
-  .copy { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:8px; padding:4px 8px; font-size:12px; cursor:pointer; }
+  .copy { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:8px; padding:4px 8px; font-size:var(--nw2-meta-size, 12px); cursor:pointer; }
   .copy:hover { color:var(--fg); }
   .copy.ok { color:var(--pantry); border-color:var(--pantry); }
   .copy-manual input { display:block; width:100%; margin-top:4px; padding:6px; font:inherit; color:var(--t-control-text, var(--fg)); background:var(--t-control, var(--card)); border:1px solid var(--t-border-strong, var(--line)); border-radius:6px; }
@@ -84,7 +84,7 @@
   .access-card .badge { margin-top:auto; color:var(--t-on-accent, var(--card)); background:var(--t-accent, var(--link)); }
   .access-card.is-pending .badge { color:var(--muted); background:var(--line); }
   #access-feedback:not(:empty) { margin:10px 0 0; }
-  @media (max-width:740px) { .access-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+  @media (width < 700px) { .access-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   .pin { display:flex; align-items:center; gap:14px; margin:0 0 18px; padding:16px 18px; border-radius:16px;
          background:var(--t-accent, #0a5bd3); color:var(--t-on-accent, #fff); text-decoration:none; box-shadow:var(--t-shadow, 0 2px 10px #0002); }
   .pin:hover { background:var(--t-accent-hover, #0a5bd3); filter:var(--t-hover-filter, brightness(1.08)); }
@@ -94,10 +94,17 @@
   .pin-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
   .pin-title { font-size:18px; font-weight:700; }
   .pin-sub { font-size:13px; color:var(--t-on-accent, color-mix(in srgb, currentColor 92%, transparent)); overflow-wrap:anywhere; }
-  footer { max-width:960px; margin:26px auto 0; color:var(--muted); font-size:12px; line-height:1.6; }
-  footer code { font-size:12px; background:var(--card); border:1px solid var(--line); padding:1px 5px; border-radius:5px; }
-  @media (max-width:520px) { body { padding:14px 12px 32px; } .grid { grid-template-columns:minmax(0, 1fr); } }
+  footer { max-width:960px; margin:26px auto 0; color:var(--muted); font-size:var(--nw2-meta-size, 12px); line-height:1.6; }
+  footer code { font-size:var(--nw2-meta-size, 12px); background:var(--card); border:1px solid var(--line); padding:1px 5px; border-radius:5px; }
+  @media (width < 700px) { body { padding:14px 12px 32px; } .grid { grid-template-columns:minmax(0, 1fr); } }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
+  .nw2-nav { justify-content: space-between; }
+  .access-grid { --nw2-cols-phone: 2; --nw2-cols-tablet: 3; --nw2-cols-wide: 4; --nw2-cols-max: 6; }
+  .card .role, .pin-sub { max-inline-size: 45em; }
+  .card .meta { flex-wrap: wrap; }
+  .access-card .role { font-size: var(--nw2-body-size, 13px); }
+  .empty, .err { font-size: var(--nw2-body-size, 14px); }
+  @media (min-width: 1200px) { .nw2-nav .history-controls { flex-basis: auto; } }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -123,15 +130,15 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout">
 <form class="nw2-lock-form" id="keyForm" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="keyIn" type="password" aria-label="Password" autocomplete="current-password" required>
   <button type="submit">Enter</button>
 </form>
-<header>
+<header class="nw2-page nw2-nav">
   <h1>NW2 Launchpad</h1>
-  <div class="hint" id="updated">讀取中…</div>
+  <div class="hint nw2-meta" id="updated">讀取中…</div>
   <div class="history-controls">
     <label for="history-date">那一天是哪一代？</label>
     <input id="history-date" type="date" aria-describedby="history-timezone">
@@ -139,7 +146,7 @@ html.nw2-locked body > .nw2-lock-form {
     <span class="hint" id="history-timezone">休士頓時間</span>
   </div>
 </header>
-<main>
+<main class="nw2-page">
   <a id="inbox-pin" class="pin" href="https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/hq-go?role=NW2-Inbox">
     <span class="pin-icon" aria-hidden="true">📥</span>
     <span class="pin-text"><span class="pin-title">丟進 NW2-Inbox</span>
@@ -151,7 +158,7 @@ html.nw2-locked body > .nw2-lock-form {
   </section>
   <section aria-labelledby="access-heading">
     <h2 id="access-heading">入口</h2>
-    <div id="access-cards" class="access-grid"></div>
+    <div id="access-cards" class="access-grid nw2-grid"></div>
     <p id="access-feedback" class="hint" role="status"></p>
   </section>
   <div id="main"><div class="empty">讀取中…</div></div>
@@ -162,8 +169,8 @@ html.nw2-locked body > .nw2-lock-form {
     </details>
   </section>
 </main>
-<footer>
-  點「開啟」進現任對話。每個角色的固定入口是 <code>hq-go?role=角色</code>，可先複製存成書籤，登記現任連結後即可使用，換代也沿用。橘色卡＝接班人正在出生中。
+<footer class="nw2-page">
+  <p class="nw2-prose">點「開啟」進現任對話。每個角色的固定入口是 <code>hq-go?role=角色</code>，可先複製存成書籤，登記現任連結後即可使用，換代也沿用。橘色卡＝接班人正在出生中。</p>
 </footer>
 <script>
 // Store a proof only after the backend accepts this credential.
@@ -282,7 +289,7 @@ function card(r, cls, current) {
   const ver = r.version ?? (r.chat_name || "").split(" V").pop();
   const link = esc(r.link);
   const entry = current
-    ? `<a class="open" href="${link}">${spawning ? "開啟現任 " : "開啟 "}${esc(current.chat_name)}</a>`
+    ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟現任 " : "開啟 "}${esc(current.chat_name)}</a>`
     : '<div class="role">現任連結未登記。可先複製固定入口，登記後即可使用。</div>';
   return `<div class="card ${spawning ? "spawning" : ""}">
     <div class="name"><span class="badge ${cls}">${esc(BADGE[cls] || "HQ")}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
@@ -386,7 +393,7 @@ function historyDates(row) {
 
 function historyLink(row) {
   if (row.url && /^https:\/\//i.test(row.url)) {
-    const link = makeElement("a", "開啟", "history-link");
+    const link = makeElement("a", "開啟", "history-link nw2-target");
     link.href = row.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
@@ -431,7 +438,7 @@ function historyByRole(rows) {
 
 function historyRoleCards(groups, renderVersions, emptyText) {
   if (!groups.size) return makeElement("p", emptyText, "history-status");
-  const grid = makeElement("div", "", "grid");
+  const grid = makeElement("div", "", "grid nw2-grid");
   for (const [role, versions] of groups) {
     const card = makeElement("article", "", "card");
     card.append(makeElement("h3", role, "history-role"), renderVersions(versions));
@@ -584,7 +591,7 @@ async function load() {
         const mine = rows.filter((r) => !used.has(r) && g.test(r));
         if (!mine.length) continue;
         mine.forEach((r) => used.add(r));
-        html += `<section><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid">${mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("")}</div></section>`;
+        html += `<section><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid nw2-grid">${mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("")}</div></section>`;
       }
       main.innerHTML = html;
       const now = new Date();

@@ -17,7 +17,7 @@
             --audit:var(--t-series-teal, #4fd1c5); --spawn:var(--t-warn, #f3b35a); --spawn-bg:var(--t-warn-bg, #2a2010); }
   }
   * { box-sizing:border-box; }
-  body { margin:0; padding:20px 16px 40px; font:16px/1.45 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; color:var(--fg); background:var(--bg); overflow-wrap:anywhere; }
+  body { margin:0; padding:20px var(--nw2-gutter, 16px) 40px; font:16px/1.45 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; color:var(--fg); background:var(--bg); overflow-wrap:anywhere; }
   header, main { max-width:960px; margin:0 auto; }
   header { margin-bottom:18px; }
   nav, .heading, .chat, .actions, .edit-form { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
@@ -39,7 +39,7 @@
   .message:empty { display:none; }
   .meter { display:flex; gap:8px; align-items:center; font-size:28px; font-weight:700; }
   .meter.stale, .meter.missing { color:var(--muted); }
-  .badge { display:inline-block; padding:2px 7px; border-radius:6px; background:var(--t-surface-2, var(--line)); color:var(--fg); font-size:12px; font-weight:700; }
+  .badge { display:inline-block; padding:2px 7px; border-radius:6px; background:var(--t-surface-2, var(--line)); color:var(--fg); font-size:var(--nw2-meta-size, 12px); font-weight:700; }
   .badge.rotation { color:var(--spawn); background:var(--spawn-bg); }
   .button, input { min-height:44px; padding:8px 12px; border:1px solid var(--t-border-strong, var(--line)); border-radius:8px; background:var(--t-control, var(--card)); color:var(--t-control-text, var(--fg)); font:inherit; font-size:14px; }
   .button { display:inline-flex; align-items:center; color:var(--link); border-color:var(--link); font-weight:700; cursor:pointer; text-decoration:none; }
@@ -50,11 +50,23 @@
   #archive[open] > summary { margin-bottom:12px; }
   .versions ul { margin:0; padding-inline-start:20px; }
   .versions li + li { margin-top:4px; }
-  @media (max-width:520px) {
+  @media (width < 700px) {
     body { padding:14px 12px 32px; }
     .grid { grid-template-columns:minmax(0, 1fr); }
   }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
+  .nw2-nav .nw2-nav-links { margin-bottom: 0; }
+  .nw2-nav .heading { flex: 1 1 auto; }
+  #quota { --nw2-cols-wide: 2; }
+  .case > h3 { grid-column: 1 / -1; }
+  .thread-area { grid-column: span var(--nw2-area-span, 1); }
+  .thread-area:has(article:nth-child(2)) { --nw2-area-span: min(2, var(--nw2-columns)); }
+  .thread-area:has(article:nth-child(3)), #archived .thread-area { --nw2-area-span: var(--nw2-columns); }
+  .thread-area > .grid {
+    --nw2-cols-tablet: var(--nw2-area-span, 1);
+    --nw2-cols-wide: var(--nw2-area-span, 1);
+  }
+  .card .actions > *, .card .edit-form > * { max-inline-size: 100%; }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -80,20 +92,20 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout">
 <form class="nw2-lock-form" id="key-form" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="key-in" type="password" aria-label="Password" autocomplete="current-password" required>
   <button type="submit">Enter</button>
 </form>
-<header>
-  <nav aria-label="相關頁面"><a href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a></nav>
+<header class="nw2-page nw2-nav">
+  <nav class="nw2-nav-links" aria-label="相關頁面"><a href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a></nav>
   <div class="heading"><h1>審計討論線</h1><div id="updated" class="meta"></div></div>
 </header>
-<main>
+<main class="nw2-page">
   <div id="notice" class="message" role="status"></div>
   <div id="content" hidden>
-    <div id="quota" class="grid" role="group" aria-label="週用量"></div>
+    <div id="quota" class="grid nw2-grid" role="group" aria-label="週用量"></div>
     <section aria-labelledby="active-heading">
       <h2 id="active-heading">Active · 進行中</h2>
       <div id="active"></div>
@@ -258,7 +270,7 @@ function versionsList(versions = []) {
     const dates = [dateText(houstonDay, version.started_at), dateText(houstonDay, version.retired_at)].filter(Boolean);
     const row = element("li", [`V${version.version}`, dates.join("–")].filter(Boolean).join(" · "));
     if (typeof version.url === "string" && /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/.test(version.url)) {
-      row.append(" · ", link("開啟", version.url));
+      row.append(" · ", link("開啟", version.url, "nw2-target"));
     }
     list.append(row);
   }
@@ -408,17 +420,19 @@ function groups(threads, readOnly = false) {
     areas.get(area).push(thread);
   }
   return Array.from(cases, ([caseId, areas]) => {
-    const group = element("div", "", "case");
+    const group = element("div", "", "case nw2-grid");
     group.append(element("h3", caseId || "未分案件"));
     for (const [area, members] of areas) {
-      const grid = element("div", "", "grid");
+      const grid = element("div", "", "grid nw2-grid");
       for (const thread of members) {
         const edit = edits.get(thread.code);
         if (edit && thread.archive_state !== "active") delete edit.archiveState;
         grid.append(threadCard(thread, readOnly));
       }
-      if (!readOnly) group.append(element("h4", area || "未分區"));
-      group.append(grid);
+      const areaGroup = element("div", "", "thread-area");
+      if (!readOnly) areaGroup.append(element("h4", area || "未分區"));
+      areaGroup.append(grid);
+      group.append(areaGroup);
     }
     return group;
   });

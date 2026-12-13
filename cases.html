@@ -41,7 +41,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);o
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:var(--accent)}
 h1,h2,h3,p{margin:0}
-.page{max-width:1320px;margin:0 auto;padding:14px 28px 28px}
+.page{max-width:1320px;margin:0 auto;padding:14px var(--nw2-gutter, 28px) 28px}
 
 /* ── 頂部：標題＋四個總數 ── */
 .top{display:grid;grid-template-columns:auto 1fr;gap:10px 28px;align-items:end;margin-bottom:9px}
@@ -55,9 +55,9 @@ h1,h2,h3,p{margin:0}
 .kpi span{font-size:13.5px;color:var(--sub);line-height:1.25}
 .kpi.ben{background:var(--ben-bg);border-color:var(--lamp-ben)}
 .kpi.ben b,.kpi.ben span{color:var(--ben-ink)}
-.kpi em{font-style:normal;font-size:12px;color:var(--sub);display:block}
+.kpi em{font-style:normal;font-size:var(--nw2-meta-size, 12px);color:var(--sub);display:block}
 
-.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--sub);margin:0 2px 8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:var(--nw2-meta-size, 12.5px);color:var(--sub);margin:0 2px 8px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 
 /* 狀態燈：圓點＋2px 表面色外環；一律旁邊有文字 */
@@ -76,7 +76,7 @@ h1,h2,h3,p{margin:0}
 .side{display:flex;flex-direction:column;gap:9px;min-width:0}
 .head{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px;border-radius:8px}
 .head:focus-visible{outline:3px solid var(--t-focus, var(--accent));outline-offset:3px}
-.head .bind{grid-column:1/-1;font-size:12.5px;font-weight:400;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .bind{grid-column:1/-1;font-size:var(--nw2-meta-size, 12.5px);font-weight:400;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .head .more{font-size:13px;color:var(--accent);font-weight:500;white-space:nowrap}
 .head:hover .more{text-decoration:underline}
 .head{width:100%}
@@ -86,8 +86,8 @@ h1,h2,h3,p{margin:0}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tile{border:1px solid var(--line);border-radius:10px;padding:5px 8px 6px;min-width:0}
 .tile b{font:600 19px/1.1 var(--numeric)}
-.tile b small{font-size:12px;color:var(--sub);font-weight:500}
-.tile span{display:block;font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile b small{font-size:var(--nw2-meta-size, 12px);color:var(--sub);font-weight:500}
+.tile span{display:block;font-size:var(--nw2-meta-size, 11.5px);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.ben{background:var(--ben-bg);border-color:transparent}
 .tile.ben b,.tile.ben span{color:var(--ben-ink)}
 .tile .late{color:var(--bad);font-weight:700}
@@ -104,22 +104,22 @@ h1,h2,h3,p{margin:0}
 .seg[data-s="run"] i{background:var(--lamp-run)}
 .seg[data-s="other"] i{background:var(--lamp-other)}
 .seg[data-s="done"] i{background:var(--lamp-done)}
-.seg span{font-size:11px;color:var(--sub);text-align:center;white-space:nowrap}
+.seg span{font-size:var(--nw2-meta-size, 11px);color:var(--sub);text-align:center;white-space:nowrap}
 .seg[data-s]:not([data-s="none"]) span{color:var(--ink);font-weight:500}
-.strip-cap{font-size:11.5px;color:var(--sub);display:flex;justify-content:space-between}
+.strip-cap{font-size:var(--nw2-meta-size, 11.5px);color:var(--sub);display:flex;justify-content:space-between}
 
 /* agent 列：誰｜最後動作｜正在做｜等誰 */
 .main{min-width:0;display:flex;flex-direction:column}
 .cols,.agent{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) 150px;gap:14px;align-items:center}
-.cols{font-size:11.5px;color:var(--sub);padding:0 0 5px;letter-spacing:.3px}
+.cols{font-size:var(--nw2-meta-size, 11.5px);color:var(--sub);padding:0 0 5px;letter-spacing:.3px}
 .agent{border-top:1px solid var(--line);padding:8px 0;min-height:52px}
 .who{display:flex;gap:10px;align-items:center;min-width:0}
 .who .txt{min-width:0}
 .who b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who small{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{display:block;font-size:var(--nw2-meta-size, 12px);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell{min-width:0}
 .cell .t{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cell small{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell small{display:block;font-size:var(--nw2-meta-size, 12px);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell small.stuck{color:var(--bad);font-weight:700}
 .mlabel{display:none}
 .chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--chip);white-space:nowrap}
@@ -132,9 +132,9 @@ h1,h2,h3,p{margin:0}
 .fsteps i[data-s="done"]{background:var(--lamp-done)}
 .fsteps i[data-s="ben"]{background:var(--lamp-ben)}
 .fsteps i[data-s="run"]{background:var(--lamp-run)}
-.fsteps em{font-style:normal;font-size:11px;color:var(--sub);margin-left:4px;line-height:1.1;white-space:nowrap}
+.fsteps em{font-style:normal;font-size:var(--nw2-meta-size, 11px);color:var(--sub);margin-left:4px;line-height:1.1;white-space:nowrap}
 .empty{border-top:1px solid var(--line);padding:12px 0;color:var(--sub);font-size:14px}
-.recent{display:flex;gap:6px 18px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:7px;margin-top:auto;font-size:12.5px;color:var(--sub)}
+.recent{display:flex;gap:6px 18px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:7px;margin-top:auto;font-size:var(--nw2-meta-size, 12.5px);color:var(--sub)}
 .recent b{font-weight:500;color:var(--ink);font-family:var(--numeric);margin-right:4px}
 .recent .lbl{font-weight:700;color:var(--sub)}
 .recent>span{min-width:0}
@@ -177,70 +177,70 @@ h1,h2,h3,p{margin:0}
 .pbc-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pbc-lists>div+div{border-left:1px solid var(--line);padding-left:12px}
 .pbc-lists h4{font-size:14px;margin:0 0 4px}
-.pbc-lists time{display:block;color:var(--sub);font:12.5px var(--numeric);margin-top:2px}
+.pbc-lists time{display:block;color:var(--sub);font:var(--nw2-meta-size, 12.5px) var(--numeric);margin-top:2px}
 .thread{border-top:1px solid var(--line);padding:10px 0 8px}
 .thread:first-of-type{border-top:0;padding-top:2px}
 .thread-top{display:flex;align-items:center;gap:10px}
 .thread-top b{font-size:15.5px}
 .thread-top .chip{margin-left:auto}
-.thread .meta{font-size:12.5px;color:var(--sub);margin:2px 0 6px 22px}
-.track{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 10px;align-items:center;margin-left:22px;font-size:12.5px}
+.thread .meta{font-size:var(--nw2-meta-size, 12.5px);color:var(--sub);margin:2px 0 6px 22px}
+.track{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 10px;align-items:center;margin-left:22px;font-size:var(--nw2-meta-size, 12.5px)}
 .track>span{color:var(--sub)}
 .steps{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
-.step{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-family:var(--numeric);white-space:nowrap}
+.step{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);font-size:var(--nw2-meta-size, 12px);font-family:var(--numeric);white-space:nowrap}
 .step[data-s="done"]{border-color:transparent;background:var(--good-bg);color:var(--good)}
 .step[data-s="cur"]{border-color:var(--lamp-ben);color:var(--ben-ink);background:var(--ben-bg);font-weight:600}
 .step[data-s="final"]{border-color:var(--lamp-done);color:var(--good);font-weight:600}
 .step[data-s="run"]{border-color:var(--lamp-run);color:var(--accent)}
-.steps .arr{color:var(--t-text-2, var(--line));font-size:11px}
+.steps .arr{color:var(--t-text-2, var(--line));font-size:var(--nw2-meta-size, 11px)}
 .log{margin:6px 0 0 22px;padding:0;list-style:none;font-size:13px}
-.log time{flex:none;width:76px;color:var(--sub);font-family:var(--numeric);font-size:12px;padding-top:1px}
+.log time{flex:none;width:76px;color:var(--sub);font-family:var(--numeric);font-size:var(--nw2-meta-size, 12px);padding-top:1px}
 .item{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .item:first-of-type{border-top:0}
 .item .t{flex:1;min-width:0}
-.item .r{flex:none;font-size:12.5px;color:var(--sub);text-align:right}
+.item .r{flex:none;font-size:var(--nw2-meta-size, 12.5px);color:var(--sub);text-align:right}
 .item details summary{list-style:none;cursor:pointer}
 .item details summary::-webkit-details-marker{display:none}
-.item details summary::after{content:' 展開';color:var(--accent);font-size:12.5px}
+.item details summary::after{content:' 展開';color:var(--accent);font-size:var(--nw2-meta-size, 12.5px)}
 .item details[open] summary::after{content:' 收起'}
 .item details p{font-size:13px;color:var(--sub);margin-top:3px}
 .days{font-family:var(--numeric);font-weight:600}
 .days.stuck{color:var(--bad)}
 .bar{display:flex;gap:2px;height:10px;margin:4px 0 6px}
 .bar i{display:block;height:100%;border-radius:4px}
-.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--sub)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--nw2-meta-size, 12.5px);color:var(--sub)}
 .key span{display:inline-flex;align-items:center;gap:5px}
 .key i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .key b{color:var(--ink);font-family:var(--numeric);font-weight:600}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.facts div{font-size:12.5px;color:var(--sub)}
+.facts div{font-size:var(--nw2-meta-size, 12.5px);color:var(--sub)}
 .facts b{display:block;font:600 18px/1.2 var(--numeric);color:var(--ink)}
 .facts b .late{font-size:13px}
 .facts+.facts,.box>.more-list+.facts{margin-top:8px}
 
-/* ── Surface 直向／平板（≤1100）：案件卡改上下 ── */
-@media (max-width:1100px){
+/* ── 平板及手機：案件卡改上下 ── */
+@media (width < 1200px){
   .case{grid-template-columns:minmax(0,1fr)}
   .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;align-items:start}
   .head{grid-column:1/-1}
 }
-/* ── 手機直向（≤700） ── */
-@media (max-width:700px){
-  body{font-size:15px}
-  .page{padding:10px 16px 24px}
+/* ── 手機直向 ── */
+@media (width < 700px){
+  body{font-size:var(--nw2-body-size, 15px)}
+  .page{padding:10px var(--nw2-gutter, 16px) 24px}
   .top{grid-template-columns:minmax(0,1fr)}
   .title h1{font-size:24px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .kpi{padding:8px 12px;gap:8px}
   .kpi b{font-size:24px}
-  .kpi span{font-size:12.5px}
-  .legend{gap:3px 12px;font-size:12px}
+  .kpi span{font-size:var(--nw2-meta-size, 12.5px)}
+  .legend{gap:3px 12px;font-size:var(--nw2-meta-size, 12px)}
   .case{padding:12px 14px 10px;border-radius:16px}
   .side{display:flex;align-items:stretch}
   .cols{display:none}
   .agent{grid-template-columns:40px minmax(0,1fr);gap:2px 8px;padding:9px 0;align-items:baseline}
   .agent .who{grid-column:1/-1;margin-bottom:3px}
-  .mlabel{display:block;font-size:12px;color:var(--sub)}
+  .mlabel{display:block;font-size:var(--nw2-meta-size, 12px);color:var(--sub)}
   .cell .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .cell small{display:block}
   .cell.wait{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -255,6 +255,36 @@ h1,h2,h3,p{margin:0}
   .facts{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
+/* 案件摘要和討論線在電腦級距並排。 */
+.kpis { --nw2-cols-phone: 2; --nw2-cols-tablet: 4; --nw2-cols-wide: 4; }
+.nw2-layout .kpis { gap: 8px; }
+.tiles, .facts { --nw2-cols-phone: 2; --nw2-cols-tablet: 3; }
+.nw2-layout .tiles { gap: 6px; }
+.nw2-layout .facts { gap: 8px; }
+.case-card {
+  --nw2-cols-tablet: 1;
+  --nw2-tracks-wide: clamp(276px, 24vw, 320px) minmax(0, 1fr);
+}
+.nw2-layout .case-card { gap: 4px 22px; }
+.title.nw2-nav { gap: 0; }
+.title > * { flex-basis: 100%; }
+.title .nw2-nav-links { margin-bottom: 0; }
+.case-card .head { align-content: center; }
+.case-card .cell .t, .thread-text, .item, .empty { font-size: var(--nw2-body-size, 14px); }
+.sheet-head > div { min-width: 0; }
+.sheet .step, .item .r { white-space: normal; min-width: 0; }
+.sheet .box > p, .item details p { max-inline-size: 45em; }
+.sheet { --nw2-dialog-radius: var(--radius); }
+@media (min-width: 1200px) { .agent { padding-block: 7px; } }
+@media (700px <= width < 1200px) {
+  .top { grid-template-columns: minmax(0, 1fr); }
+  .title > :is(h1, .sub) { flex-basis: auto; }
+  .title .sub { margin-inline-start: 12px; }
+}
+@media (width < 700px) {
+  .nw2-layout .sheet .pbc-lists { gap: 8px; }
+  .nw2-layout .sheet .pbc-lists > div + div { padding-left: 8px; }
+}
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -280,20 +310,20 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout">
 <form class="nw2-lock-form" id="password-form" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="password" type="password" aria-label="Password" autocomplete="current-password" required>
   <button type="submit">Enter</button>
 </form>
-<div class="page" id="overview">
+<div class="page nw2-page" id="overview">
   <header class="top">
-    <div class="title">
-      <nav aria-label="相關頁面"><a href="hq.html">← Launchpad</a><a href="audit.html">審計討論線 →</a></nav>
+    <div class="title nw2-nav">
+      <nav class="nw2-nav-links" aria-label="相關頁面"><a href="hq.html">← Launchpad</a><a href="audit.html">審計討論線 →</a></nav>
       <h1>案件進度</h1>
       <p class="sub" id="asof"></p>
     </div>
-    <div class="kpis" id="kpis" role="group" aria-label="總數"></div>
+    <div class="kpis nw2-grid" id="kpis" role="group" aria-label="總數"></div>
   </header>
     <div class="message" id="message" hidden>
       <span id="status" role="status"></span><button class="action" id="retry" type="button" hidden>重試</button>
@@ -310,7 +340,7 @@ html.nw2-locked body > .nw2-lock-form {
   <main id="cases" aria-label="案件"></main>
 </div>
 <div class="scrim" id="scrim" hidden></div>
-<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></aside>
+<aside class="sheet nw2-dialog" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></aside>
 
 <script>
 // Store a proof only after the backend accepts this credential.
@@ -537,12 +567,12 @@ function agentRow(t) {
   const versions = join(t.round, t.chat_version && `對話 V${count(t.chat_version)}`,
     t.doc_version && `文件 ${t.doc_version}${t.final_version ? `（定稿 ${t.final_version}）` : ''}`);
   const rotation = `換代 ${count(t.rotation?.work)}/${count(t.rotation?.max ?? 15)} · 待辦 ${count(t.open_todos)}`;
-  return `<div class="agent" data-s="${t.waiting_on}">
+  return `<div class="agent nw2-row" data-s="${t.waiting_on}">
     <div class="who"><i class="lamp" data-s="${t.waiting_on}"></i><div class="txt">
       <b title="${esc(t.label)}">${esc(clip(t.label || t.code, 22))}</b><small title="${esc(versions)}">${esc(versions)}</small>${f}</div></div>
-    <span class="mlabel">最後</span><div class="cell">${clipped(last.text || '—', 22)}<small class="${stuck ? 'stuck' : ''}">${lastTime}</small></div>
-    <span class="mlabel">正在</span><div class="cell">${clipped(t.doing?.text || '—', 22)}<small>${rotation}</small></div>
-    <span class="mlabel">等誰</span><div class="cell wait"><span class="chip" data-w="${t.waiting_on}">${WAIT[t.waiting_on]}</span>
+    <span class="mlabel nw2-cell-label">最後</span><div class="cell">${clipped(last.text || '—', 22)}<small class="${stuck ? 'stuck' : ''}">${lastTime}</small></div>
+    <span class="mlabel nw2-cell-label">正在</span><div class="cell">${clipped(t.doing?.text || '—', 22)}<small>${rotation}</small></div>
+    <span class="mlabel nw2-cell-label">等誰</span><div class="cell wait"><span class="chip" data-w="${t.waiting_on}">${WAIT[t.waiting_on]}</span>
       <small title="${esc(t.waiting_text)}">${esc(clip(t.waiting_text, 12))}</small></div>
   </div>`;
 }
@@ -556,14 +586,14 @@ function refreshRow(c) {
   const wait = b.ben
     ? `<span class="chip" data-w="ben">你 ${count(b.ben)}</span><small>其他 ${others} 件</small>`
     : `<span class="chip" data-w="other">對方 ${others}</span><small>你 0 件</small>`;
-  return `<div class="agent daily">
+  return `<div class="agent nw2-row daily">
     <div class="who"><i class="lamp" data-s="${fresh ? 'auto' : 'stale'}"></i><div class="txt"><b>每日盤點（Codex）</b>
       <small>信件、PBC、底稿</small></div></div>
-    <span class="mlabel">最後</span><div class="cell"><span class="t">${dated ? '盤點完、已上傳' : '尚未提供盤點時間'}</span>
+    <span class="mlabel nw2-cell-label">最後</span><div class="cell"><span class="t">${dated ? '盤點完、已上傳' : '尚未提供盤點時間'}</span>
       <small class="${dated && !fresh ? 'stuck' : ''}">${fresh ? join(when(c.as_of), ago(c.as_of)) : dated ? `資料停在 ${when(c.as_of)}` : ''}</small></div>
-    <span class="mlabel">正在</span><div class="cell"><span class="t">${c.pbcStats ? `追 PBC ${pbcOpen(c.pbcStats)} 項` : 'PBC 未提供'}、待辦 ${ballTotal(b)} 件</span>
+    <span class="mlabel nw2-cell-label">正在</span><div class="cell"><span class="t">${c.pbcStats ? `追 PBC ${pbcOpen(c.pbcStats)} 項` : 'PBC 未提供'}、待辦 ${ballTotal(b)} 件</span>
       <small>${join(b.oldest_days != null ? `最久 ${count(b.oldest_days)} 天` : '', `檔案變動 ${c.changed}`)}</small></div>
-    <span class="mlabel">球在</span><div class="cell wait">${wait}</div>
+    <span class="mlabel nw2-cell-label">球在</span><div class="cell wait">${wait}</div>
   </div>`;
 }
 
@@ -578,12 +608,12 @@ function caseCard(c) {
   const p = c.pbcStats;
   const recent = c.events.slice(0, 3).map(event =>
     `<span><b>${when(event.at)}</b>${clipped(event.text, 20)}</span>`).join('');
-  return `<article class="case case-card" data-case="${esc(c.case_key)}">
+  return `<article class="case case-card nw2-grid" data-case="${esc(c.case_key)}">
     <div class="side">
       <h2 class="case-name"><button class="head" type="button" data-open="${esc(c.case_key)}" aria-haspopup="dialog">
         <span class="name" title="${esc(c.name)}">${esc(clip(c.shortName, 12))}</span><span class="more">看細節 ›</span>
         <span class="bind" title="${esc(binders)}">${esc(binders)}</span></button></h2>
-      <div class="tiles">
+      <div class="tiles nw2-grid">
         <div class="tile ${c.asks ? 'ben' : 'zero'}"><b>${c.asks}</b><span>待你決定</span></div>
         <div class="tile">${p ? `<b>${pbcOpen(p)}<small>/${count(p.total)}</small></b><span>PBC 未收</span>${bar(p, PBC, 'pbcbar')}`
           : '<b>—</b><span>PBC 未提供</span>'}</div>
@@ -593,8 +623,8 @@ function caseCard(c) {
       <div class="strips">${c.binders.length
         ? c.binders.map(id => strip(c.threads.filter(t => t.case_id === id), id)).join('') : strip(c.threads)}</div>
     </div>
-    <div class="main">
-      <div class="cols" aria-hidden="true"><span>負責的 agent</span><span>最後動作</span><span>正在做</span><span>等誰</span></div>
+    <div class="main nw2-table">
+      <div class="cols nw2-row-head" aria-hidden="true"><span>負責的 agent</span><span>最後動作</span><span>正在做</span><span>等誰</span></div>
       ${c.threads.length ? c.threads.map(agentRow).join('') : `<div class="empty">${threadMessage(c)}</div>`}
       ${refreshRow(c)}
       <div class="recent"><span class="lbl">最近</span>${recent || '<span>14 天內沒有動靜</span>'}</div>
@@ -666,7 +696,7 @@ function threadBox(t, unique) {
   const log = bounded(rows(t.events), e => `<div class="log-entry"><time>${when(e.at)}</time>${clipped(unique(e.text, '討論線'), 36)}</div>`,
     3, '再看', '筆');
   const link = typeof t.claude_url === 'string' && t.claude_url.startsWith('https://claude.ai/')
-    ? `<a class="open-chat" href="${esc(t.claude_url)}" target="_blank" rel="noopener noreferrer">開對話</a>` : '';
+    ? `<a class="open-chat nw2-target" href="${esc(t.claude_url)}" target="_blank" rel="noopener noreferrer">開對話</a>` : '';
   return `<div class="thread">
     <div class="thread-top"><i class="lamp" data-s="${t.waiting_on}"></i><b>${esc(t.label || t.code)}</b>
       <span class="chip" data-w="${t.waiting_on}">${WAIT[t.waiting_on]}${t.waiting_text ? `：${esc(clip(t.waiting_text, 12))}` : ''}</span></div>
@@ -722,14 +752,14 @@ function sheetMarkup(c) {
   const changes = c.file_changes;
   const filesChanged = rows(changes?.counts).filter(x => ['workpapers', 'pbc_inbox'].includes(x.role))
     .reduce((s, row) => s + changeTotal(row), 0);
-  const totals = `<div class="facts">
+  const totals = `<div class="facts nw2-grid">
     <div><b>${['ok', 'stale'].includes(changes?.status) ? filesChanged : '—'}</b>收件區／底稿 昨天起變動</div>
     <div><b>${changes?.workpapers_recent14 == null ? '—' : count(changes.workpapers_recent14)}</b>底稿近 14 天改過</div></div>`;
   const projectCard = p => `<div><b>${count(p.open)} ${p.overdue ? `<span class="late">逾期 ${count(p.overdue)}</span>` : ''}</b>
     ${esc(p.project)}${p.next_date ? ` · ${when(p.next_date)}` : ''}</div>`;
-  const projects = c.projects.length ? `<div class="facts">${c.projects.slice(0, 5).map(projectCard).join('')}</div>` : '';
+  const projects = c.projects.length ? `<div class="facts nw2-grid">${c.projects.slice(0, 5).map(projectCard).join('')}</div>` : '';
   const moreProjects = c.projects.length > 5 ? `<details class="more-list"><summary>再顯示 ${c.projects.length - 5} 項</summary>
-    <div class="facts">${c.projects.slice(5).map(projectCard).join('')}</div></details>` : '';
+    <div class="facts nw2-grid">${c.projects.slice(5).map(projectCard).join('')}</div></details>` : '';
   return `<div class="sheet-head"><div><h2 id="sheet-title">${esc(c.name)}</h2>
     <p>${esc(join(c.binders.map(binderName).join(' · ') || '還沒有案件資料夾', c.period, c.as_of && `每日盤點 ${when(c.as_of)}`))}</p></div>
     <button class="close" type="button" data-close>關閉</button></div>

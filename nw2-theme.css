@@ -60,3 +60,146 @@
   --t-on-series: #07090d;
   --t-grid: #647387;
 }
+
+/* 版面：頁面以 .nw2-layout 啟用，鎖定畫面沿用原生表單。 */
+:where(html:not(.nw2-locked)) .nw2-layout {
+  --nw2-page-max: 1680px;
+  --nw2-gutter: 12px;
+  --nw2-gap: 12px;
+  --nw2-target: 44px;
+  --nw2-body-size: 16px;
+  --nw2-meta-size: 13px;
+  --nw2-axis-size: 12px;
+  -webkit-text-size-adjust: 100%;
+  font-size: var(--nw2-body-size);
+  overflow-wrap: anywhere;
+}
+
+.nw2-layout .nw2-page {
+  max-width: var(--nw2-page-max);
+  margin-inline: auto;
+}
+
+.nw2-grid {
+  /* 每個格線各自取欄數，子格線不沿用外層的欄寬。 */
+  --nw2-cols-phone: initial;
+  --nw2-cols-tablet: initial;
+  --nw2-cols-wide: initial;
+  --nw2-cols-max: initial;
+  --nw2-tracks-phone: initial;
+  --nw2-tracks-tablet: initial;
+  --nw2-tracks-wide: initial;
+}
+.nw2-layout .nw2-grid {
+  display: grid;
+  grid-template-columns: var(--nw2-tracks);
+  gap: var(--nw2-gap);
+}
+
+.nw2-grid > *, .nw2-nav > * { min-width: 0; }
+.nw2-layout .nw2-meta { font-size: var(--nw2-meta-size); }
+.nw2-layout .nw2-prose { max-inline-size: 45em; }
+
+.nw2-layout .nw2-nav,
+.nw2-layout .nw2-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--nw2-gap);
+}
+.nw2-nav > h1 { margin: 0; }
+.nw2-layout .nw2-nav-links a, .nw2-layout a.nw2-target {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nw2-layout :is(a, button, input, select, summary, [role="button"], [role="tab"]):not(.nw2-lock-form *, .nw2-inline-link) {
+  min-inline-size: var(--nw2-target);
+  min-block-size: var(--nw2-target);
+}
+.nw2-layout :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 2px;
+}
+.nw2-layout summary {
+  padding-block: max(0px, calc((var(--nw2-target) - 1.45em) / 2));
+}
+
+.nw2-table .nw2-number { text-align: end; font-variant-numeric: tabular-nums; }
+.nw2-table .nw2-cell-label { display: none; }
+
+@media (width < 700px) {
+  .nw2-layout .nw2-grid {
+    --nw2-columns: var(--nw2-cols-phone, 1);
+    --nw2-tracks: var(--nw2-tracks-phone, repeat(var(--nw2-columns), minmax(0, 1fr)));
+  }
+  .nw2-layout .nw2-nav > .nw2-nav-links { flex-basis: 100%; }
+  .nw2-layout .nw2-table .nw2-row-head { display: none; }
+  .nw2-layout .nw2-table .nw2-cell-label { display: block; }
+  .nw2-layout .nw2-table :is(.nw2-row, td[data-label]) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px 8px;
+  }
+  .nw2-table tr:has(> td[data-label]) { display: block; }
+  .nw2-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: var(--nw2-meta-size);
+    color: var(--t-text-2);
+  }
+}
+
+@media (min-width: 700px) {
+  :where(html:not(.nw2-locked)) .nw2-layout {
+    --nw2-gutter: 24px;
+  }
+  .nw2-layout .nw2-grid {
+    --nw2-columns: var(--nw2-cols-tablet, 2);
+    --nw2-tracks: var(--nw2-tracks-tablet, repeat(var(--nw2-columns), minmax(0, 1fr)));
+  }
+  .nw2-layout .nw2-sidebar-layout {
+    grid-template-areas: var(--nw2-areas);
+    align-items: start;
+  }
+  .nw2-sidebar-layout > * { grid-area: var(--nw2-area, auto); }
+  .nw2-layout .nw2-dialog {
+    inset: 0;
+    margin: auto;
+    width: min(720px, calc(100% - 2 * var(--nw2-gutter)));
+    height: fit-content;
+    max-height: calc(100% - 2 * var(--nw2-gutter));
+    border-radius: var(--nw2-dialog-radius, 16px);
+    animation: none;
+  }
+  .nw2-layout:not(.from-board) .nw2-nav-shell:has(> .nw2-nav-content:not([hidden])) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--nw2-gap);
+  }
+  .nw2-layout:not(.from-board) .nw2-nav-shell > .nw2-nav-links {
+    grid-area: 1 / 1;
+    align-self: start;
+    z-index: 1;
+  }
+  .nw2-layout:not(.from-board) .nw2-nav-content {
+    grid-area: 1 / 1 / 2 / -1;
+    grid-template-columns: subgrid;
+  }
+  .nw2-layout:not(.from-board) .nw2-nav-content > .nw2-nav { grid-column: 2; }
+  .nw2-layout:not(.from-board) .nw2-nav-content > :not(.nw2-nav) { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1200px) {
+  :where(html:not(.nw2-locked)) .nw2-layout {
+    --nw2-gutter: 32px;
+    --nw2-body-size: 15px;
+  }
+  .nw2-layout .nw2-grid {
+    --nw2-columns: var(--nw2-cols-wide, 3);
+    --nw2-tracks: var(--nw2-tracks-wide, repeat(var(--nw2-columns), minmax(0, 1fr)));
+  }
+}
+
+@media (min-width: 1600px) {
+  .nw2-layout .nw2-grid { --nw2-columns: var(--nw2-cols-max, var(--nw2-cols-wide, 3)); }
+}
