@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d50 · Portrait tablet (iPad Pro 11" 834×1210; Ben 12/13 「直向要兩欄」): the compact cards of the landscape board in two columns — the day's context on the left, the lists to act on on the right; the page still scrolls as one. Phones and upright monitors keep one column -->
 <!-- dash-d49 · Small landscape screens (iPad Pro 11" 1210×834, work order 47d4f054): the To-Do tile gets the width its workload line needs, the health week table drops the words 已量／目標 when its card is narrow, the compact weather line wraps instead of losing the sunset time -->
 <!-- dash-d48 · Denser day modes (Ben 12/11 13:2x): status lamp says "OK", the second chip row runs under the tool buttons, the AI Usage chip drops its bracketed note; Morning and Work fill the left column with Coming Up / Waiting On -->
 <!-- dash-d47 · Health routines as a Monday–Sunday table (0524); the status lamp always opens the second chip row and both chip rows wrap, so nothing hides under the tool buttons (Ben 12/9, 12/11) -->
@@ -29,7 +30,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d49-2026-12-13">
+<meta name="nw2-board" content="dash-d50-2026-12-14">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -897,9 +898,9 @@ body.night .daily-grid .wkstrip .z b{color:var(--sub)}
 .daily-grid .list:empty{display:none}
 .daily-grid .task-stack>.card:first-child{flex:1 1 0;min-height:120px}
 .daily-grid .task-stack>.card:not(:first-child){flex:0 0 auto;max-height:42%}
-.daily-grid .task-stack :is(.card h2,.hint){margin-bottom:0}
-.daily-grid .task-stack .list,.evening-grid>.card>.list,.tasks-grid.dense .list{display:flex;flex-direction:column;gap:5px}
-.daily-grid .task-stack .row,.evening-grid>.card>.list>.row{flex:none}
+.daily-grid :is(.task-stack,.task-col) :is(.card h2,.hint){margin-bottom:0}
+.daily-grid :is(.task-stack,.task-col) .list,.evening-grid>.card>.list,.tasks-grid.dense .list{display:flex;flex-direction:column;gap:5px}
+.daily-grid :is(.task-stack,.task-col) .row,.evening-grid>.card>.list>.row{flex:none}
 .page-cols.dense .row{flex:none}
 .daily-grid .row .check,.page-cols.dense .row .check{width:44px;height:44px}
 .dense .wx2{gap:4px;border:1px solid var(--line);border-radius:var(--radius);container-type:inline-size}
@@ -965,6 +966,14 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util-l{min-height:122p
 body:is([data-layout="narrow"],[data-layout="tall"]) .hC .hmain{padding-left:0;height:auto;justify-content:flex-end}
 body:is([data-layout="narrow"],[data-layout="tall"]) .hC .clock{font-size:56px;top:38px}
 body:is([data-layout="narrow"],[data-layout="tall"]) .hC .stats{display:none}
+/* dash-d50: a portrait tablet (narrow layout, 760px or wider) shows the board in two columns of the compact cards.
+   The page scrolls as one, like the rest of the narrow layout: every card takes the height of its content and nothing scrolls inside a card.
+   (#main: these must win over the fixed-height rules of the landscape board, whatever their class count.) */
+#main .two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;align-items:start;height:auto;gap:var(--gap)}
+#main .two-col>.stack{height:auto;overflow:visible}
+#main .two-col>.stack>*{flex:none;max-height:none}
+#main .two-col .list{flex:none;min-height:0;max-height:none}
+#main .two-col .wx-top .lbl{white-space:normal;overflow:visible} /* "Tomorrow · …" is longer than the column: wrap rather than lose the sunset time */
 @media(max-width:1050px){
   .hC .stat .s{display:none}
   .hC .stat .v{font-size:24px}
@@ -1099,7 +1108,7 @@ const shortDay = (ymd) => { const d = new Date(ymd + 'T12:00:00Z'); return `${WD
 //   desk    ① 橫向桌面 1920×1080（公司 Dell 27 吋、家裡 S39C、台灣 VX3276）
 //   tall    ② 直立螢幕 1080×1920（公司 Dell 24、家裡 LF24T450F、台灣 23 吋）
 //   compact ③ 小螢幕橫向 ~1368×912（Surface 看板、Dragonfly G4／G2、iPad 橫放）
-//   narrow  ④ 窄螢幕（iPhone、iPad 直放）
+//   narrow  ④ 窄螢幕（iPhone 單欄；iPad 直放 ≥760px 寬用 portraitLayouts 兩欄，dash-d50）
 //   tv      ⑤ 客廳電視（網址加 ?view=tv）
 // 網址加 ?view=<名稱> 可強制使用某種版面。
 
@@ -1796,6 +1805,30 @@ function columnWeights(mode, v, keptColumns) {
 // grow with the viewport, while the S2 type and target sizes stay fixed.
 Object.assign(LAYOUTS, { compact: horizontalLayouts, desk: horizontalLayouts, tv: horizontalLayouts, tall: LAYOUTS.narrow });
 
+// dash-d50 (Ben 12/13 23:4x「直向要兩欄」, work order 47d4f054): an iPad held upright (834×1210) had one long column and To-Do sat two
+// screens down. It now gets the landscape board's compact cards in two columns: left = the day (weather, schedule, meal, Needs you,
+// news), right = the lists to act on, To-Do first. The page scrolls as one, so nothing is left out and nothing scrolls inside a card.
+// Phones (under 760px) and upright monitors (the tall layout) keep the single column.
+const taskColumn = items => ({ cls: 'stack task-col', items });
+const portraitTask = (template, opts = {}) => denseTask(template, { compactHint: true, ...opts }); // the short swipe hint, as on the landscape board
+const portraitLayouts = {
+  morning: { cls: 'grid3a daily-grid morning-grid two-col dense', items: [
+    { cls: 'stack', items: ['weather', 'timeline', 'nextMeal', 'needsYou', 'countdowns', 'fyi', 'groups'].map(block => denseBlock(block)).concat([comingUp]) },
+    taskColumn([portraitTask(T.todayPlain), portraitTask(T.followRows), portraitTask(T.waitingRows)]),
+  ] },
+  work: { cls: 'grid4 work-grid two-col dense', items: [
+    { cls: 'stack', items: [{ block: 'colSched', dense: true }, 'nextMeal', 'caseGlance', 'countdowns', denseBlock('fyi'), denseBlock('coming')] },
+    taskColumn([{ ...T.colToday, dense: true }, { ...T.colFollow, dense: true }, { ...T.colWaiting, dense: true }]),
+  ] },
+  evening: { cls: 'grid3a daily-grid evening-grid two-col dense', items: [
+    { cls: 'stack', items: [denseBlock('weather', { day: 1 }), denseBlock('nextMeal', { day: 1 }),
+      ...['needsYou', 'tmrPlan', 'headsUp', 'groups', 'countdowns'].map(block => denseBlock(block)), comingUp] },
+    taskColumn([portraitTask(T.leftToday, { style: '' }), portraitTask(T.waitingRows)]),
+  ] },
+};
+const twoColumn = layout => layout === 'narrow' && innerWidth >= 760 && innerHeight > innerWidth;
+const boardLayout = layout => twoColumn(layout) ? portraitLayouts : LAYOUTS[layout];
+
 function thawLabel(t) {
   const route = t.from && t.to ? ` · ${esc(t.from)} → ${esc(t.to)}` : '';
   return `${esc(t.item)}${route} (${t.time ? esc(t.time) : 'No reminder'})`;
@@ -2279,7 +2312,7 @@ function render() {
     const scrollable = '.usage-content,.checks-body,.codex-content';
     const detailScroll = main.querySelector(scrollable)?.scrollTop;
     $('stats').innerHTML = BLOCKS.stats(v);
-    const markup = page === 'board' ? build(LAYOUTS[lay][m], v) ||
+    const markup = page === 'board' ? build(boardLayout(lay)[m], v) ||
       '<section class="card page-message" role="status">Nothing to show right now</section>' : detailPage(v, m, dense);
     if (page !== 'cases' || paintedPage !== 'cases' || lastCasesMarkup !== markup) main.innerHTML = markup;
     // Use the middle track only if its remaining space shows the date and a full
