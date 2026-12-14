@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d49 · Small landscape screens (iPad Pro 11" 1210×834, work order 47d4f054): the To-Do tile gets the width its workload line needs, the health week table drops the words 已量／目標 when its card is narrow, the compact weather line wraps instead of losing the sunset time -->
 <!-- dash-d48 · Denser day modes (Ben 12/11 13:2x): status lamp says "OK", the second chip row runs under the tool buttons, the AI Usage chip drops its bracketed note; Morning and Work fill the left column with Coming Up / Waiting On -->
 <!-- dash-d47 · Health routines as a Monday–Sunday table (0524); the status lamp always opens the second chip row and both chip rows wrap, so nothing hides under the tool buttons (Ben 12/9, 12/11) -->
 <!-- dash-d46 · Nothing but a neutral password form until the key is verified (0455; Ben 12/7: English, no mention of a board) -->
@@ -28,7 +29,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d48-2026-12-11">
+<meta name="nw2-board" content="dash-d49-2026-12-13">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -528,7 +529,8 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 #checksChip.lv-bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 .hC .hmain{display:flex;align-items:center;gap:10px;height:38px;padding-left:var(--clock-space)}
 .hC .clock{position:absolute;left:0;top:38px;font-size:72px;letter-spacing:-2px}
-.hC .stats{flex:1;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px;height:100%}
+/* dash-d49: the second tile (To-Do Today + workload line) is the long one; at 1210px wide four equal tiles cut it to "To-Do To…". */
+.hC .stats{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px;height:100%}
 .hC .stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;column-gap:7px;align-items:center;
   padding:2px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-width:0}
 .hC .stat .v{grid-row:1 / span 2;font:700 30px/1 var(--numeric);font-variant-numeric:tabular-nums}
@@ -840,7 +842,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-hei
 .body-routine-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .body-routine.done{color:var(--good);background:var(--good-bg)}
 .body-routine.todo{color:var(--warn);background:var(--amberbg)}
-.health-week{display:grid;gap:4px;text-align:start;width:100%;min-width:0}
+.health-week{display:grid;gap:4px;text-align:start;width:100%;min-width:0;container-type:inline-size}
 .health-week-table{display:grid;--week-columns:minmax(0,1fr) repeat(7,minmax(15px,.32fr)) minmax(78px,1.1fr)}
 .health-week-row{display:grid;grid-template-columns:var(--week-columns);align-items:stretch;border-bottom:1px solid var(--line);min-width:0}
 .health-week-row:last-child{border-bottom:0}
@@ -855,6 +857,9 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-hei
 .health-week-result{justify-items:end;text-align:end;padding-inline-start:3px;font-size:13px;font-weight:700}
 .health-week-head .health-week-result{font-size:11px}
 .health-week-meta,.health-week-legend{color:var(--sub);font-size:12px;line-height:1.25;font-weight:500}
+.health-week-result .health-week-meta{white-space:nowrap}
+/* dash-d49: in a narrow card (evening middle column at 1210px) "已量 0 / 目標 2" broke onto two lines; there the count alone is shown under the 本週進度 heading. */
+@container (max-width:350px){.health-week .hw-word{display:none}}
 .health-week-legend{display:flex;flex-wrap:wrap;gap:2px 7px}
 .health-week .measured,.health-week .met{color:var(--good)}
 .health-week .missed,.health-week .not_met{color:var(--bad)}
@@ -908,6 +913,7 @@ body.night .daily-grid .wkstrip .z b{color:var(--sub)}
   .wx-summary-short{display:inline;font-weight:500}
 }
 @container (max-width:300px){
+  .dense .wx-top .lbl{white-space:normal;overflow:visible} /* dash-d49: wrap rather than lose the sunset time */
   .dense .wx-top{gap:5px}
   .dense .wx-top svg{width:22px;height:22px}
   .dense .wx-top .tmp{font-size:21px}
@@ -2607,7 +2613,7 @@ function healthWeekTable(body) {
       const [mark, label] = HEALTH_STATES[state];
       return `<span class="health-week-day ${state}${i === today ? ' today' : ''}" role="cell" title="${label}" aria-label="${label}">${mark}</span>`;
     }).join('');
-    return `<span class="health-week-row" role="row"><span class="health-week-name" role="rowheader">${esc(r.label)}<span class="health-week-meta">${HEALTH_EXPECT[r.expect]}</span></span>${cells}<span class="health-week-result ${r.verdict}" role="cell">${HEALTH_VERDICT[r.verdict]}<span class="health-week-meta">已量 ${r.week_done} / 目標 ${r.week_target}</span></span></span>`;
+    return `<span class="health-week-row" role="row"><span class="health-week-name" role="rowheader">${esc(r.label)}<span class="health-week-meta">${HEALTH_EXPECT[r.expect]}</span></span>${cells}<span class="health-week-result ${r.verdict}" role="cell">${HEALTH_VERDICT[r.verdict]}<span class="health-week-meta"><span class="hw-word">已量 </span>${r.week_done} / <span class="hw-word">目標 </span>${r.week_target}</span></span></span>`;
   }).join('');
   const legend = Object.entries(HEALTH_STATES).filter(([, [mark]]) => mark)
     .map(([state, [mark, label]]) => `<span><span class="${state}">${mark}</span> ${label}</span>`).join('');
