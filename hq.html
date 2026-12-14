@@ -105,6 +105,7 @@
   .access-card .role { font-size: var(--nw2-body-size, 13px); }
   .empty, .err { font-size: var(--nw2-body-size, 14px); }
   @media (min-width: 1200px) { .nw2-nav .history-controls { flex-basis: auto; } }
+.access-group{grid-column:1 / -1;font-size:13px;font-weight:600;opacity:.7;margin:10px 0 -2px}
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -254,35 +255,36 @@ const pageLock = (() => {
 const API = "https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/hq-go?format=json";
 const roleURL = (role) => new URL(`?role=${encodeURIComponent(role)}`, API).href;
 const ACCESS_ENTRIES = [
-  { name: "看板", url: "board.html", description: "查看待辦、提醒與今日動態。", check: "page" },
-  { name: "伙房", url: "kitchen.html", description: "記三餐、調料區、冰箱庫存與盤點。扣庫存只在這一頁。", check: "page" },
-  { name: "教練", url: roleURL("Body-Coach"), description: "吃什麼、怎麼煮、還剩什麼、要買什麼都找教練；12/14 起接手伙房對話。扣庫存仍在伙房頁由你確認。", check: "role" },
-  { name: "伙房對話（管庫存）", url: roleURL("Pantry-Kitchen"), description: "12/14 切換後退休，改找教練。切換前：庫存、怎麼煮都問這裡；它只能送草稿，扣帳要你在伙房頁確認。", check: "role" },
-  { name: "採買對話", url: roleURL("Pantry-Shop"), description: "照補貨清單幫你把購物車放好，你自己結帳。教練換到 HP 後由教練自己放，這個對話退休。", check: "role" },
-  { name: "出門清單", url: "carry.html", description: "今天出門要帶什麼（車庫門那一頁）。", check: "page" },
-  { name: "健康總覽", url: "body.html", description: "查看體重、血壓、睡眠、飲食的趨勢與提醒。", check: "page" },
-  { name: "財務總覽", url: "finance.html", description: "查看財務摘要與分析。", check: "page" },
-  { name: "案件總覽", url: "cases.html", description: "查看各審計案件的進度。", check: "page" },
-  { name: "審計討論線", url: "audit.html", description: "開啟現任與舊版審計對話。", check: "page" },
-  { name: "人物", url: "people.html", description: "每個人的近況、誰欠誰、通話要講的事", check: "page" },
-  { name: "學習歷程", url: "learn.html", description: "查看系統從你的回饋學到什麼、哪些觀察等你確認。", check: "page" },
-  { name: "報告", url: "report.html", description: "每週回顧與各種分析報告。", check: "page" },
-  { name: "NW2-Ask", url: roleURL("NW2-Ask"), description: "開啟每日確認與規劃對話。", check: "role" },
-  { name: "NW2-Finance 上傳", url: roleURL("NW2-Finance"), description: "上傳要整理的財務資料。", check: "role" },
-  { name: "NW2-Lookup", url: roleURL("NW2-Lookup"), description: "查找訊息、會議與錄音。", check: "role" },
-  { name: "NW2-Ops 巡檢維修", url: roleURL("NW2-Ops"), description: "系統壞了、讀不到、收不到、警報都找這裡；它可以跟你要電腦操控，直接看手機或電腦畫面修。", check: "role" },
-  { name: "NW2-Desk 待辦與想法", url: roleURL("NW2-Desk"), description: "列待辦、還有哪些想法、等你決定的事都在這裡；每天 13:15 整理，週六白天推一次摘要。", check: "role" },
-  { name: "系統健康", url: "health.html", description: "查看服務與排程的健康狀態。", check: "page" },
+  { group: "每天用", name: "看板", url: "board.html", description: "查看待辦、提醒與今日動態。", check: "page" },
+  { group: "每天用", name: "出門清單", url: "carry.html", description: "今天出門要帶什麼（車庫門那一頁）。", check: "page" },
+  { group: "每天用", name: "NW2-Ask", url: roleURL("NW2-Ask"), description: "開啟每日確認與規劃對話。", check: "role" },
+  { group: "每天用", name: "人物", url: "people.html", description: "每個人的近況、誰欠誰、通話要講的事", check: "page" },
+  { group: "吃：教練與伙房", name: "教練", url: roleURL("Body-Coach"), description: "吃什麼、怎麼煮、還剩什麼、要買什麼都找教練；12/14 起接手伙房對話。扣庫存仍在伙房頁由你確認。", check: "role" },
+  { group: "吃：教練與伙房", name: "伙房", url: "kitchen.html", description: "記三餐、調料區、冰箱庫存與盤點。扣庫存只在這一頁。", check: "page" },
+  { group: "吃：教練與伙房", name: "伙房對話（管庫存）", url: roleURL("Pantry-Kitchen"), description: "12/14 切換後退休，改找教練。切換前：庫存、怎麼煮都問這裡；它只能送草稿，扣帳要你在伙房頁確認。", check: "role" },
+  { group: "吃：教練與伙房", name: "採買對話", url: roleURL("Pantry-Shop"), description: "照補貨清單幫你把購物車放好，你自己結帳。教練換到 HP 後由教練自己放，這個對話退休。", check: "role" },
+  { group: "吃：教練與伙房", name: "健康總覽", url: "body.html", description: "查看體重、血壓、睡眠、飲食的趨勢與提醒。", check: "page" },
+  { group: "工作：審計", name: "案件總覽", url: "cases.html", description: "查看各審計案件的進度。", check: "page" },
+  { group: "工作：審計", name: "審計討論線", url: "audit.html", description: "開啟現任與舊版審計對話。", check: "page" },
+  { group: "錢", name: "財務總覽", url: "finance.html", description: "查看財務摘要與分析。", check: "page" },
+  { group: "錢", name: "NW2-Finance 上傳", url: roleURL("NW2-Finance"), description: "上傳要整理的財務資料。", check: "role" },
+  { group: "查資料與回顧", name: "NW2-Lookup", url: roleURL("NW2-Lookup"), description: "查找訊息、會議與錄音。", check: "role" },
+  { group: "查資料與回顧", name: "報告", url: "report.html", description: "每週回顧與各種分析報告。", check: "page" },
+  { group: "查資料與回顧", name: "學習歷程", url: "learn.html", description: "查看系統從你的回饋學到什麼、哪些觀察等你確認。", check: "page" },
+  { group: "系統：待辦、維修、開發", name: "NW2-Desk 待辦與想法", url: roleURL("NW2-Desk"), description: "列待辦、還有哪些想法、等你決定的事都在這裡；每天 13:15 整理，週六白天推一次摘要。", check: "role" },
+  { group: "系統：待辦、維修、開發", name: "NW2-Ops 巡檢維修", url: roleURL("NW2-Ops"), description: "系統壞了、讀不到、收不到、警報都找這裡；它可以跟你要電腦操控，直接看手機或電腦畫面修。", check: "role" },
+  { group: "系統：待辦、維修、開發", name: "NW2-Build 開發", url: roleURL("NW2-Build"), description: "新功能、改架構、授權上線（可以套、可以併、部署）找這裡。", check: "role" },
+  { group: "系統：待辦、維修、開發", name: "系統健康", url: "health.html", description: "查看服務與排程的健康狀態。", check: "page" },
 ];
 const GROUPS = [
   { label: "NW2",        cls: "nw2",    test: (r) => r.role.startsWith("NW2-") },
-  { label: "HQ 總控",    cls: "hq",     test: (r) => r.role === "HQ" },
-  { label: "Pantry",     cls: "pantry", test: (r) => r.role.startsWith("Pantry-") },
+  { label: "吃：教練與伙房", cls: "pantry", test: (r) => r.role === "Body-Coach" || r.role.startsWith("Pantry-") },
   { label: "Audit 審計", cls: "audit",  test: (r) => r.role.startsWith("Audit-") },
-  { label: "Body",       cls: "body",   test: (r) => r.role.startsWith("Body-") },
+  { label: "Body 健康數據", cls: "body", test: (r) => r.role.startsWith("Body-") },
+  { label: "HQ 總控",    cls: "hq",     test: (r) => r.role === "HQ" },
   { label: "其他",       cls: "hq",     test: () => true },
 ];
-const ORDER = ["NW2-Build","NW2-Ops","NW2-Desk","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Finance","NW2-Board","HQ","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Pantry-Ask","Audit-Build","Body-Build","Body-Coach"];
+const ORDER = ["NW2-Build","NW2-Ops","NW2-Desk","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Finance","NW2-Board","HQ","Body-Coach","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Pantry-Ask","Audit-Build","Body-Build","Body-Coach"];
 const DESC = {
   "HQ": "跨專案總控、進度與換代", "NW2-Build": "開發：新功能、改架構、出題給 Codex、審件、授權上線", "NW2-Ops": "巡檢維修：讀不到、收不到、警報、自動稽核單、HP 健康；可要電腦操控看畫面", "NW2-Desk": "待辦與想法：未結清單、想法庫、等你決定的事、各對話有沒有卡住", "NW2-Ask": "每天 12:10／21:30 問你", "NW2-Inbox": "直接輸入：要做的事、提醒、記事",
   "NW2-Lookup": "查證：訊息、會議、錄音", "NW2-Finance": "財務資料上傳與整理", "NW2-Board": "Surface 看板",
@@ -313,7 +315,7 @@ function card(r, cls, current) {
     ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟現任 " : "開啟 "}${esc(current.chat_name)}</a>`
     : '<div class="role">現任連結未登記。可先複製固定入口，登記後即可使用。</div>';
   return `<div class="card ${spawning ? "spawning" : ""}">
-    <div class="name"><span class="badge ${cls}">${esc(BADGE[cls] || "HQ")}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
+    <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
     <div class="role">${esc(DESC[r.role] || r.role)}</div>
     ${entry}
     <div class="meta"><span>${spawning ? "接班人出生中，開始於 " + esc(fmt(r.spawned_local)) : "這一版從 " + esc(fmt(r.started_local)) + " 起"}</span>
@@ -525,7 +527,15 @@ clearHistoryDate.addEventListener("click", () => {
 const accessRoot = document.getElementById("access-cards");
 const accessFeedback = document.getElementById("access-feedback");
 const accessSlots = ACCESS_ENTRIES.map(() => makeElement("div"));
-accessRoot.replaceChildren(...accessSlots);
+// 同性質的入口排在一起，每組前面放一行組名（Ben 12/14：「同性质的摆在一起」）
+const accessChildren = [];
+ACCESS_ENTRIES.forEach((entry, i) => {
+  if (entry.group && entry.group !== ACCESS_ENTRIES[i - 1]?.group) {
+    accessChildren.push(makeElement("div", entry.group, "access-group"));
+  }
+  accessChildren.push(accessSlots[i]);
+});
+accessRoot.replaceChildren(...accessChildren);
 
 function showAccess(entry, slot, status, reason = "") {
   const available = status === "可用";
