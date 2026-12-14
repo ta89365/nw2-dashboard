@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d50.1 · Upright monitors (tall, 1080×1920) get the same two columns as the portrait tablet, and in Evening the Still Open Today column sits on the left as on the Surface (Ben 12/14 00:2x「兩件沒回的都上線」) -->
 <!-- dash-d50 · Portrait tablet (iPad Pro 11" 834×1210; Ben 12/13 「直向要兩欄」): the compact cards of the landscape board in two columns — the day's context on the left, the lists to act on on the right; the page still scrolls as one. Phones and upright monitors keep one column -->
 <!-- dash-d49 · Small landscape screens (iPad Pro 11" 1210×834, work order 47d4f054): the To-Do tile gets the width its workload line needs, the health week table drops the words 已量／目標 when its card is narrow, the compact weather line wraps instead of losing the sunset time -->
 <!-- dash-d48 · Denser day modes (Ben 12/11 13:2x): status lamp says "OK", the second chip row runs under the tool buttons, the AI Usage chip drops its bracketed note; Morning and Work fill the left column with Coming Up / Waiting On -->
@@ -30,7 +31,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d50-2026-12-14">
+<meta name="nw2-board" content="dash-d50.1-2026-12-14">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -1106,7 +1107,7 @@ const shortDay = (ymd) => { const d = new Date(ymd + 'T12:00:00Z'); return `${WD
 // 積木層：BLOCKS，每種內容只寫一次（任務卡長相、顏色、按鈕規則在這裡）。改積木 → 所有版面一起變。
 // 版面層：LAYOUTS，每種螢幕 × 每個模式（morning／work／evening）放哪些積木、怎麼排。改版面 → 只影響那一種。
 //   desk    ① 橫向桌面 1920×1080（公司 Dell 27 吋、家裡 S39C、台灣 VX3276）
-//   tall    ② 直立螢幕 1080×1920（公司 Dell 24、家裡 LF24T450F、台灣 23 吋）
+//   tall    ② 直立螢幕 1080×1920（公司 Dell 24、家裡 LF24T450F、台灣 23 吋）；看板用 portraitLayouts 兩欄（dash-d50.1）
 //   compact ③ 小螢幕橫向 ~1368×912（Surface 看板、Dragonfly G4／G2、iPad 橫放）
 //   narrow  ④ 窄螢幕（iPhone 單欄；iPad 直放 ≥760px 寬用 portraitLayouts 兩欄，dash-d50）
 //   tv      ⑤ 客廳電視（網址加 ?view=tv）
@@ -1808,7 +1809,7 @@ Object.assign(LAYOUTS, { compact: horizontalLayouts, desk: horizontalLayouts, tv
 // dash-d50 (Ben 12/13 23:4x「直向要兩欄」, work order 47d4f054): an iPad held upright (834×1210) had one long column and To-Do sat two
 // screens down. It now gets the landscape board's compact cards in two columns: left = the day (weather, schedule, meal, Needs you,
 // news), right = the lists to act on, To-Do first. The page scrolls as one, so nothing is left out and nothing scrolls inside a card.
-// Phones (under 760px) and upright monitors (the tall layout) keep the single column.
+// Phones (under 760px) keep the single column.
 const taskColumn = items => ({ cls: 'stack task-col', items });
 const portraitTask = (template, opts = {}) => denseTask(template, { compactHint: true, ...opts }); // the short swipe hint, as on the landscape board
 const portraitLayouts = {
@@ -1820,13 +1821,15 @@ const portraitLayouts = {
     { cls: 'stack', items: [{ block: 'colSched', dense: true }, 'nextMeal', 'caseGlance', 'countdowns', denseBlock('fyi'), denseBlock('coming')] },
     taskColumn([{ ...T.colToday, dense: true }, { ...T.colFollow, dense: true }, { ...T.colWaiting, dense: true }]),
   ] },
+  // dash-d50.1 (Ben 12/14): in Evening the wrap-up list is on the left, as on the Surface.
   evening: { cls: 'grid3a daily-grid evening-grid two-col dense', items: [
+    taskColumn([portraitTask(T.leftToday, { style: '' }), portraitTask(T.waitingRows)]),
     { cls: 'stack', items: [denseBlock('weather', { day: 1 }), denseBlock('nextMeal', { day: 1 }),
       ...['needsYou', 'tmrPlan', 'headsUp', 'groups', 'countdowns'].map(block => denseBlock(block)), comingUp] },
-    taskColumn([portraitTask(T.leftToday, { style: '' }), portraitTask(T.waitingRows)]),
   ] },
 };
-const twoColumn = layout => layout === 'narrow' && innerWidth >= 760 && innerHeight > innerWidth;
+// dash-d50.1 (Ben 12/14): upright monitors (the tall layout, 1080×1920) use the same two columns.
+const twoColumn = layout => (layout === 'narrow' || layout === 'tall') && innerWidth >= 760 && innerHeight > innerWidth;
 const boardLayout = layout => twoColumn(layout) ? portraitLayouts : LAYOUTS[layout];
 
 function thawLabel(t) {
