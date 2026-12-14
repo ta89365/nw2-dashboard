@@ -605,7 +605,7 @@ html.nw2-locked body > .nw2-lock-form {
         <label for="agent-text"><strong>頁面助理</strong></label>
         <p id="agent-heard" class="diet-note" aria-live="polite" hidden></p>
         <div class="agent-input">
-          <input id="agent-text" type="text" maxlength="500" required placeholder="晚餐把剩的打拋雞吃完，再吃半顆地瓜">
+          <input id="agent-text" type="text" maxlength="500" required placeholder="例：晚餐吃半顆地瓜">
           <button id="agent-voice" type="button" aria-label="開始錄音" aria-pressed="false" hidden><span class="voice-icon" aria-hidden="true"></span></button>
         </div>
         <p id="agent-voice-status" class="diet-status" role="status" hidden></p>
@@ -1882,6 +1882,7 @@ const pageLock = (() => {
     const mealJobs = new Map();
     const moveJobs = new Map();
     const receipts = new Map();
+    const mealReceiptSlots = new Map();
     const slotNotices = new Map();
     const editMeals = new Set();
     const countRows = new Map();
@@ -1952,6 +1953,49 @@ const pageLock = (() => {
       return reasonText(reason ?? body.error);
     };
     const isMeal = draft => ['meal_home', 'meal_out'].includes(draft.kind) && !!draft.meal;
+    const pendingMealCode = body => body?.reason ?? body?.error;
+    const isPendingMealError = body => ['pending_draft', 'meal_move_pending'].includes(pendingMealCode(body));
+    const mealLabel = (date, meal) => Number(date.slice(5, 7)) + '/' + Number(date.slice(8, 10)) + ' ' + mealNames[meal];
+
+    function pendingMealMessage(body, date, requestedMeals, data = dietData) {
+      const moving = pendingMealCode(body) === 'meal_move_pending';
+      const pending = (data?.pending ?? []).filter(draft => isMeal(draft) && (!date || draft.meal_date === date) &&
+        (!requestedMeals.length || requestedMeals.includes(draft.meal)) &&
+        (!moving || draft.move_lines != null || draft.move_from != null ||
+          data.pending.some(other => other.move_from === draft.id)));
+      const labels = pending.map(draft => mealLabel(draft.meal_date, draft.meal));
+      if (!labels.length && date) labels.push(...requestedMeals.map(meal => mealLabel(date, meal)));
+      const meals = [...new Set(labels)];
+      const draft = moving ? '一筆待確認的搬餐' : '一張待確認草稿';
+      const action = moving ? '先在餐卡確認或撤下整筆搬餐，再說一次。' : '先在那張卡確認或撤下再說一次。';
+      if (meals.length > 1) return meals.join('、') + '之中至少有一餐已有' + draft + '，' + action;
+      if (meals.length === 1) return meals[0] + '已有' + draft + '，' + action;
+      return '已有' + draft + '，請到待確認區核對日期與餐別，' + action;
+    }
+
+    function withPendingMealMessage(outcome, date, meals, data) {
+      return isPendingMealError(outcome.body)
+        ? { ...outcome, message: pendingMealMessage(outcome.body, date, meals, data) } : outcome;
+    }
+
+    function agentMealDate(text, today) {
+      const explicit = /(?:(\d{4})[-/年])?(\d{1,2})[-/月](\d{1,2})(?!\d)/.exec(text);
+      if (explicit) return (explicit[1] ?? today.slice(0, 4)) + '-' + explicit[2].padStart(2, '0') + '-' + explicit[3].padStart(2, '0');
+      const relative = /前天|昨天|明天/.exec(text)?.[0];
+      if (!relative) return today;
+      const day = new Date(today + 'T00:00:00Z');
+      day.setUTCDate(day.getUTCDate() + { 前天: -2, 昨天: -1, 明天: 1 }[relative]);
+      return day.toISOString().slice(0, 10);
+    }
+
+    async function readPendingMeals() {
+      try {
+        const data = await read('diet');
+        if (validDiet(data)) return data;
+      } catch {}
+      return dietData;
+    }
+
     const newPost = (op, fields) => ({ op, id: crypto.randomUUID(), ...fields });
     const withoutPhoto = ({ image_url, ...line }) => line;
     const dietSignature = value => JSON.stringify(value, (key, entry) => key === 'image_url' ? undefined : entry);
@@ -2006,7 +2050,15 @@ const pageLock = (() => {
       return '已清空' + mealNames[meal] + (returned ? '，已加回庫存：' + returned + '。' : '。');
     }
 
-    function movePanel(draft) {
+    function mealChangeNotice(meal, draft, result, editing = false) {
+      if (draft?.meal_mode === 'clear' || result?.meal_log?.diet_cleared) return clearNotice(meal, result);
+      if (draft?.meal_mode === 'add') return '已加到' + mealNames[meal] + '。';
+      if (editing || draft?.meal_mode === 'replace') {
+        return result?.meal_log?.source === 'Skipped' ? '已確認沒吃。' : '已更正' + mealNames[meal] + '。';
+      }
+    }
+
+    function movePanel(draft, slot) {
       const originId = draft.move_from ?? draft.id;
       const origin = dietData.pending.find(row => row.id === originId);
       const target = dietData.pending.find(row => row.move_from === originId);
@@ -2023,7 +2075,9 @@ const pageLock = (() => {
       const confirm = button('確認搬餐', null, () => start('confirm'));
       confirm.classList.add('primary');
       actions.append(confirm, button('撤下', null, () => start('reject')));
-      panel.append(node('p', '搬餐：' + contents + '　' + mealNames[origin.meal] + ' → ' + mealNames[target.meal]), actions, status);
+      panel.append(node('p', '搬餐：' + contents + '　' + mealNames[origin.meal] + ' → ' + mealNames[target.meal]));
+      if (slot) panel.append(node('p', mealComparison(draft, slot), 'diet-note'));
+      panel.append(actions, status);
 
       function start(op) {
         const pending = moveJobs.get(originId);
@@ -2045,23 +2099,21 @@ const pageLock = (() => {
           if (outcome.retry || (body?.ok && (!body.draft_ids?.includes(target.id) || !body.draft_ids?.includes(originId)))) {
             Object.assign(job, { retry: true, message: '目前無法確認整筆搬餐的結果，請重試同一筆。' });
           } else if (!body?.ok) {
-            Object.assign(job, { warning: true, message: body ? takeError(body) : outcome.message });
+            Object.assign(job, { warning: true, message: isPendingMealError(body)
+              ? pendingMealMessage(body, origin.meal_date, [origin.meal, target.meal])
+              : body ? takeError(body) : outcome.message });
           } else {
             const message = op === 'reject' ? '已撤下這筆搬餐。'
               : '已把' + contents + '從' + mealNames[origin.meal] + '搬到' + mealNames[target.meal] +
                 (body.move?.source_cleared ? '，' + mealNames[origin.meal] + '現在還沒紀錄。' : '。');
-            Object.assign(job, { complete: true, message });
-            for (const row of [origin, target]) {
-              const key = mealKey(row.meal_date, row.meal);
-              slotNotices.set(key, message);
-              saveMealJob(key, null);
-            }
+            Object.assign(job, { complete: true, message: '' });
+            const slots = [origin, target].map(row => mealKey(row.meal_date, row.meal));
+            for (const key of slots) saveMealJob(key, null);
             const result = node('article', null, 'diet-card diet-result');
             result.append(node('p', message));
-            receipts.set(originId, result);
-            drawReceipts();
+            showMealReceipt(originId, result, slots);
             if (op === 'confirm') refreshInventory();
-            void load();
+            void load([], { keepMealReceipts: true });
           }
           refreshPanels();
         }
@@ -2081,19 +2133,23 @@ const pageLock = (() => {
       feedback(panel.lastElementChild, job?.message, job?.retry ? job.run : null, job?.warning);
     }
 
-    function changeSummary(draft, slot, edited) {
-      const before = slot?.booked_lines ?? draft.prior_net_used ?? slot?.prior_net_used ?? [];
+    function mealComparison(draft, slot, edited) {
+      const before = slot?.booked_lines ?? draft.move_base ?? draft.prior_net_used ?? slot?.prior_net_used ?? [];
       const previous = slot?.state === 'skipped' ? '沒吃' : slot?.outside?.vendor ? vendorName(slot.outside.vendor)
         : slot?.actual && !before.length ? slot.actual : summarize(before) || '還沒紀錄';
       const after = draft.kind === 'meal_out' ? (draft.outside?.text || vendorName(draft.outside?.vendor))
         : draft.meal_mode === 'skip' || draft.actual === '沒吃' ? '沒吃'
         : draft.meal_mode === 'clear' ? '還沒紀錄'
         : [draft.meal_mode === 'add' && summarize(before), summarize(edited ?? draft.lines)].filter(Boolean).join('、') || '還沒紀錄';
+      return '這一餐現在：' + previous + ' → 確認後：' + after;
+    }
+
+    function changeSummary(draft, slot, edited) {
       const wording = draft.meal_mode === 'add' ? '加到這一餐'
         : draft.meal_mode === 'clear' ? '清空這一餐'
         : draft.kind === 'meal_home' && draft.meal_mode !== 'skip' && draft.actual !== '沒吃' ?
           '確認後這一餐只剩下面這幾樣' : '';
-      return [wording, '這一餐現在：' + previous + ' → 確認後：' + after].filter(Boolean).join('。');
+      return [wording, mealComparison(draft, slot, edited)].filter(Boolean).join('。');
     }
 
     function correction(draft) {
@@ -2399,7 +2455,7 @@ const pageLock = (() => {
       };
     }
 
-    function receipt(draft, body, op) {
+    function receipt(draft, body, op, notice) {
       const result = body.result ?? {};
       const events = result.stock_events ?? [];
       const onlyReturns = events.length > 0 && events.every(event => event.delta > 0);
@@ -2407,7 +2463,8 @@ const pageLock = (() => {
         : result.reason === 'not_eaten' ? '已確認沒吃' : '已退回';
       const card = node('article', null, 'diet-card diet-result');
       card.append(node('h3', title), node('p', [draft.meal_date, mealNames[draft.meal]].filter(Boolean).join(' '), 'diet-meta'));
-      if (op === 'confirm' && result.meal_log?.diet_cleared) card.append(node('p', clearNotice(draft.meal, result)));
+      const message = notice || (op === 'confirm' && result.meal_log?.diet_cleared && clearNotice(draft.meal, result));
+      if (message) card.append(node('p', message));
       if (result.outside?.vendor) card.append(node('p', '外食 · ' + vendorName(result.outside.vendor)));
       const lines = node('ul');
       if (draft.kind === 'adjust') {
@@ -2834,7 +2891,7 @@ const pageLock = (() => {
             !Array.isArray(outcome.body.result?.[adjust ? 'lines' : 'stock_events'])) {
             return { retry: true, message: '已收到確認回應，請重試讀取實際異動。' };
           }
-          return outcome;
+          return isMeal(draft) ? withPendingMealMessage(outcome, draft.meal_date, [draft.meal]) : outcome;
         }, body => {
           if (body.error === 'confirm_lines_limit') return blockReplacement(body.count);
           if (!body.ok) {
@@ -2850,17 +2907,21 @@ const pageLock = (() => {
             if (slot) rememberUndo(mealKey(draft.meal_date, draft.meal), slot, draft, body);
           }
           if (draft.meal) saveMealJob(mealKey(draft.meal_date, draft.meal), null);
-          const recorded = receipt({ ...draft, preview_lines: sentRows.map(row => row.preview) }, body, op);
+          const notice = op === 'confirm' && isMeal(draft) && mealChangeNotice(draft.meal, draft, body.result);
+          const recorded = receipt({ ...draft, preview_lines: sentRows.map(row => row.preview) }, body, op, notice);
           if (stale.length) recorded.append(node('p', '這幾樣之後有變動，沒有蓋回去：' +
             stale.map(({ line, preview }) => itemName(adjustmentInfo(line, preview)) + '（批 #' + line.inventory_id + '）').join('、'),
           'diet-note'));
           recorded.tabIndex = -1;
-          receipts.set(draft.id, recorded);
           cards.delete(draft.id);
           card.remove();
-          drawReceipts();
-          if (activeTab === 'inventory' && !counting) recorded.focus();
-          void load();
+          if (notice) showMealReceipt(draft.id, recorded, [mealKey(draft.meal_date, draft.meal)]);
+          else {
+            receipts.set(draft.id, recorded);
+            drawReceipts();
+            if (activeTab === 'inventory' && !counting) recorded.focus();
+          }
+          void load([], { keepMealReceipts: Boolean(notice) });
           if (op === 'confirm') refreshInventory();
         });
       }
@@ -2937,7 +2998,8 @@ const pageLock = (() => {
       let problems = new Map();
       let photoLines = starting;
       const compare = node('p', null, 'diet-note');
-      const correcting = options.editing || (draft?.meal_mode === 'replace' && Boolean(slot.confirmed_at || slot.booked_lines?.length));
+      const correcting = options.editing || (['replace', 'add'].includes(draft?.meal_mode) &&
+        Boolean(slot.confirmed_at || slot.booked_lines?.length));
       if (draft || correcting) panel.prepend(compare);
       const missing = node('p', null, 'diet-note');
       panel.append(missing);
@@ -3309,8 +3371,8 @@ const pageLock = (() => {
       const job = mealJob(id);
       const usePicker = Boolean(job?.picker || list && !draft && !slot.pending_draft_id && !job);
       const editing = (slot.state === 'confirmed' || slot.state === 'skipped') && editMeals.has(id);
-      const signature = dietSignature([slot, draft?.id, draft?.meal_mode, draft?.kind, draft?.actual, draft?.lines, outside, editing,
-        usePicker ? [list, pickStock?.batches] : null]);
+      const signature = dietSignature([slot, draft?.id, draft?.meal_mode, draft?.kind, draft?.actual, draft?.lines,
+        draft?.move_from, draft?.move_lines, draft?.move_base, outside, editing, usePicker ? [list, pickStock?.batches] : null]);
       const previous = meals.get(id);
       const editable = kind === 'none' || kind === 'pending' || editing;
       if (previous && (previous.signature === signature || previous.finished && draft?.id && draft.id === previous.draftId ||
@@ -3322,6 +3384,10 @@ const pageLock = (() => {
       card.dataset.meal = slot.meal;
       card.id = 'meal-' + date + '-' + slot.meal;
       card.tabIndex = -1;
+      card.addEventListener('click', event => {
+        if (event.target.closest('button, summary, label, input, select')) clearMealReceipts(id);
+      }, { capture: true });
+      card.addEventListener('input', () => clearMealReceipts(id));
       if (usePicker && editable) card.classList.add('meal-pick-card');
       const head = node('header');
       head.append(node('h3', mealNames[slot.meal]), node('span', mealStates[kind], 'diet-status'));
@@ -3360,7 +3426,7 @@ const pageLock = (() => {
       controls.append(outsidePanel);
       if (slot.seasonings?.length) controls.append(node('p', '調味料：' + seasoningAmounts(slot.seasonings), 'seasoning-usage'));
       if (dietData.meal_fixes && (draft?.move_lines != null || draft?.move_from != null)) {
-        controls.append(movePanel(draft));
+        controls.append(movePanel(draft, slot));
         return entry;
       }
       if (dietData.meal_fixes && draft?.kind === 'meal_out') {
@@ -3402,23 +3468,37 @@ const pageLock = (() => {
         editMeals.delete(id);
         saveMealJob(id, null);
         const draftId = body.id ?? job?.draftId ?? draft?.id;
+        const notice = mealChangeNotice(slot.meal, draft, body.result, editing);
         if (draftId) {
           cards.get(draftId)?.card.remove();
           cards.delete(draftId);
-          receipts.set(draftId, receipt({ meal_date: date, meal: slot.meal }, body, 'confirm'));
-          drawReceipts();
+          const result = receipt({ meal_date: date, meal: slot.meal }, body, 'confirm', notice);
+          if (notice) showMealReceipt(draftId, result, [id]);
+          else {
+            receipts.set(draftId, result);
+            drawReceipts();
+          }
         }
         entry.finished = true;
         controls.inert = true;
-        slotNotices.set(id, draft?.meal_mode === 'clear' || body.result?.meal_log?.diet_cleared
-          ? clearNotice(slot.meal, body.result) : body.result?.meal_log?.source === 'Skipped' ? '已確認沒吃。' : '已確認。');
+        if (notice) slotNotices.delete(id);
+        else slotNotices.set(id, body.result?.meal_log?.source === 'Skipped' ? '已確認沒吃。' : '已確認。');
         feedback(status, slotNotices.get(id));
         refreshInventory();
-        void load();
+        void load([], { keepMealReceipts: Boolean(notice) });
+      }
+
+      function writeForSlot(payload) {
+        return write(payload).then(outcome => withPendingMealMessage(outcome, date, [slot.meal]));
+      }
+
+      function slotError(body) {
+        return isPendingMealError(body) ? pendingMealMessage(body, date, [slot.meal])
+          : usePicker ? reasonText(body.error) : takeError(body);
       }
 
       function writeMeal(payload) {
-        return write(payload).then(outcome => outcome.body?.ok && !Array.isArray(outcome.body.result?.stock_events)
+        return writeForSlot(payload).then(outcome => outcome.body?.ok && !Array.isArray(outcome.body.result?.stock_events)
           ? { retry: true, message: '已收到確認回應，請重試讀取實際異動。' } : outcome);
       }
 
@@ -3430,21 +3510,25 @@ const pageLock = (() => {
         const confirm = newPost('confirm', {});
         perform(controls, status, async () => {
           if (!confirm.draft_id) {
-            const outcome = await write(submit);
+            const outcome = await writeForSlot(submit);
             if (!outcome.body?.ok) return outcome;
             confirm.draft_id = outcome.body.id;
           }
           return writeMeal(confirm);
         }, body => {
           if (body.ok) onSuccess(body);
-          else slotNotices.set(id, takeError(body));
+          else slotNotices.set(id, slotError(body));
         }, '正在送出…', true);
       }
 
       function prepareMove(to, line) {
         const move = { to, lines: [{ item_id: line.item_id, inventory_id: line.inventory_id, location: line.location, qty: line.qty }] };
         const payload = submitChange({ move });
-        perform(controls, status, () => write(payload), body => {
+        perform(controls, status, async () => {
+          const outcome = await write(payload);
+          if (!isPendingMealError(outcome.body)) return outcome;
+          return withPendingMealMessage(outcome, date, [slot.meal, to], await readPendingMeals());
+        }, body => {
           if (!body.ok) return;
           editMeals.delete(id);
           void load(body.draft_ids);
@@ -3477,9 +3561,9 @@ const pageLock = (() => {
           });
         }
         const payload = newPost(op, op === 'reject' ? args : { date, meal: slot.meal, ...args });
-        perform(controls, status, () => op === 'plan_eaten' ? writeMeal(payload) : write(payload), body => {
+        perform(controls, status, () => op === 'plan_eaten' ? writeMeal(payload) : writeForSlot(payload), body => {
           if (!body.ok) {
-            slotNotices.set(id, takeError(body));
+            slotNotices.set(id, slotError(body));
             return editor?.showErrors(rowErrors(body));
           }
           if (op === 'plan_eaten') return finishMeal(body);
@@ -3529,7 +3613,7 @@ const pageLock = (() => {
         }
         perform(controls, status, async () => {
           if (!job.draftId) {
-            const outcome = await write(job.submit);
+            const outcome = await writeForSlot(job.submit);
             if (!outcome.body?.ok) return outcome;
             if (!validId(outcome.body.id)) return { retry: true, message: noWrite };
             job.draftId = outcome.body.id;
@@ -3543,7 +3627,7 @@ const pageLock = (() => {
             return finishMeal(body);
           }
           const errors = rowErrors(body);
-          slotNotices.set(id, usePicker ? reasonText(body.error) : takeError(body));
+          slotNotices.set(id, slotError(body));
           feedback(status, slotNotices.get(id), null, true);
           editor?.showErrors(errors);
           const staleDraft = ['not_pending', 'already_confirmed', 'not_found', 'request_conflict'].includes(body.error);
@@ -3673,6 +3757,25 @@ const pageLock = (() => {
       const container = $('diet-results');
       container.replaceChildren(...Array.from(receipts.values()).reverse());
       container.hidden = !receipts.size;
+    }
+
+    function showMealReceipt(id, result, slots) {
+      receipts.set(id, result);
+      mealReceiptSlots.set(id, slots);
+      drawReceipts();
+      result.tabIndex = -1;
+      if (activeTab === 'inventory' && !counting) result.focus();
+    }
+
+    function clearMealReceipts(slot) {
+      let changed = false;
+      for (const [id, slots] of mealReceiptSlots) {
+        if (slot && !slots.includes(slot)) continue;
+        mealReceiptSlots.delete(id);
+        receipts.delete(id);
+        changed = true;
+      }
+      if (changed) drawReceipts();
     }
 
     function reconcile(parent, nodes) {
@@ -4259,11 +4362,14 @@ const pageLock = (() => {
       }
     }
 
-    async function load(front = []) {
+    async function load(front = [], { keepMealReceipts = false, snapshot } = {}) {
+      if (!keepMealReceipts) clearMealReceipts();
       const current = session;
       const readId = ++dietRead;
-      let data;
-      try { data = await read('diet'); } catch {}
+      let data = snapshot;
+      if (!data) {
+        try { data = await read('diet'); } catch {}
+      }
       if (session !== current || readId !== dietRead) return;
       if (!validDiet(data)) {
         dietData = null;
@@ -4321,15 +4427,27 @@ const pageLock = (() => {
       if (!text || text.length > 500) return feedback(status, '請輸入 1 至 500 個字。');
       const payload = newPost('agent', { text });
       const images = agentFiles.slice();
+      const today = dietData?.date;
+      let snapshot;
+      let snapshotRead;
       perform($('agent-controls'), status, async () => {
         for (const image of images) {
           const outcome = await upload(image);
           if (!outcome.body?.ok) return outcome;
         }
         if (images.length) payload.evidence_paths = images.map(image => image.path);
-        return write(payload);
+        const outcome = await write(payload);
+        if (!isPendingMealError(outcome.body)) return outcome;
+        snapshotRead = dietRead;
+        snapshot = await readPendingMeals();
+        if (!snapshot) return outcome;
+        const meals = Object.keys(mealNames).filter(meal => text.includes(mealNames[meal]));
+        return withPendingMealMessage(outcome, agentMealDate(text, today ?? snapshot.date), meals, snapshot);
       }, body => {
-        if (typeof body.need_info === 'string' && body.need_info) {
+        if (isPendingMealError(body)) {
+          status.firstElementChild?.classList.replace('diet-status', 'diet-error');
+          if (snapshot && snapshot !== dietData && snapshotRead === dietRead) void load([], { snapshot });
+        } else if (typeof body.need_info === 'string' && body.need_info) {
           feedback(status, [body.need_info, body.next_step].filter(Boolean).join(' '), null, true);
         } else if (body.seasoning_weight) {
           const { inventory_id, container, gross_g } = body.seasoning_weight;
@@ -6152,6 +6270,7 @@ const pageLock = (() => {
         mealJobs.clear();
         moveJobs.clear();
         receipts.clear();
+        mealReceiptSlots.clear();
         slotNotices.clear();
         editMeals.clear();
         undoMeals.clear();
