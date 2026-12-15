@@ -18,7 +18,9 @@
          v8.1（工作單 8ba2cb05，Body-Build V2）：Body 區加 Body-Coach 排序與說明。
       v9（0298）：審計討論線移到獨立頁，並加入入口。
       v10（NW2-Build V49 2026-12-07 23:5x，Ben：「之前说 Pantry Ask 要拿掉，那你把 Launchpad 的顺序改一下，Build 放到最前面」）：
-         對話區 NW2 組移到最前面（第一張是 NW2-Build），HQ 第二；Pantry-Ask 移到 Pantry 組最後、說明改「即將退休」（工作單 246bf814 新流程上線後拿掉）。 -->
+         對話區 NW2 組移到最前面（第一張是 NW2-Build），HQ 第二；Pantry-Ask 移到 Pantry 組最後、說明改「即將退休」（工作單 246bf814 新流程上線後拿掉）。
+      v11（NW2-Build V63 2026-12-15，Ben：「Launchpad 那边有一些东西会变成尚未建置」）：
+         教練合併後 Pantry-Kitchen、Pantry-Shop 已退休（沒有現任版本，入口卡因此顯示「建置中」）：拿掉這兩張入口卡，說明改「已併入教練（12/14）」。 -->
 <style>
   :root {
     color-scheme: var(--t-color-scheme, light dark);
@@ -261,10 +263,8 @@ const ACCESS_ENTRIES = [
   { group: "每天用", name: "出門清單", url: "carry.html", description: "今天出門要帶什麼（車庫門那一頁）。", check: "page" },
   { group: "每天用", name: "NW2-Ask", url: roleURL("NW2-Ask"), description: "開啟每日確認與規劃對話。", check: "role" },
   { group: "每天用", name: "人物", url: "people.html", description: "每個人的近況、誰欠誰、通話要講的事", check: "page" },
-  { group: "吃：教練與伙房", name: "教練", url: roleURL("Body-Coach"), description: "吃什麼、怎麼煮、還剩什麼、要買什麼都找教練；12/14 起接手伙房對話。扣庫存仍在伙房頁由你確認。", check: "role" },
+  { group: "吃：教練與伙房", name: "教練", url: roleURL("Body-Coach"), description: "吃什麼、怎麼煮、還剩什麼、要買什麼都找教練（12/14 起伙房對話、採買對話都併進來）。扣庫存仍在伙房頁由你確認。", check: "role" },
   { group: "吃：教練與伙房", name: "伙房", url: "kitchen.html", description: "記三餐、調料區、冰箱庫存與盤點。扣庫存只在這一頁。", check: "page" },
-  { group: "吃：教練與伙房", name: "伙房對話（管庫存）", url: roleURL("Pantry-Kitchen"), description: "12/14 切換後退休，改找教練。切換前：庫存、怎麼煮都問這裡；它只能送草稿，扣帳要你在伙房頁確認。", check: "role" },
-  { group: "吃：教練與伙房", name: "採買對話", url: roleURL("Pantry-Shop"), description: "照補貨清單幫你把購物車放好，你自己結帳。教練換到 HP 後由教練自己放，這個對話退休。", check: "role" },
   { group: "吃：教練與伙房", name: "健康總覽", url: "body.html", description: "查看體重、血壓、睡眠、飲食的趨勢與提醒。", check: "page" },
   { group: "工作：審計", name: "案件總覽", url: "cases.html", description: "查看各審計案件的進度。", check: "page" },
   { group: "工作：審計", name: "審計討論線", url: "audit.html", description: "開啟現任與舊版審計對話。", check: "page" },
@@ -290,8 +290,8 @@ const ORDER = ["NW2-Build","NW2-Ops","NW2-Desk","NW2-Ask","NW2-Inbox","NW2-Looku
 const DESC = {
   "HQ": "跨專案總控、進度與換代", "NW2-Build": "開發：新功能、改架構、出題給 Codex、審件、授權上線", "NW2-Ops": "巡檢維修：讀不到、收不到、警報、自動稽核單、HP 健康；可要電腦操控看畫面", "NW2-Desk": "待辦與想法：未結清單、想法庫、等你決定的事、各對話有沒有卡住", "NW2-Ask": "每天 12:10／21:30 問你", "NW2-Inbox": "直接輸入：要做的事、提醒、記事",
   "NW2-Lookup": "查證：訊息、會議、錄音", "NW2-Finance": "財務資料上傳與整理", "NW2-Board": "Surface 看板",
-  "Pantry-Ask": "已收掉（12/11）：題目併進 NW2-Ask", "Pantry-Kitchen": "伙房對話：庫存、怎麼煮、送草稿（12/14 切換後退休，改找教練）", "Pantry-Shop": "採買：放購物車（教練換到 HP 後退休）", "Pantry-Build": "已收掉（12/11）：伙房的建置由 NW2-Build 管",
-  "Audit-Build": "審計系統：案件×階段、AuditReview", "Body-Build": "體態數據系統", "Body-Coach": "教練：飲食方向、菜單、怎麼煮、庫存草稿、採買清單（12/14 起併入伙房）",
+  "Pantry-Ask": "已收掉（12/11）：題目併進 NW2-Ask", "Pantry-Kitchen": "已併入教練（12/14）", "Pantry-Shop": "已併入教練（12/14）", "Pantry-Build": "已收掉（12/11）：伙房的建置由 NW2-Build 管",
+  "Audit-Build": "審計系統：案件×階段、AuditReview", "Body-Build": "體態數據系統", "Body-Coach": "教練：飲食方向、菜單、怎麼煮、庫存草稿、採買清單（12/14 起伙房、採買都併進來）",
 };
 // The list uses the board password; hq-go?role= links are public redirects.
 const STORAGE = "nw2.key";
