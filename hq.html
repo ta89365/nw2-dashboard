@@ -20,7 +20,10 @@
       v10（NW2-Build V49 2026-12-07 23:5x，Ben：「之前说 Pantry Ask 要拿掉，那你把 Launchpad 的顺序改一下，Build 放到最前面」）：
          對話區 NW2 組移到最前面（第一張是 NW2-Build），HQ 第二；Pantry-Ask 移到 Pantry 組最後、說明改「即將退休」（工作單 246bf814 新流程上線後拿掉）。
       v11（NW2-Build V63 2026-12-15，Ben：「Launchpad 那边有一些东西会变成尚未建置」）：
-         教練合併後 Pantry-Kitchen、Pantry-Shop 已退休（沒有現任版本，入口卡因此顯示「建置中」）：拿掉這兩張入口卡，說明改「已併入教練（12/14）」。 -->
+         教練合併後 Pantry-Kitchen、Pantry-Shop 已退休（沒有現任版本，入口卡因此顯示「建置中」）：拿掉這兩張入口卡，說明改「已併入教練（12/14）」。
+      v12（NW2-Build V64 2026-12-15，Ben：「现在是把最上面的对话拿掉，但下面没有动，所以右边多了一个空白，为什么不要直接调整好？」）：
+         入口與對話區都改成「整組並排」：每組是一塊、寬度照卡片數，同一列放得下就並排，每一列都排滿、不留空格；
+         手機兩欄時單數的最後一張占滿一列；對話區超過 4 張的組（NW2）自己一整列，電腦 4 欄、平板 2 欄、手機 1 欄。 -->
 <style>
   :root {
     color-scheme: var(--t-color-scheme, light dark);
@@ -108,6 +111,22 @@
   .empty, .err { font-size: var(--nw2-body-size, 14px); }
   @media (min-width: 1200px) { .nw2-nav .history-controls { flex-basis: auto; } }
 .access-group{grid-column:1 / -1;font-size:13px;font-weight:600;opacity:.7;margin:10px 0 -2px}
+/* v12：整組並排、每列排滿（Ben 12/15：拿掉卡片後右邊不要留空白）。--n＝這組的卡片數（最多 4）。 */
+#access-cards.access-grid { display:flex; flex-wrap:wrap; align-items:stretch; gap:4px var(--nw2-gap, 12px); }
+.access-block { flex:var(--n) 1 calc(var(--n) * 200px); min-width:0; display:flex; flex-direction:column; }
+.access-block > .access-group { margin:10px 0 6px; }
+.access-block-cards { flex:1; display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:var(--nw2-gap, 12px); }
+.access-block-cards > * { min-width:0; }
+#main { display:flex; flex-wrap:wrap; align-items:stretch; column-gap:var(--nw2-gap, 12px); }
+#main > section { flex:var(--n, 1) 1 calc(var(--n, 1) * 280px); min-width:0; display:flex; flex-direction:column; }
+#main > section > .grid { flex:1; }
+#main > section.role-block-full, #main > :not(section) { flex-basis:100%; }
+#main[hidden] { display:none; }
+@media (width < 700px) {
+  .access-block, #main > section { flex-basis:100%; }
+  .access-block-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .access-block-cards > :last-child:nth-child(odd) { grid-column:1 / -1; }
+}
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -530,12 +549,20 @@ const accessRoot = document.getElementById("access-cards");
 const accessFeedback = document.getElementById("access-feedback");
 const accessSlots = ACCESS_ENTRIES.map(() => makeElement("div"));
 // 同性質的入口排在一起，每組前面放一行組名（Ben 12/14：「同性质的摆在一起」）
+// v12：每組包成一塊（組名＋卡片），塊的寬度照卡片數，同一列放得下就並排，每列排滿不留空格。
 const accessChildren = [];
+let accessBlockCards = null;
 ACCESS_ENTRIES.forEach((entry, i) => {
-  if (entry.group && entry.group !== ACCESS_ENTRIES[i - 1]?.group) {
-    accessChildren.push(makeElement("div", entry.group, "access-group"));
+  if (!accessBlockCards || entry.group !== ACCESS_ENTRIES[i - 1]?.group) {
+    const count = ACCESS_ENTRIES.filter((e) => e.group === entry.group).length;
+    const block = makeElement("div", "", "access-block");
+    block.style.setProperty("--n", String(Math.min(count, 4)));
+    if (entry.group) block.append(makeElement("div", entry.group, "access-group"));
+    accessBlockCards = makeElement("div", "", "access-block-cards");
+    block.append(accessBlockCards);
+    accessChildren.push(block);
   }
-  accessChildren.push(accessSlots[i]);
+  accessBlockCards.append(accessSlots[i]);
 });
 accessRoot.replaceChildren(...accessChildren);
 
@@ -624,7 +651,10 @@ async function load() {
         const mine = rows.filter((r) => !used.has(r) && g.test(r));
         if (!mine.length) continue;
         mine.forEach((r) => used.add(r));
-        html += `<section><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid nw2-grid">${mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("")}</div></section>`;
+        // v12：組的寬度照卡片數並排；超過 4 張的組自己一整列，欄數 電腦 4／平板 2／手機 1（8 張剛好排滿）。
+        const n = Math.min(mine.length, 4);
+        const cols = `--nw2-cols-phone:1;--nw2-cols-tablet:${Math.min(n, 2)};--nw2-cols-wide:${n};--nw2-cols-max:${n}`;
+        html += `<section class="${mine.length >= 4 ? "role-block-full" : ""}" style="--n:${n}"><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid nw2-grid" style="${cols}">${mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("")}</div></section>`;
       }
       main.innerHTML = html;
       const now = new Date();
