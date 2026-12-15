@@ -173,6 +173,23 @@
   }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
   html:not(.nw2-locked) tbody tr:nth-child(even) > * { background-color: var(--t-stripe, transparent); }
+  .finance-layout .nw2-nav-links { padding-block: 0; }
+  .finance-layout .heading { margin-block: .7rem 1rem; flex-wrap: nowrap; align-items: start; }
+  .finance-layout .heading > button { flex: none; }
+  .finance-layout .range-controls { margin-top: .75rem; }
+  .finance-layout .grid { --nw2-tracks-wide: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .finance-layout .chart text { font-size: 20px; }
+  .finance-layout .top-table .nw2-number { text-align: right; }
+  @media (min-width: 700px) {
+    .finance-layout .grid { --nw2-tracks-tablet: minmax(0, 1.2fr) minmax(0, 1fr); }
+    .finance-layout .stack { display: grid; }
+    .finance-layout .top-panel, .finance-layout .docs-panel { order: 0; }
+  }
+  @media (width < 700px) {
+    .finance-layout .stack { display: contents; }
+    .finance-layout .top-panel { order: 1; }
+    .finance-layout .docs-panel { order: 2; }
+  }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -198,14 +215,14 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout nw2-rest finance-layout">
 <form class="nw2-lock-form" id="login" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="dashboard-key" type="password" aria-label="Password" autocomplete="current-password" required>
   <button type="submit">Enter</button>
 </form>
-<main class="shell">
-  <nav aria-label="返回"><a href="hq.html">← Launchpad</a></nav>
+<main class="shell nw2-page">
+  <nav class="nw2-nav nw2-nav-links" aria-label="返回"><a href="hq.html">← Launchpad</a></nav>
   <section class="panel gate" id="gate" aria-labelledby="gate-title">
     <h1 id="gate-title">財務總覽</h1>
     <p id="message" role="status"></p>
@@ -213,12 +230,12 @@ html.nw2-locked body > .nw2-lock-form {
   </section>
   <div id="view" hidden></div>
   <template id="dashboard">
-    <div class="sync" id="sync" role="status"><strong id="sync-label"></strong><span id="sync-time"></span></div>
-    <p class="fallback" id="month-fallback" role="status" hidden></p>
-    <header class="heading">
+    <header class="heading nw2-nav">
       <div><h1>財務總覽</h1><p class="subtle" id="compare-period"></p></div>
       <button class="button" id="refresh" type="button">更新</button>
     </header>
+    <div class="sync nw2-meta" id="sync" role="status"><strong id="sync-label"></strong><span id="sync-time"></span></div>
+    <p class="fallback" id="month-fallback" role="status" hidden></p>
     <div class="range-controls">
       <div class="presets" role="group" aria-label="財務期間">
         <button class="button" type="button" data-preset="this-month">本月</button>
@@ -235,7 +252,7 @@ html.nw2-locked body > .nw2-lock-form {
       </form>
       <p class="range-error subtle" id="range-error" role="status" hidden></p>
     </div>
-    <div class="grid">
+    <div class="grid nw2-grid">
       <div class="stack">
         <section class="panel" aria-labelledby="month-title">
           <div class="panel-heading">
@@ -586,7 +603,7 @@ const pageLock = (() => {
     for (const [i, row] of trend.entries()) {
       const [cx, cy] = points[i];
       svg.append(svgElement('circle', { cx, cy, r: 4.5 }));
-      if (labelIndices.has(i)) svg.append(svgElement('text', { x: cx, y: 151 }, monthLabel(row.month)));
+      if (labelIndices.has(i)) svg.append(svgElement('text', { x: cx, y: 151, class: 'axis-label' }, monthLabel(row.month)));
       const item = element('li');
       const stats = row.stats[currency];
       item.append(element('span', row.month.slice(0, 7) + (row.partial ? '（部分）' : ''), 'subtle'),
@@ -629,7 +646,7 @@ const pageLock = (() => {
     $('top-review').textContent = reviewLabel(stats.approved_pct);
     $('top-review').hidden = !rows.length;
     if (!rows.length) { empty($('top'), label + '沒有已分類支出。'); return; }
-    const table = element('table', null, 'top-table num');
+    const table = element('table', null, 'top-table num nw2-table');
     const heading = table.createTHead().insertRow();
     for (const label of ['日期', '分類與商家', '金額']) {
       const th = element('th', label);
@@ -643,7 +660,9 @@ const pageLock = (() => {
       time.dateTime = item.spent_on;
       row.insertCell().append(time);
       row.insertCell().append(element('div', category(item.category)), element('div', item.merchant ?? '商家未提供', 'subtle'));
-      row.insertCell().textContent = money(item.amount_minor);
+      const total = row.insertCell();
+      total.className = 'nw2-number';
+      total.textContent = money(item.amount_minor);
     }
     $('top').replaceChildren(table);
   }

@@ -203,3 +203,57 @@
 @media (min-width: 1600px) {
   .nw2-layout .nw2-grid { --nw2-columns: var(--nw2-cols-max, var(--nw2-cols-wide, 3)); }
 }
+
+/* 0595 版面：只套用已啟用第二批版面的頁面。 */
+html:not(.nw2-locked) .nw2-rest .nw2-page {
+  width: 100%;
+  max-width: var(--nw2-page-max);
+  padding-inline: var(--nw2-gutter);
+}
+.nw2-rest .nw2-nav-links { min-height: var(--nw2-target); }
+.report-layout .nw2-table { table-layout: fixed; }
+.report-layout .nw2-table :is(th, td) { min-width: 0; overflow-wrap: anywhere; }
+.report-layout .nw2-table .num { white-space: normal; }
+.report-layout .table-scroll-note { display: none; }
+
+@media (width < 700px) {
+  .nw2-rest .nw2-table:has(.nw2-phone-card),
+  .nw2-rest .nw2-table:has(.nw2-phone-card) tbody { display: block; }
+  .nw2-rest .nw2-table tbody > tr.nw2-phone-card {
+    display: grid;
+    padding: 8px 10px;
+    margin-block: 0 8px;
+    border: 1px solid var(--t-border);
+    border-radius: 8px;
+    background: var(--t-surface);
+  }
+  html:not(.nw2-locked) .nw2-rest .nw2-table .nw2-phone-card > :is(th, td) {
+    min-width: 0;
+    max-width: none;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .nw2-rest .nw2-table td[data-label] { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .nw2-rest .nw2-table td[data-label]::before { text-align: start; }
+  .health-layout .scroll:has(.nw2-table) { max-height: none; overflow: visible; }
+  .health-layout .nw2-table tbody > tr.nw2-phone-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .health-layout .nw2-table td[data-label] { grid-template-columns: auto minmax(0, 1fr); }
+  .health-layout .nw2-table td:is([data-label="Detail"], [data-label="Source"], [data-label="Fix"]) { grid-column: 1 / -1; }
+  .report-layout .nw2-table tbody > tr.nw2-phone-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .report-layout .nw2-table .nw2-phone-card > th {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--t-border);
+    text-align: start;
+  }
+  .report-layout .nw2-table .nw2-phone-card > :is(th, td):first-child { position: static; box-shadow: none; }
+  .report-layout .nw2-table td[data-label] { grid-template-columns: minmax(0, 1fr); text-align: start; }
+}

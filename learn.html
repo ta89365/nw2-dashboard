@@ -313,6 +313,25 @@
   }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
   html:not(.nw2-locked) tbody tr:nth-child(even) > * { background-color: var(--t-stripe, transparent); }
+  .learn-layout .heading { justify-content: space-between; }
+  .learn-layout .schedule { font-size: var(--nw2-meta-size, 13px); }
+  .learn-layout .columns { --nw2-tracks-wide: minmax(0, 1fr) clamp(320px, 32vw, 420px); }
+  .learn-layout .flow { --nw2-cols-phone: 2; --nw2-cols-tablet: 4; --nw2-cols-wide: 4; }
+  .learn-layout .domain-grid { --nw2-cols-phone: 2; --nw2-cols-wide: 4; }
+  .learn-layout :is(.step-index, .progress li, .topic .meta) { font-size: var(--nw2-meta-size, 13px); }
+  .learn-layout .chart { margin-bottom: 4px; }
+  .learn-layout .axis-label { font-size: var(--nw2-axis-size, 12px); }
+  @media (min-width: 700px) {
+    .learn-layout .flow li:not(:last-child)::after { width: var(--nw2-gap, 1.35rem); }
+  }
+  @media (width < 700px) {
+    .learn-layout nav { min-height: 44px; }
+    .learn-layout .flow::before, .learn-layout .flow li::after { display: none; }
+    .learn-layout .flow li { margin: 0; }
+    .learn-layout .step { grid-template-columns: minmax(0, 1fr); padding: .45rem .55rem; }
+    .learn-layout .step-index { position: static; }
+    .learn-layout .step-value { font-size: 1.5rem; text-align: start; }
+  }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -338,14 +357,14 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout nw2-rest learn-layout">
 <form class="nw2-lock-form" id="login" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="dashboard-key" type="password" aria-label="Password" autocomplete="current-password" required>
   <button type="submit">Enter</button>
 </form>
-<main class="shell">
-  <nav aria-label="返回"><a id="back" href="hq.html">← Launchpad</a></nav>
+<main class="shell nw2-page">
+  <nav class="nw2-nav nw2-nav-links" aria-label="返回"><a id="back" href="hq.html">← Launchpad</a></nav>
   <section class="gate panel" id="gate" aria-labelledby="gate-title">
     <h1 id="gate-title">學習歷程</h1>
     <p id="message" role="status"></p>
@@ -353,8 +372,8 @@ html.nw2-locked body > .nw2-lock-form {
   </section>
   <div id="view" hidden></div>
   <template id="dashboard">
-    <header class="heading">
-      <div><h1>學習歷程</h1><p id="feedback-summary"></p></div>
+    <header class="heading nw2-nav">
+      <div><h1>學習歷程</h1><p id="feedback-summary" class="nw2-prose"></p></div>
       <div class="schedule muted">
         <p id="data-time"></p>
         <p>NW2-Learn 每天 11:20 歸納・NW2-Ask 12:10 問你</p>
@@ -364,9 +383,9 @@ html.nw2-locked body > .nw2-lock-form {
       <section class="panel" aria-labelledby="flow-title">
         <h2 id="flow-title">學習流程</h2>
         <p class="description muted">從收到回饋到學會規則，選擇步驟可查看明細。</p>
-        <ol class="flow" id="flow"></ol>
+        <ol class="flow nw2-grid" id="flow"></ol>
       </section>
-      <div class="columns">
+      <div class="columns nw2-grid nw2-sidebar-layout">
         <section class="panel" aria-labelledby="pending-title">
           <h2 id="pending-title" tabindex="-1">等你確認</h2>
           <p class="description muted">查看每條觀察的依據，以及目前進到哪一步。</p>
@@ -682,7 +701,7 @@ const pageLock = (() => {
       target.append(notice);
       return;
     }
-    const cards = element('ul', null, 'cards rule-grid');
+    const cards = element('ul', null, 'cards rule-grid nw2-grid');
     for (const item of rows) {
       const card = tone(element('li', null, 'card rule'), item);
       const meta = element('div', null, 'meta');
@@ -711,6 +730,7 @@ const pageLock = (() => {
   }
   function renderWeeksTable(rows) {
     const table = element('table');
+    table.className = 'nw2-table';
     table.setAttribute('aria-labelledby', 'weeks-title');
     const heading = table.createTHead().insertRow();
     for (const label of ['週一', '對話', '改卡', '回答', '學會', '不對']) {
@@ -724,7 +744,11 @@ const pageLock = (() => {
       const th = element('th', weekLabel(item.week));
       th.scope = 'row';
       row.append(th);
-      for (const key of Object.keys(series)) row.insertCell().textContent = count(item[key]);
+      for (const key of Object.keys(series)) {
+        const cell = row.insertCell();
+        cell.className = 'nw2-number';
+        cell.textContent = count(item[key]);
+      }
     }
     $('weeks').replaceChildren(table);
   }
@@ -807,8 +831,9 @@ const pageLock = (() => {
         const both = amount(item.applied) > 0 && amount(item.rejected) > 0;
         if (amount(item.applied)) group.append(symbol('applied', x - (both ? 6 : 0), y - 11, 4.5));
         if (amount(item.rejected)) group.append(symbol('rejected', x + (both ? 6 : 0), y - 11, 4.5));
-        group.append(svg('text', { x, y: 225, 'text-anchor': 'middle', class: 'axis-label axis-x',
-          style: 'font-size:' + Math.min(12, slot / 2.65) + 'px' }, weekLabel(item.week)));
+        // 窄圖把相鄰週標交錯兩行，保留所有日期及 12 px 字級。
+        group.append(svg('text', { x, y: slot < 39 ? 222 + (i % 2) * 12 : 225,
+          'text-anchor': 'middle', class: 'axis-label axis-x' }, weekLabel(item.week)));
         group.onpointerenter = () => { hovered = item; showWeek(); };
         group.onpointerleave = () => { hovered = undefined; showWeek(); };
         group.onfocus = () => { focused = item; showWeek(); };
@@ -855,7 +880,7 @@ const pageLock = (() => {
   function renderDomains(rows, today) {
     const target = $('domains');
     if (!rows.length) { empty(target, '目前沒有領域資料。'); return; }
-    const cards = element('ul', null, 'cards domain-grid');
+    const cards = element('ul', null, 'cards domain-grid nw2-grid');
     const maximum = Math.max(1, ...rows.map((item) => amount(item.feedback_30d)));
     const active = (item) => amount(item.feedback_30d) > 0;
     for (const item of [...rows].sort((a, b) => Number(active(b)) - Number(active(a)))) {

@@ -22,7 +22,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif;overflow-y:auto;overflow-x:hidden;-webkit-user-select:none;user-select:none;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 button{font-family:inherit;cursor:pointer}
 .num{font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
-#app{min-height:100vh;display:flex;flex-direction:column;padding:28px 40px 32px;gap:18px;max-width:1800px;margin:0 auto}
+#app{min-height:100vh;display:flex;flex-direction:column;padding:28px 40px 32px;gap:18px;max-width:var(--nw2-page-max, 1800px);margin:0 auto}
 #app[hidden]{display:none}
 header{display:flex;align-items:center;gap:20px}
 header h1{margin:0;font-size:30px;font-weight:700;flex:1}
@@ -58,6 +58,9 @@ header h1{margin:0;font-size:30px;font-weight:700;flex:1}
 .tip .tot{border-top:1px solid color-mix(in srgb,var(--bg) 30%,transparent);margin-top:4px;padding-top:4px;font-weight:700}
 .runs{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
 .scroll{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+:where(#runTable){max-height:360px}
+:where(#alerts){max-height:380px}
+:where(#failures){max-height:420px}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
 th{position:sticky;top:0;background:var(--card);text-align:left;font-weight:500;color:var(--sub);font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
@@ -87,6 +90,33 @@ tr.open td{background:var(--badbg)}
 @media (min-aspect-ratio:1/1) and (min-width:1800px){ #app{padding:36px 56px} .tile .big{font-size:56px} table{font-size:16px} }
 html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
 html:not(.nw2-locked) tbody tr:nth-child(even):not(.open) td { background-color: var(--t-stripe, transparent); }
+.health-layout #app{padding-top:12px;gap:var(--nw2-gap, 18px)}
+.health-layout .nw2-nav{flex-wrap:nowrap}
+.health-layout .nw2-nav > .nw2-nav-links{flex-basis:auto}
+.health-layout header h1{flex:1;font-size:clamp(22px, 3vw, 30px)}
+.health-layout .back{padding-inline:14px;white-space:nowrap}
+.health-layout .tiles{--nw2-cols-phone:2;--nw2-cols-tablet:4;--nw2-cols-wide:4}
+.health-layout .runs{--nw2-cols-tablet:1;--nw2-tracks-wide:minmax(0, 4fr) minmax(0, 6fr)}
+.health-layout .runs .scroll{min-width:0}
+.health-layout .pill{font-size:var(--nw2-meta-size, 13px)}
+.health-layout .chart text{font-size:var(--nw2-axis-size, 12px)}
+.health-layout #spend-day{font:inherit;min-height:44px;max-width:100%;padding:5px 10px;border:1px solid var(--t-border-strong, var(--line));border-radius:8px;background:var(--t-control, var(--card));color:var(--t-control-text, var(--ink))}
+.health-layout #spend-day:not([hidden]){display:block;margin-block:8px 0}
+.health-layout .nw2-table :is(th,td){overflow-wrap:anywhere}
+.health-layout .nw2-table td.nw{white-space:normal}
+.health-layout .nw2-table .item{font-weight:500;min-width:9ch}
+.health-layout .nw2-table .detail{color:var(--sub)}
+@media (width < 700px){
+  .health-layout #app{padding-top:8px}
+  .health-layout .card{padding:12px}
+  .health-layout .tile .big{font-size:clamp(24px, 7vw, 34px)}
+  .health-layout .nw2-table .nw2-phone-card.open{background:var(--badbg)}
+  .health-layout .nw2-table .nw2-phone-card > td[data-secondary]{order:1;font-size:var(--nw2-meta-size, 13px);color:var(--sub)}
+}
+@media (min-width:700px){ .health-layout .clock{display:inline} }
+@media (min-width:1600px){
+  .health-layout .tile .big{font-size:48px}
+}
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -112,22 +142,22 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout nw2-rest health-layout">
 <form class="nw2-lock-form" id="login" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="dashboard-key" type="password" aria-label="Password" autocomplete="current-password" required>
   <button type="submit">Enter</button>
 </form>
-<div id="app">
-  <header><h1>System Health</h1><span class="clock num" id="clock"></span><button class="back" id="back" type="button">← Back</button></header>
+<main id="app" class="nw2-page">
+  <header class="nw2-nav"><h1>System Health</h1><span class="clock num nw2-meta" id="clock"></span><div class="nw2-nav-links"><button class="back" id="back" type="button">← Back</button></div></header>
   <div class="status" id="status">Loading…</div>
-  <div class="tiles" id="tiles"></div>
-  <section class="card"><h2>Daily spend by program <small>Last 30 days · tap a day for the breakdown</small></h2><div class="legend" id="spendLegend"></div><div class="chart" id="spendChart"></div></section>
+  <div class="tiles nw2-grid" id="tiles"></div>
+  <section class="card"><h2 id="spend-title">Daily spend by program <small>Last 30 days · tap a day for the breakdown</small></h2><div class="legend" id="spendLegend"></div><div class="chart" id="spendChart"></div><select id="spend-day" aria-labelledby="spend-title" aria-controls="spend-breakdown" hidden></select></section>
   <section class="card"><h2>Screen agent runs <small>Last 21 days · live runs</small></h2>
-    <div class="runs"><div><div class="legend" id="runLegend"></div><div class="chart" id="runChart"></div></div><div class="scroll" id="runTable" style="max-height:360px"></div></div></section>
-  <section class="card"><h2>Health alerts <small id="alertSub"></small></h2><div class="scroll" id="alerts" style="max-height:380px"></div></section>
-  <section class="card"><h2>Screen agent failure types <small id="failSub"></small></h2><div class="scroll" id="failures" style="max-height:420px"></div></section>
-</div>
+    <div class="runs nw2-grid"><div><div class="legend" id="runLegend"></div><div class="chart" id="runChart"></div></div><div class="scroll" id="runTable"></div></div></section>
+  <section class="card"><h2>Health alerts <small id="alertSub"></small></h2><div class="scroll" id="alerts"></div></section>
+  <section class="card"><h2>Screen agent failure types <small id="failSub"></small></h2><div class="scroll" id="failures"></div></section>
+</main>
 <div id="msg"><div id="msgText"></div><button class="back" type="button" data-back>← Back to the board</button></div>
 <script>
 // Store a proof only after the backend accepts this credential.
@@ -320,7 +350,7 @@ function axis(svg, W, H, L, B, T, max, steps, fmt) {
   for (let i = 0; i <= steps; i++) {
     const v = max * i / steps, y = H - B - (H - B - T) * i / steps;
     s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
-    s += `<text x="${L - 8}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`;
+    s += `<text class="axis-label" x="${L - 8}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`;
   }
   return s;
 }
@@ -331,6 +361,9 @@ function barPath(x, y0, w, h, round) { // rounded top corners only when round
 }
 function spendChart() {
   const host = $('spendChart'), rows = data.spend_daily, m = data.month;
+  const daySelect = $('spend-day');
+  const selectedDay = daySelect.value;
+  daySelect.hidden = !rows;
   $('spendLegend').innerHTML = COMPS.map((c) => `<span><i style="background:${compColor(c)}"></i>${c}</span>`).join('') +
     (m ? `<span><i class="ln"></i>Cap ÷ ${m.days_in_month} days = ${usd(m.cap_usd / m.days_in_month)}/day</span>` : '');
   if (!rows) { host.innerHTML = '<div class="miss">Couldn\'t read spending right now.</div>'; return; }
@@ -339,7 +372,7 @@ function spendChart() {
   rows.forEach((r) => { if (by[r.day]) by[r.day][r.component] = (by[r.day][r.component] ?? 0) + r.usd; });
   const tot = (d) => COMPS.reduce((s, c) => s + (by[d][c] ?? 0), 0);
   const daily = m ? m.cap_usd / m.days_in_month : 0;
-  const W = Math.max(320, host.clientWidth), H = W < 600 ? 220 : 260, L = 46, B = 26, T = 8;
+  const W = host.clientWidth, H = W < 600 ? 220 : 260, L = 46, B = 26, T = 8;
   const max = niceMax(Math.max(daily * 1.15, ...days.map(tot)));
   const slot = (W - L) / days.length, bw = Math.max(4, Math.min(22, slot * 0.62));
   const ys = (v) => (H - B - T) * v / max;
@@ -355,20 +388,34 @@ function spendChart() {
     });
     const k = W < 700 ? 7 : 3, last = days.length - 1;
     const lab = i === last || (i % k === 0 && last - i >= k * 0.7) ? md(d) : '';
-    if (lab) s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${lab}</text>`;
+    if (lab) s += `<text class="axis-label" x="${Math.min(x + bw / 2, W - 17)}" y="${H - 8}" text-anchor="middle">${lab}</text>`;
     s += `<rect class="hit" data-i="${i}" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - B - T}" fill="transparent"/>`;
   });
   if (daily) { const y = H - B - ys(daily); s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--sub)" stroke-width="2" stroke-dasharray="6 5" pointer-events="none"/>`; }
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Daily AI spend by program, last 30 days">${s}</svg>`;
-  const show = (e) => {
-    const r = e.target.closest('.hit'); if (!r) return;
-    const d = days[+r.dataset.i], t = tip(host);
+  const breakdown = tip(host);
+  breakdown.id = 'spend-breakdown';
+  breakdown.setAttribute('role', 'status');
+  const show = (i) => {
+    const d = days[i], t = breakdown;
     const lines = COMPS.filter((c) => by[d][c] > 0).map((c) => `<div class="r"><span><i style="background:${compColor(c)}"></i>${c}</span><span class="num">${usd(by[d][c])}</span></div>`).join('');
     t.innerHTML = `<div><b>${wdOf(d)} ${md(d)}</b></div>${lines || '<div>No spend</div>'}<div class="r tot"><span>Total</span><span class="num">${usd(tot(d))}</span></div>`;
-    const bx = +r.getAttribute('x') + slot / 2, rect = host.getBoundingClientRect();
+    const bx = L + slot * (i + .5), rect = host.getBoundingClientRect();
     placeTip(host, t, bx * rect.width / W, (H - B - ys(tot(d))) * rect.height / H);
   };
-  host.onpointerdown = show; host.onpointermove = (e) => { if (e.pointerType === 'mouse' || e.buttons) show(e); };
+  daySelect.replaceChildren(new Option('Last 30 days', ''), ...days.map(day => new Option(wdOf(day) + ' ' + md(day), day)));
+  daySelect.value = days.includes(selectedDay) ? selectedDay : '';
+  daySelect.onchange = () => {
+    const i = days.indexOf(daySelect.value);
+    if (i < 0) breakdown.style.display = 'none';
+    else show(i);
+  };
+  const showHit = (e) => {
+    const hit = e.target.closest('.hit');
+    if (hit) show(Number(hit.dataset.i));
+  };
+  host.onpointerdown = showHit;
+  host.onpointermove = (e) => { if (e.pointerType === 'mouse' || e.buttons) showHit(e); };
   host.onpointerleave = (e) => { if (e.pointerType === 'mouse') tip(host).style.display = 'none'; };
 }
 function runChart() {
@@ -377,7 +424,7 @@ function runChart() {
   if (!runs) { host.innerHTML = '<div class="miss">Couldn\'t read runs right now.</div>'; return; }
   if (!runs.length) { host.innerHTML = '<div class="empty">No live runs in the last 21 days</div>'; return; }
   const list = runs.slice().reverse(); // oldest → newest left to right
-  const W = Math.max(300, host.clientWidth), H = W < 600 ? 220 : 260, L = 46, B = 26, T = 8;
+  const W = host.clientWidth, H = W < 600 ? 220 : 260, L = 46, B = 26, T = 8;
   const max = niceMax(Math.max(1.2, ...list.map((r) => r.cost_usd)));
   const slot = (W - L) / Math.max(list.length, 10), bw = Math.max(6, Math.min(24, slot * 0.6));
   const ys = (v) => (H - B - T) * v / max;
@@ -387,7 +434,7 @@ function runChart() {
     const x = L + slot * i + (slot - bw) / 2;
     const fill = /error|abort/.test(r.status) ? 'var(--bad)' : r.scope === 'full' ? 'var(--s1)' : 'var(--s2)';
     s += `<path d="${barPath(x, H - B, bw, Math.max(ys(r.cost_usd), 1), true)}" fill="${fill}"/>`;
-    if (r.day !== lastDay && (i % 2 === 0 || list.length < 12)) { s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${md(r.day)}</text>`; lastDay = r.day; }
+    if (r.day !== lastDay && (i % 2 === 0 || list.length < 12)) { s += `<text class="axis-label" x="${Math.min(x + bw / 2, W - 17)}" y="${H - 8}" text-anchor="middle">${md(r.day)}</text>`; lastDay = r.day; }
     s += `<rect class="hit" data-i="${i}" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - B - T}" fill="transparent"/>`;
   });
   const y1 = H - B - ys(1);
@@ -410,8 +457,8 @@ document.addEventListener('pointerdown', (e) => { document.querySelectorAll('.ch
 function runTable() {
   const runs = data.agent_runs;
   if (!runs) { $('runTable').innerHTML = '<div class="miss">Couldn\'t read runs right now.</div>'; return; }
-  $('runTable').innerHTML = `<table><thead><tr><th class="n">Run</th><th>Date</th><th>Time</th><th>Scope</th><th>Result</th><th class="n">Steps</th><th class="n">Cost</th></tr></thead><tbody>${
-    runs.map((r) => `<tr><td class="n">${r.run_id}</td><td class="nw">${wdOf(r.day)} ${md(r.day)}</td><td class="n" style="text-align:left">${esc(r.at_local)}</td><td>${esc(cap(r.scope))}</td><td><span class="pill ${/error|abort/.test(r.status) ? 'err' : r.status === 'done' ? 'ok' : 'res'}">${esc(cap(r.status))}</span></td><td class="n">${int(r.steps)}</td><td class="n ${r.cost_usd > 1 ? 'over' : ''}">${usd(r.cost_usd)}</td></tr>`).join('')
+  $('runTable').innerHTML = `<table class="nw2-table" role="table"><thead class="nw2-row-head"><tr><th class="n" scope="col">Run</th><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Scope</th><th scope="col">Result</th><th class="n" scope="col">Steps</th><th class="n" scope="col">Cost</th></tr></thead><tbody role="rowgroup">${
+    runs.map((r) => `<tr class="nw2-phone-card" role="row"><td class="n nw2-number" role="cell" data-label="Run">${r.run_id}</td><td class="nw" role="cell" data-label="Date">${wdOf(r.day)} ${md(r.day)}</td><td class="num" role="cell" data-label="Time" data-secondary>${esc(r.at_local)}</td><td role="cell" data-label="Scope" data-secondary>${esc(cap(r.scope))}</td><td role="cell" data-label="Result"><span class="pill ${/error|abort/.test(r.status) ? 'err' : r.status === 'done' ? 'ok' : 'res'}">${esc(cap(r.status))}</span></td><td class="n nw2-number" role="cell" data-label="Steps" data-secondary>${int(r.steps)}</td><td class="n nw2-number ${r.cost_usd > 1 ? 'over' : ''}" role="cell" data-label="Cost">${usd(r.cost_usd)}</td></tr>`).join('')
   }</tbody></table>`;
 }
 function alertsTable() {
@@ -419,16 +466,16 @@ function alertsTable() {
   if (!al) { $('alerts').innerHTML = '<div class="miss">Couldn\'t read alerts right now.</div>'; $('alertSub').textContent = ''; return; }
   const open = al.filter((x) => x.state === 'Open').length;
   $('alertSub').textContent = `${int(open)} open · resolved in the last 14 days below`;
-  $('alerts').innerHTML = al.length ? `<table><thead><tr><th>When</th><th>State</th><th>Item</th><th>Detail</th><th>Source</th></tr></thead><tbody>${
-    al.map((x) => `<tr class="${x.state === 'Open' ? 'open' : ''}"><td class="n" style="text-align:left">${esc(x.at_local)}</td><td><span class="pill ${x.state === 'Open' ? 'open' : 'res'}">${x.state}</span></td><td style="min-width:140px;font-weight:500">${esc(x.item)}</td><td style="color:var(--sub)">${esc(x.detail)}</td><td class="nw" style="color:var(--sub)">${esc(x.source)}</td></tr>`).join('')
+  $('alerts').innerHTML = al.length ? `<table class="nw2-table" role="table"><thead class="nw2-row-head"><tr><th scope="col">When</th><th scope="col">State</th><th scope="col">Item</th><th scope="col">Detail</th><th scope="col">Source</th></tr></thead><tbody role="rowgroup">${
+    al.map((x) => `<tr class="nw2-phone-card ${x.state === 'Open' ? 'open' : ''}" role="row"><td class="num" role="cell" data-label="When">${esc(x.at_local)}</td><td role="cell" data-label="State"><span class="pill ${x.state === 'Open' ? 'open' : 'res'}">${x.state}</span></td><td class="item" role="cell" data-label="Item">${esc(x.item)}</td><td class="detail" role="cell" data-label="Detail" data-secondary>${esc(x.detail)}</td><td class="nw detail" role="cell" data-label="Source" data-secondary>${esc(x.source)}</td></tr>`).join('')
   }</tbody></table>` : '<div class="empty">No alerts in the last 14 days</div>';
 }
 function failuresTable() {
   const f = data.failures;
   if (!f) { $('failures').innerHTML = '<div class="miss">Couldn\'t read the list right now.</div>'; return; }
   $('failSub').textContent = `Copied from docs (as of ${md(f.as_of)})`;
-  $('failures').innerHTML = `<table><thead><tr><th class="n">#</th><th>Type</th><th>Runs</th><th>State</th><th>Fix</th></tr></thead><tbody>${
-    f.rows.map((r) => `<tr><td class="n">${r.no}</td><td style="font-weight:500;min-width:200px">${esc(r.type)}</td><td style="color:var(--sub)">${esc(r.runs)}</td><td class="nw">${esc(r.state)}</td><td style="color:var(--sub)">${esc(r.fix)}</td></tr>`).join('')
+  $('failures').innerHTML = `<table class="nw2-table" role="table"><thead class="nw2-row-head"><tr><th class="n" scope="col">#</th><th scope="col">Type</th><th scope="col">Runs</th><th scope="col">State</th><th scope="col">Fix</th></tr></thead><tbody role="rowgroup">${
+    f.rows.map((r) => `<tr class="nw2-phone-card" role="row"><td class="n nw2-number" role="cell" data-label="#">${r.no}</td><td class="item" role="cell" data-label="Type">${esc(r.type)}</td><td class="detail" role="cell" data-label="Runs">${esc(r.runs)}</td><td class="nw" role="cell" data-label="State">${esc(r.state)}</td><td class="detail" role="cell" data-label="Fix" data-secondary>${esc(r.fix)}</td></tr>`).join('')
   }</tbody></table>`;
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => data && render(), 150); });

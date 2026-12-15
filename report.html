@@ -117,6 +117,23 @@
   .plain-text { white-space: pre-wrap; }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
   html:not(.nw2-locked) tbody tr:nth-child(even) > * { background-color: var(--t-stripe, var(--surface)); }
+  .report-layout .stat-grid { --nw2-cols-phone: 2; --nw2-cols-tablet: 3; --nw2-cols-wide: 4; }
+  .report-layout .private, .report-layout .entries small { font-size: var(--nw2-meta-size, 13px); }
+  .report-layout .nw2-table .right { text-align: right; }
+  .report-layout .line-block { --nw2-cols-tablet: 1; }
+  .report-layout .plot { max-width: none; }
+  @media (width < 700px) {
+    .report-layout .plot text { font-size: 19px; }
+    .report-layout .plot .extra-tick { display: none; }
+    .report-layout .plot .second-line { transform: translateY(32px); }
+  }
+  /* 320 px 的卡片內，480 單位的 SVG 仍須把軸標渲染為至少 12 px。 */
+  @media (width < 400px) { .report-layout .plot text { font-size: 22px; } }
+  @media (min-width: 1200px) {
+    .report-layout .line-block { --nw2-tracks-wide: minmax(0, 1fr) clamp(200px, 22vw, 320px); align-items: start; }
+    .report-layout .line-block .legend { display: grid; }
+    .report-layout .line-block details { grid-column: 1 / -1; }
+  }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -142,14 +159,14 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout nw2-rest report-layout">
 <form class="nw2-lock-form" id="login" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="dashboard-key" type="password" aria-label="Password" autocomplete="off" required>
   <button type="submit">Enter</button>
 </form>
-<header class="top"><div class="shell"><a href="hq.html">← Launchpad</a><strong>報告</strong></div></header>
-<main class="shell">
+<header class="top"><div class="shell nw2-page nw2-nav"><a class="nw2-target" href="hq.html">← Launchpad</a><strong>報告</strong></div></header>
+<main class="shell nw2-page">
   <div id="gate" class="panel">
     <p id="message" role="status"></p>
     <button id="retry" type="button" hidden>重試</button>
@@ -285,7 +302,7 @@ function reportHref(name) {
 }
 
 function navigation(reports) {
-  const nav = element('nav', 'report-nav');
+  const nav = element('nav', 'report-nav nw2-nav-links');
   nav.setAttribute('aria-label', '報告導覽');
   const all = element('a', '', '所有報告');
   all.href = 'report.html';
@@ -326,7 +343,7 @@ function renderList(title, reports) {
 
 function renderStats({ items }) {
   if (!items.length) return element('p', 'empty', EMPTY);
-  const grid = element('dl', 'stat-grid');
+  const grid = element('dl', 'stat-grid nw2-grid');
   for (const item of items) {
     const card = element('div', 'stat');
     if (item.tone) card.classList.add(item.tone);
@@ -354,20 +371,32 @@ function renderTable({ title, columns, rows }) {
   wrap.tabIndex = 0;
   wrap.setAttribute('role', 'region');
   wrap.setAttribute('aria-label', title);
-  const table = element('table');
-  const header = table.createTHead().insertRow();
+  const table = element('table', 'nw2-table');
+  table.setAttribute('role', 'table');
+  const head = table.createTHead();
+  head.className = 'nw2-row-head';
+  const header = head.insertRow();
   for (const column of columns) {
-    const th = element('th', column.align === 'right' ? 'right' : '', column.label);
+    const th = element('th', column.align === 'right' ? 'right nw2-number' : '', column.label);
     th.scope = 'col';
     header.append(th);
   }
   const body = table.createTBody();
+  body.setAttribute('role', 'rowgroup');
   for (const row of rows) {
     const tr = body.insertRow();
+    tr.className = 'nw2-phone-card';
+    tr.setAttribute('role', 'row');
     for (const [index, column] of columns.entries()) {
       const value = row[column.key];
-      const cell = element(index ? 'td' : 'th', column.align === 'right' ? 'right' : '');
-      if (!index) cell.scope = 'row';
+      const cell = element(index ? 'td' : 'th', column.align === 'right' ? 'right nw2-number' : '');
+      if (index) {
+        cell.dataset.label = column.label;
+        cell.setAttribute('role', 'cell');
+      } else {
+        cell.scope = 'row';
+        cell.setAttribute('role', 'rowheader');
+      }
       if (isNumber(value) || (isText(value) && /^[+±-]?\d+(?:\.\d+)?$/.test(value))) {
         cell.append(element('span', 'num', value));
       } else {
@@ -401,10 +430,10 @@ function renderBars({ items }) {
 function renderLine({ title, x, series }) {
   const values = series.flatMap(item => item.values.filter(isNumber));
   if (!values.length) return element('p', 'empty', EMPTY);
-  const block = element('div');
+  const block = element('div', 'line-block nw2-grid');
   const colorClass = index => 'series-' + index;
   const displayLabel = item => item.label + (item.unit ? '（' + item.unit + '）' : '');
-  const svg = svgElement('svg', { viewBox: '0 0 480 176', class: 'plot', role: 'img', 'aria-label': title });
+  const svg = svgElement('svg', { viewBox: '0 0 480 200', class: 'plot', role: 'img', 'aria-label': title });
   const left = 61, right = 448, top = 16, bottom = 139;
   const scale = Math.max(...values.map(Math.abs)) || 1;
   let low = Math.min(...values.map(value => value / scale));
@@ -416,16 +445,19 @@ function renderLine({ title, x, series }) {
   for (const tick of [low, (low + high) / 2, high]) {
     const y = yAt(tick);
     svg.append(svgElement('line', { x1: left, x2: right, y1: y, y2: y, class: 'gridline' }));
-    svg.append(svgElement('text', { x: left - 7, y: y + 4, 'text-anchor': 'end', class: 'y-tick' },
+    svg.append(svgElement('text', { x: left - 7, y: y + 4, 'text-anchor': 'end', class: 'axis-label y-tick' },
       axisFormat.format(tick * scale)));
   }
   const labelCount = Math.min(x.length, 8);
-  const mobileTicks = new Set(Array.from({ length: 5 }, (_, j) => Math.round(j * (labelCount - 1) / 4)));
+  const mobileCount = Math.min(labelCount, 5);
+  const mobileTicks = new Map(Array.from({ length: mobileCount }, (_, j) =>
+    [Math.round(j * (labelCount - 1) / Math.max(1, mobileCount - 1)), j]));
   for (let j = 0; j < labelCount; j++) {
     const i = labelCount === 1 ? 0 : Math.round(j * (x.length - 1) / (labelCount - 1));
     const chars = Array.from(x[i]);
-    const label = svgElement('text', { x: xAt(i), y: bottom + 22, 'text-anchor': 'middle',
-      class: mobileTicks.has(j) ? 'x-tick' : 'x-tick extra-tick' },
+    const mobileIndex = mobileTicks.get(j);
+    const className = 'axis-label x-tick' + (mobileIndex === undefined ? ' extra-tick' : mobileIndex % 2 ? ' second-line' : '');
+    const label = svgElement('text', { x: xAt(i), y: bottom + 22, 'text-anchor': 'middle', class: className },
       chars.length > 7 ? chars.slice(0, 6).join('') + '…' : x[i]);
     label.append(svgElement('title', {}, x[i]));
     svg.append(label);
@@ -515,7 +547,7 @@ function sectionContent(section) {
       break;
     case 'text':
       if (isText(section.body) && section.body.length <= 600) {
-        return element('p', section.body ? 'plain-text' : 'empty', section.body || EMPTY);
+        return element('p', section.body ? 'plain-text nw2-prose' : 'empty', section.body || EMPTY);
       }
       break;
   }
@@ -586,7 +618,11 @@ function renderReport(payload, key) {
     const valid = titled && isText(section.id) && SECTION_ID.test(section.id) && optional(section.note, isText);
     const body = element('div', 'section-body');
     if (titled) wrapper.append(element('h2', '', section.title));
-    if (valid && section.note) wrapper.append(element('p', 'section-note', section.note));
+    if (valid && section.note) {
+      const note = element('p', 'section-note', section.note);
+      if (section.kind === 'table' && section.note === '左右捲動可查看完整欄位。') note.classList.add('table-scroll-note');
+      wrapper.append(note);
+    }
     body.append(valid ? sectionContent(section) : element('p', 'empty', UPDATE));
     wrapper.append(body);
     sections.append(wrapper);

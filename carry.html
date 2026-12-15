@@ -60,6 +60,15 @@
     @media (max-width: 340px) { .label { font-size: 17px; } }
     html:not(.nw2-locked) input { background-color: var(--t-control, revert); color: var(--t-control-text, revert); }
     html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
+    .carry-layout .nw2-nav { justify-content: space-between; }
+    .carry-layout #date { margin: 0; }
+    .carry-layout #items { max-width: 1680px; margin-inline: auto; }
+    .carry-layout #items:not(:has(> li:nth-child(3))) { max-width: 68rem; }
+    .carry-layout #items:not(:has(> li:nth-child(2))) { max-width: 34rem; }
+    .carry-layout .carry-items > li:only-child { grid-column: 1 / -1; }
+    @media (min-width: 1200px) {
+      .carry-layout .carry-items:not(:has(> li:nth-child(3))) { --nw2-cols-wide: 2; }
+    }
   </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -85,14 +94,14 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout nw2-rest carry-layout">
 <form class="nw2-lock-form" id="login" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="passphrase" type="password" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
   <button type="submit">Enter</button>
 </form>
-<main>
-  <header>
+<main class="nw2-page">
+  <header class="nw2-nav">
     <h1>今天出門要帶什麼</h1>
     <time id="date" hidden></time>
   </header>
@@ -101,7 +110,7 @@ html.nw2-locked body > .nw2-lock-form {
     <button id="retry" type="button" hidden>重新讀取</button>
   </section>
   <section id="view" aria-label="出門清單" hidden>
-    <ul id="items"></ul>
+    <ul id="items" class="carry-items nw2-grid"></ul>
     <p id="empty" class="panel" hidden>今天不用帶東西</p>
     <p id="status" role="status"></p>
   </section>

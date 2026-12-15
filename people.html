@@ -57,6 +57,8 @@
   @media (max-width:480px) { .toolbar { grid-template-columns:minmax(0,1fr) auto; }
     .toolbar label:first-child { grid-column:1/-1; } }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
+  .people-layout main { padding-top: 0; }
+  .people-layout .contact dt, .people-layout .who { font-size: var(--nw2-meta-size, 13px); }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -82,15 +84,17 @@ html.nw2-locked body > .nw2-lock-form {
 .nw2-lock-form > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 </style>
 </head>
-<body>
+<body class="nw2-layout nw2-rest people-layout">
 <form class="nw2-lock-form" id="login" lang="en">
   <p id="nw2-lock-prompt" role="status">Enter password</p>
   <input id="dashboard-key" type="password" aria-label="Password" autocomplete="off" required>
   <button type="submit">Enter</button>
 </form>
-<main>
-  <nav aria-label="看板導覽"><a href="hq.html">← Launchpad</a></nav>
-  <h1>人物</h1>
+<main class="nw2-page">
+  <header class="nw2-nav">
+    <nav class="nw2-nav-links" aria-label="看板導覽"><a href="hq.html">← Launchpad</a></nav>
+    <h1>人物</h1>
+  </header>
   <div id="gate" class="panel">
     <p id="message" role="status">正在讀取人物…</p>
     <button id="retry" type="button" hidden>重試</button>
@@ -102,7 +106,7 @@ html.nw2-locked body > .nw2-lock-form {
       <button id="refresh" type="button">重新整理</button>
     </div>
     <p id="results" role="status"></p>
-    <div id="cards" class="cards" aria-label="人物卡"></div>
+    <div id="cards" class="cards nw2-grid" aria-label="人物卡"></div>
   </div>
 </main>
 <script>
