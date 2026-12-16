@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-Cisr/FdamPVEYlEaCvpCpSA4K1L/EY9QZgz2vfp0tKg='; style-src 'unsafe-inline'; connect-src https://saqlqwushpkdtwsnebed.supabase.co ; base-uri 'none'; form-action 'none'">
+  <meta name="nw2-publishable" content="sb_publishable_jO4mVEpkForKWla-ZIKWHg_zZ-RlOze">
+  <meta name="nw2-user" content="c285daf4-8f21-4730-8ad2-3df06114eda3">
+  <meta name="nw2-client" content="10efb6b1-38c8-4124-955d-35a002f402f6">
+  <meta name="nw2-callback" content="https://chatgpt.com/connector_platform_oauth_redirect">
+  <title>NW2 GPT 平行線授權</title>
+  <style>
+    :root { color-scheme: light dark; font: 100%/1.55 system-ui, sans-serif; }
+    body { margin: 0; padding: 3rem 1rem; }
+    main { box-sizing: border-box; max-width: 30rem; margin: auto; padding: 1.5rem; border: 1px solid GrayText; border-radius: 1rem; }
+    h1 { margin: 0 0 1rem; font-size: 1.5rem; }
+    label { display: block; margin-block: 1rem; }
+    input { box-sizing: border-box; width: 100%; margin-top: .25rem; }
+    button, input { padding: .55rem .8rem; border: 1px solid GrayText; border-radius: .45rem; font: inherit; }
+    button[type=submit], #approve { background: #095e54; border-color: #095e54; color: white; }
+    button:disabled { opacity: .65; }
+    dt { font-weight: 600; }
+    dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
+    #notice:empty { display: none; }
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js"
+    integrity="sha384-sddcMIX7Ar6auuLM3TihDPYO6uOeMYsjtmZKfi8V83eeqdFWdnpAtk90odEwbXjh" crossorigin="anonymous"></script>
+</head>
+<body>
+  <main>
+    <h1>NW2 GPT 平行線授權</h1>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <noscript>請啟用 JavaScript，再從連接器重新開啟授權頁。</noscript>
+    <form id="login" hidden>
+      <label>電子郵件<input id="email" type="email" autocomplete="username" required></label>
+      <label>密碼<input id="password" type="password" autocomplete="current-password" required></label>
+      <button id="sign-in" type="submit">Sign in</button>
+    </form>
+    <section id="consent" aria-label="授權申請" hidden>
+      <dl>
+        <dt>申請應用程式</dt><dd id="client-name"></dd>
+        <dt>申請範圍</dt><dd id="scope"></dd>
+      </dl>
+      <button id="approve" type="button">Approve</button>
+      <button id="deny" type="button">Deny</button>
+    </section>
+  </main>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const element = id => document.getElementById(id);
+      const setting = name => document.querySelector(`meta[name="nw2-${name}"]`).content.trim();
+      const notice = message => { element("notice").textContent = message; };
+      const ids = new URLSearchParams(location.search).getAll("authorization_id");
+      const id = ids[0];
+      const publishable = setting("publishable");
+      const userId = setting("user");
+      const clientId = setting("client");
+      const callback = URL.canParse(setting("callback")) ? new URL(setting("callback")) : null;
+      const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+      if (ids.length !== 1 || !uuid.test(id)) {
+        notice("授權連結無效。請從連接器重新開啟。");
+        return;
+      }
+      if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishable) || !uuid.test(userId) ||
+          !uuid.test(clientId) || callback?.protocol !== "https:" || !window.supabase) {
+        notice("授權頁尚未設定完成或無法載入。");
+        return;
+      }
+
+      const { auth } = window.supabase.createClient("https://saqlqwushpkdtwsnebed.supabase.co", publishable, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      });
+      const login = element("login");
+      const consent = element("consent");
+      const signIn = element("sign-in");
+      const approve = element("approve");
+      const deny = element("deny");
+      login.hidden = false;
+
+      function finish(url) {
+        const redirect = new URL(url);
+        if (redirect.origin !== callback.origin || redirect.pathname !== callback.pathname ||
+            redirect.username || redirect.password) throw new Error();
+        location.replace(redirect.href);
+      }
+
+      login.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (signIn.disabled) return;
+        signIn.disabled = true;
+        notice("");
+        const password = element("password");
+        const credentials = { email: element("email").value.trim(), password: password.value };
+        password.value = "";
+        try {
+          const { data, error } = await auth.signInWithPassword(credentials);
+          if (error) {
+            notice("登入失敗。請核對帳號與密碼。");
+            return;
+          }
+          if (data.user?.id !== userId) {
+            notice("此帳號無權授權 NW2。");
+            await auth.signOut({ scope: "local" });
+            return;
+          }
+          const details = await auth.oauth.getAuthorizationDetails(id);
+          if (details.error || !details.data) throw new Error();
+          if (details.data.redirect_url) {
+            finish(details.data.redirect_url);
+            return;
+          }
+          if (details.data.authorization_id !== id || details.data.client?.id !== clientId ||
+              details.data.redirect_uri !== callback.href) {
+            notice("此應用程式無權申請授權。");
+            return;
+          }
+          element("client-name").textContent = details.data.client.name;
+          element("scope").textContent = details.data.scope || "未列出";
+          login.hidden = true;
+          consent.hidden = false;
+          approve.focus();
+        } catch {
+          notice("無法讀取授權申請。請重新登入或從連接器重開。");
+        } finally {
+          signIn.disabled = false;
+        }
+      });
+
+      async function decide(allow) {
+        if (consent.hidden || approve.disabled) return;
+        approve.disabled = deny.disabled = true;
+        notice("");
+        try {
+          const options = { skipBrowserRedirect: true };
+          const { data, error } = allow
+            ? await auth.oauth.approveAuthorization(id, options)
+            : await auth.oauth.denyAuthorization(id, options);
+          if (error) throw new Error();
+          finish(data.redirect_url);
+        } catch {
+          notice("無法完成授權。請重試或從連接器重新開啟。");
+          approve.disabled = deny.disabled = false;
+        }
+      }
+      approve.addEventListener("click", () => decide(true));
+      deny.addEventListener("click", () => decide(false));
+    });
+  </script>
+</body>
+</html>
