@@ -58,6 +58,17 @@
   .badge.hq { background:var(--hq); } .badge.nw2 { background:var(--nw2); } .badge.pantry { background:var(--pantry); }
   .badge.audit { background:var(--audit); } .badge.body { background:var(--body); }
   .open { display:inline-block; margin-top:4px; padding:8px 12px; border-radius:10px; background:var(--t-accent, var(--link)); color:var(--t-on-accent, #fff) !important; text-decoration:none; font-weight:700; font-size:14px; text-align:center; }
+  .gpt-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .gpt-action { display:inline-block; padding:5px 10px; border:1px solid var(--link); border-radius:8px; color:var(--link); background:var(--card); font:inherit; font-size:14px; font-weight:700; text-decoration:none; }
+  .gpt-action:disabled { color:var(--muted); border-color:var(--line); background:var(--bg); }
+  .gpt-edit { min-height:32px; }
+  #gpt-dialog { width:min(calc(100% - 24px), 440px); padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--fg); }
+  #gpt-dialog::backdrop { background:#0007; }
+  #gpt-form { display:grid; gap:10px; }
+  #gpt-form h2, #gpt-form p { margin:0; }
+  #gpt-url { width:100%; min-width:0; padding:8px; font:inherit; color:var(--t-control-text, var(--fg)); background:var(--t-control, var(--card)); border:1px solid var(--t-border-strong, var(--line)); border-radius:8px; }
+  #gpt-form .open { border:0; cursor:pointer; }
+  #gpt-save:disabled { opacity:.65; cursor:wait; }
   .copy { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:8px; padding:4px 8px; font-size:var(--nw2-meta-size, 12px); cursor:pointer; }
   .copy:hover { color:var(--fg); }
   .copy.ok { color:var(--pantry); border-color:var(--pantry); }
@@ -160,6 +171,7 @@ html.nw2-locked body > .nw2-lock-form {
 </form>
 <header class="nw2-page nw2-nav">
   <h1>NW2 Launchpad</h1>
+  <div class="hint nw2-meta" id="gpt-count" role="status" hidden></div>
   <div class="hint nw2-meta" id="updated">讀取中…</div>
   <div class="history-controls">
     <label for="history-date">那一天是哪一代？</label>
@@ -172,7 +184,7 @@ html.nw2-locked body > .nw2-lock-form {
   <a id="inbox-pin" class="pin" href="https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/hq-go?role=NW2-Inbox">
     <span class="pin-icon" aria-hidden="true">📥</span>
     <span class="pin-text"><span class="pin-title">丟進 NW2-Inbox</span>
-      <span class="pin-sub">要做的事、提醒、記事、想法——點一下直接開現任對話</span></span>
+      <span class="pin-sub">要做的事、提醒、記事、想法——點一下直接開預設對話</span></span>
   </a>
   <section id="history-date-results" aria-labelledby="history-date-heading" hidden>
     <h2 id="history-date-heading"></h2>
@@ -208,8 +220,21 @@ html.nw2-locked body > .nw2-lock-form {
   </section>
 </main>
 <footer class="nw2-page">
-  <p class="nw2-prose">點「開啟」進現任對話。每個角色的固定入口是 <code>hq-go?role=角色</code>，可先複製存成書籤，登記現任連結後即可使用，換代也沿用。橘色卡＝接班人正在出生中。</p>
+  <p class="nw2-prose">點「開啟」進預設對話，點「GPT」直接進 GPT 版。每個角色的固定入口是 <code>hq-go?role=角色</code>，可複製存成書籤，換代也沿用。橘色卡＝接班人正在出生中。</p>
 </footer>
+<dialog id="gpt-dialog" aria-labelledby="gpt-title">
+  <form id="gpt-form">
+    <h2 id="gpt-title"></h2>
+    <label for="gpt-url">ChatGPT Project 網址</label>
+    <input id="gpt-url" type="url" inputmode="url" placeholder="https://chatgpt.com/" aria-describedby="gpt-public" required>
+    <p class="hint" id="gpt-public">固定入口會公開轉址到這個網址。</p>
+    <p class="hint" id="gpt-status" role="status"></p>
+    <div class="gpt-controls">
+      <button type="submit" class="open" id="gpt-save">Save</button>
+      <button type="button" class="copy" id="gpt-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
 <script>
 // Store a proof only after the backend accepts this credential.
 const pageLock = (() => {
@@ -277,6 +302,7 @@ const pageLock = (() => {
 
 const API = "https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/hq-go?format=json";
 const roleURL = (role) => new URL(`?role=${encodeURIComponent(role)}`, API).href;
+const gptURL = (role) => `${roleURL(role)}&engine=gpt`;
 const ACCESS_ENTRIES = [
   { group: "每天用", name: "看板", url: "board.html", description: "查看待辦、提醒與今日動態。", check: "page" },
   { group: "每天用", name: "出門清單", url: "carry.html", description: "今天出門要帶什麼（車庫門那一頁）。", check: "page" },
@@ -332,13 +358,20 @@ function card(r, cls, current) {
   const spawning = r.status !== "Current";
   const ver = r.version ?? (r.chat_name || "").split(" V").pop();
   const link = esc(r.link);
-  const entry = current
+  const gptDefault = r.default_engine === "gpt";
+  const entry = gptDefault ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟預設對話" : "開啟 GPT 版"}</a>` : current?.has_url === true
     ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟現任 " : "開啟 "}${esc(current.chat_name)}</a>`
     : '<div class="role">現任連結未登記。可先複製固定入口，登記後即可使用。</div>';
+  const gptActions = spawning && current ? "" : `
+      ${r.has_gpt ? `<a class="gpt-action nw2-target" href="${esc(gptURL(r.role))}">GPT</a>` : '<button class="gpt-action" type="button" disabled>GPT</button>'}
+      <button class="copy gpt-edit" type="button" data-gpt-role="${esc(r.role)}">${r.has_gpt ? "Edit URL" : "Paste URL"}</button>`;
   return `<div class="card ${spawning ? "spawning" : ""}">
     <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
     <div class="role">${esc(DESC[r.role] || r.role)}</div>
     ${entry}
+    <div class="gpt-controls">${gptActions}
+      <span class="hint">預設引擎 ${gptDefault ? "GPT" : "Claude"}</span>
+    </div>
     <div class="meta"><span>${spawning ? "接班人出生中，開始於 " + esc(fmt(r.spawned_local)) : "這一版從 " + esc(fmt(r.started_local)) + " 起"}</span>
       <button type="button" class="copy" data-link="${link}">複製連結</button></div>
     <label class="role copy-manual" hidden>請手動複製固定連結<input type="text" readonly value="${link}"></label>
@@ -492,6 +525,69 @@ function historyRoleCards(groups, renderVersions, emptyText) {
 }
 
 const currentList = document.getElementById("main");
+const gptCount = document.getElementById("gpt-count");
+const gptDialog = document.getElementById("gpt-dialog");
+const gptForm = document.getElementById("gpt-form");
+const gptInput = document.getElementById("gpt-url");
+const gptStatus = document.getElementById("gpt-status");
+const gptSave = document.getElementById("gpt-save");
+const gptCancel = document.getElementById("gpt-cancel");
+
+function showGptCount(count) {
+  const visible = Number.isSafeInteger(count) && count >= 0;
+  gptCount.hidden = !visible;
+  gptCount.textContent = visible ? `GPT 區待整理 ${count} 筆` : "";
+}
+
+currentList.addEventListener("click", (event) => {
+  const button = event.target.closest(".gpt-edit");
+  if (!button) return;
+  const role = button.dataset.gptRole;
+  gptForm.dataset.role = role;
+  gptForm.reset();
+  gptStatus.textContent = "";
+  document.getElementById("gpt-title").textContent = `${role} · 登記 GPT 網址`;
+  gptDialog.showModal();
+  gptInput.focus();
+});
+gptCancel.addEventListener("click", () => gptDialog.close());
+gptDialog.addEventListener("cancel", (event) => { if (gptSave.disabled) event.preventDefault(); });
+gptForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (gptSave.disabled) return;
+  const url = gptInput.value.trim();
+  if (!url.startsWith("https://chatgpt.com/") || /[\s\p{Cc}]/u.test(url)) {
+    gptStatus.textContent = "請貼上以 https://chatgpt.com/ 開頭的網址。";
+    return;
+  }
+  const dash = key;
+  const role = gptForm.dataset.role;
+  gptSave.disabled = gptCancel.disabled = true;
+  gptStatus.textContent = "儲存中…";
+  try {
+    const res = await fetch(API, {
+      method: "POST", headers: { "x-nw2-dash": dash, "content-type": "application/json" },
+      body: JSON.stringify({ action: "register_gpt", role, url }), signal: globalThis.AbortSignal?.timeout?.(15_000),
+    });
+    if (res.status === 401) {
+      gptDialog.close();
+      rejectDashboard(dash, await pageLock.begin(dash));
+      return;
+    }
+    if (!res.ok) {
+      gptStatus.textContent = res.status === 404 ? "這個角色目前無法登記，請重新整理。" : "無法儲存網址，請稍後再試。";
+      return;
+    }
+    gptDialog.close();
+    await load();
+    currentList.querySelector(`.gpt-edit[data-gpt-role="${CSS.escape(role)}"]`)?.focus();
+  } catch {
+    gptStatus.textContent = "無法儲存網址，請稍後再試。";
+  } finally {
+    gptSave.disabled = gptCancel.disabled = false;
+  }
+});
+
 currentList.addEventListener("toggle", (event) => {
   const details = event.target;
   if (!details.matches(".history[open]")) return;
@@ -627,21 +723,21 @@ async function load() {
       cache: "no-store", headers: { "x-nw2-dash": dash }, signal: globalThis.AbortSignal?.timeout?.(30_000),
     });
     if (res.status === 401) {
-      try { if (localStorage.getItem(STORAGE) === dash) localStorage.removeItem(STORAGE); } catch {}
-      key = "";
-      pageLock.reject(proof, 'Wrong password. Try again.');
+      rejectDashboard(dash, proof);
       return;
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = await res.json();
     if (!Array.isArray(j.rows)) throw new Error("Invalid list");
+    showGptCount(j.gpt_pending_count);
     const rows = j.rows.slice().sort((a, b) => {
       const ia = ORDER.indexOf(a.role), ib = ORDER.indexOf(b.role);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.role.localeCompare(b.role) || (a.version ?? 0) - (b.version ?? 0);
     });
     const main = document.getElementById("main");
-    const currentByRole = new Map(rows.filter((r) => r.status === "Current" && r.has_url === true).map((r) => [r.role, r]));
-    showRoleAccess(currentByRole, "現任連結尚未登記。");
+    const currentByRole = new Map(rows.filter((r) => r.status === "Current").map((r) => [r.role, r]));
+    const availableRoles = new Set(rows.filter((r) => (r.status === "Current" && r.has_url === true) || r.default_engine === "gpt").map((r) => r.role));
+    showRoleAccess(availableRoles, "現任連結尚未登記。");
     if (!rows.length) {
       main.innerHTML = '<div class="empty">目前沒有登記的對話</div>';
       document.getElementById("updated").textContent = "";
@@ -654,7 +750,8 @@ async function load() {
         // v12：組的寬度照卡片數並排；超過 4 張的組自己一整列，欄數 電腦 4／平板 2／手機 1（8 張剛好排滿）。
         const n = Math.min(mine.length, 4);
         const cols = `--nw2-cols-phone:1;--nw2-cols-tablet:${Math.min(n, 2)};--nw2-cols-wide:${n};--nw2-cols-max:${n}`;
-        html += `<section class="${mine.length >= 4 ? "role-block-full" : ""}" style="--n:${n}"><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid nw2-grid" style="${cols}">${mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("")}</div></section>`;
+        const cards = mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("");
+        html += `<section class="${mine.length >= 4 ? "role-block-full" : ""}" style="--n:${n}"><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid nw2-grid" style="${cols}">${cards}</div></section>`;
       }
       main.innerHTML = html;
       const now = new Date();
@@ -669,11 +766,18 @@ async function load() {
     checkPageCards();
   } catch {
     if (!pageLock.recover(proof)) return;
+    showGptCount(null);
     checkPageCards();
     showRoleAccess(null, "目前無法確認現任連結，請稍後重新整理。");
     document.getElementById("main").innerHTML = '<div class="err">讀不到清單，請稍後重新整理。</div>';
     document.getElementById("updated").textContent = "";
   }
+}
+
+function rejectDashboard(dash, proof) {
+  try { if (localStorage.getItem(STORAGE) === dash) localStorage.removeItem(STORAGE); } catch {}
+  key = "";
+  pageLock.reject(proof, 'Wrong password. Try again.');
 }
 void load();
 </script>
