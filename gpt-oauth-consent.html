@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-Cisr/FdamPVEYlEaCvpCpSA4K1L/EY9QZgz2vfp0tKg='; style-src 'unsafe-inline'; connect-src https://saqlqwushpkdtwsnebed.supabase.co ; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-GByP1A0lIEFozB6ZBzqy9OFhFupZI7R4YxicoaOEYaI='; style-src 'unsafe-inline'; connect-src https://saqlqwushpkdtwsnebed.supabase.co ; base-uri 'none'; form-action 'none'">
   <meta name="nw2-publishable" content="sb_publishable_jO4mVEpkForKWla-ZIKWHg_zZ-RlOze">
   <meta name="nw2-user" content="c285daf4-8f21-4730-8ad2-3df06114eda3">
   <meta name="nw2-client" content="10efb6b1-38c8-4124-955d-35a002f402f6">
@@ -58,7 +58,7 @@
       const clientId = setting("client");
       const callback = URL.canParse(setting("callback")) ? new URL(setting("callback")) : null;
       const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-      if (ids.length !== 1 || !uuid.test(id)) {
+      if (ids.length !== 1 || !/^[A-Za-z0-9_-]{16,128}$/.test(id)) {
         notice("授權連結無效。請從連接器重新開啟。");
         return;
       }
