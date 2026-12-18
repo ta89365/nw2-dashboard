@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-launchpad-192.png">
-<link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-launchpad-192.png">
 <link rel="stylesheet" href="nw2-theme.css">
 <script src="nw2-theme.js"></script>
 <title>NW2</title>
@@ -356,6 +354,21 @@ const fmt = (s) => (s || "").replace("T", " ").slice(5, 16).replace("-", "/") ||
 const short = (role) => role.replace(/^(NW2|Pantry|Audit|Body)-/, "");
 const BADGE = { hq: "HQ", nw2: "NW2", pantry: "Pantry", audit: "Audit", body: "Body" };
 
+function gptActions(role, hasGpt, gptOnly = false) {
+  const openLabel = gptOnly ? "開啟 GPT" : "GPT";
+  const editLabel = gptOnly ? (hasGpt ? "編輯網址" : "貼上網址") : (hasGpt ? "Edit URL" : "Paste URL");
+  return `
+    ${hasGpt ? `<a class="gpt-action nw2-target" href="${esc(gptURL(role))}">${openLabel}</a>` : `<button class="gpt-action" type="button" disabled>${openLabel}</button>`}
+    <button class="copy gpt-edit" type="button" data-gpt-role="${esc(role)}">${editLabel}</button>`;
+}
+
+function gptOnlyCard({ role, has_gpt }) {
+  return `<div class="card">
+    <div class="name">${esc(role)}</div>
+    <div class="gpt-controls">${gptActions(role, has_gpt, true)}</div>
+  </div>`;
+}
+
 function card(r, cls, current) {
   const spawning = r.status !== "Current";
   const ver = r.version ?? (r.chat_name || "").split(" V").pop();
@@ -364,14 +377,11 @@ function card(r, cls, current) {
   const entry = gptDefault ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟預設對話" : "開啟 GPT 版"}</a>` : current?.has_url === true
     ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟現任 " : "開啟 "}${esc(current.chat_name)}</a>`
     : '<div class="role">現任連結未登記。可先複製固定入口，登記後即可使用。</div>';
-  const gptActions = spawning && current ? "" : `
-      ${r.has_gpt ? `<a class="gpt-action nw2-target" href="${esc(gptURL(r.role))}">GPT</a>` : '<button class="gpt-action" type="button" disabled>GPT</button>'}
-      <button class="copy gpt-edit" type="button" data-gpt-role="${esc(r.role)}">${r.has_gpt ? "Edit URL" : "Paste URL"}</button>`;
   return `<div class="card ${spawning ? "spawning" : ""}">
     <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
     <div class="role">${esc(DESC[r.role] || r.role)}</div>
     ${entry}
-    <div class="gpt-controls">${gptActions}
+    <div class="gpt-controls">${spawning && current ? "" : gptActions(r.role, r.has_gpt)}
       <span class="hint">預設引擎 ${gptDefault ? "GPT" : "Claude"}</span>
     </div>
     <div class="meta"><span>${spawning ? "接班人出生中，開始於 " + esc(fmt(r.spawned_local)) : "這一版從 " + esc(fmt(r.started_local)) + " 起"}</span>
@@ -738,26 +748,31 @@ async function load() {
     });
     const main = document.getElementById("main");
     const currentByRole = new Map(rows.filter((r) => r.status === "Current").map((r) => [r.role, r]));
+    const rosterRoles = new Set(rows.map((r) => r.role));
+    const gptOnly = (j.gpt_only_roles ?? []).filter(({ role }) => !rosterRoles.has(role));
+    const total = rows.length + gptOnly.length;
     const availableRoles = new Set(rows.filter((r) => (r.status === "Current" && r.has_url === true) || r.default_engine === "gpt").map((r) => r.role));
     showRoleAccess(availableRoles, "現任連結尚未登記。");
-    if (!rows.length) {
+    if (!total) {
       main.innerHTML = '<div class="empty">目前沒有登記的對話</div>';
       document.getElementById("updated").textContent = "";
     } else {
       const used = new Set(); let html = "";
       for (const g of GROUPS) {
         const mine = rows.filter((r) => !used.has(r) && g.test(r));
-        if (!mine.length) continue;
+        const extras = g.cls === "audit" ? gptOnly : [];
+        const size = mine.length + extras.length;
+        if (!size) continue;
         mine.forEach((r) => used.add(r));
         // v12：組的寬度照卡片數並排；超過 4 張的組自己一整列，欄數 電腦 4／平板 2／手機 1（8 張剛好排滿）。
-        const n = Math.min(mine.length, 4);
+        const n = Math.min(size, 4);
         const cols = `--nw2-cols-phone:1;--nw2-cols-tablet:${Math.min(n, 2)};--nw2-cols-wide:${n};--nw2-cols-max:${n}`;
-        const cards = mine.map((r) => card(r, g.cls, currentByRole.get(r.role))).join("");
-        html += `<section class="${mine.length >= 4 ? "role-block-full" : ""}" style="--n:${n}"><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${mine.length}</span></h2><div class="grid nw2-grid" style="${cols}">${cards}</div></section>`;
+        const cards = [...mine.map((r) => card(r, g.cls, currentByRole.get(r.role))), ...extras.map(gptOnlyCard)].join("");
+        html += `<section class="${size >= 4 ? "role-block-full" : ""}" style="--n:${n}"><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${size}</span></h2><div class="grid nw2-grid" style="${cols}">${cards}</div></section>`;
       }
       main.innerHTML = html;
       const now = new Date();
-      document.getElementById("updated").textContent = `${rows.length} 個對話 · ${now.toLocaleTimeString("zh-Hant", { hour: "2-digit", minute: "2-digit" })} 更新`;
+      document.getElementById("updated").textContent = `${total} 個對話 · ${now.toLocaleTimeString("zh-Hant", { hour: "2-digit", minute: "2-digit" })} 更新`;
       if (!main.dataset.bound) main.dataset.bound = "1", main.parentElement.addEventListener("click", (e) => {
         const button = e.target.closest(".copy[data-link]");
         if (button) void copyRoleLink(button);
