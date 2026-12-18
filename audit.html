@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="nw2-theme.css">
 <script src="nw2-theme.js"></script>
+<script src="audit-case-agents.js"></script>
 <title>NW2</title>
 <style>
   :root {
@@ -67,6 +68,8 @@
     --nw2-cols-wide: var(--nw2-area-span, 1);
   }
   .card .actions > *, .card .edit-form > * { max-inline-size: 100%; }
+  #case-agents a { align-self:start; font-weight:700; }
+  #case-agent-nav[hidden] { display:none; }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -99,13 +102,20 @@ html.nw2-locked body > .nw2-lock-form {
   <button type="submit">Enter</button>
 </form>
 <header class="nw2-page nw2-nav">
-  <nav class="nw2-nav-links" aria-label="相關頁面"><a href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a></nav>
+  <nav class="nw2-nav-links" aria-label="相關頁面">
+    <a href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a><a id="case-agent-nav" href="#case-agents" hidden>案件 agent</a>
+  </nav>
   <div class="heading"><h1>審計討論線</h1><div id="updated" class="meta"></div></div>
 </header>
 <main class="nw2-page">
   <div id="notice" class="message" role="status"></div>
   <div id="content" hidden>
     <div id="quota" class="grid nw2-grid" role="group" aria-label="週用量"></div>
+    <section id="case-agents" aria-labelledby="case-agent-heading" tabindex="-1">
+      <h2 id="case-agent-heading">案件 agent</h2>
+      <div class="message case-agent-status" role="status">目前無法讀取案件 agent，請稍後重新整理。</div>
+      <div class="grid nw2-grid case-agent-list"></div>
+    </section>
     <section aria-labelledby="active-heading">
       <h2 id="active-heading">Active · 進行中</h2>
       <div id="active"></div>
@@ -196,6 +206,7 @@ const notice = byId("notice");
 const keyForm = byId("key-form");
 const keyInput = byId("key-in");
 const content = byId("content");
+const caseAgentSection = byId("case-agents");
 const edits = new Map();
 let key = null;
 try { key = localStorage.getItem(STORAGE); } catch {}
@@ -214,13 +225,15 @@ function dateText(format, value) {
   return date && Number.isFinite(date.getTime()) ? format.format(date).replace(",", "") : "";
 }
 
-function askKey() {
+function askKey(message = 'Wrong password. Try again.') {
   try { if (localStorage.getItem(STORAGE) === key) localStorage.removeItem(STORAGE); } catch {}
-  pageLock.reject(proof, 'Wrong password. Try again.');
+  pageLock.reject(proof, message);
   key = null;
   ++feedRequest;
   edits.clear();
   content.hidden = true;
+  byId("case-agent-nav").hidden = true;
+  window.nw2CaseAgents?.clear(caseAgentSection);
   byId("active").replaceChildren();
   byId("archived").replaceChildren();
   byId("quota").replaceChildren();
@@ -301,10 +314,12 @@ function threadCard(thread, readOnly) {
   if (thread.rotation_due) chat.append(element("span", "該換代", "badge rotation"), element("span", thread.rotation_due));
 
   const actions = element("div", "", "actions");
-  if (thread.claude_url?.startsWith("https://claude.ai/")) {
-    actions.append(link("開啟現任對話", thread.claude_url, "button"));
-  } else if (!readOnly) {
-    actions.append(button("開啟現任對話", false));
+  if (thread.area?.trim() !== "CASE") {
+    if (thread.claude_url?.startsWith("https://claude.ai/")) {
+      actions.append(link("開啟現任對話", thread.claude_url, "button"));
+    } else if (!readOnly) {
+      actions.append(button("開啟現任對話", false));
+    }
   }
   if (validGptLink(thread.gpt_url)) {
     actions.append(link("開 GPT", thread.gpt_url, "button"));
@@ -404,7 +419,7 @@ function addThreadControls(thread, card, actions) {
     void submit({ action: "archive" }, "送出結案請求中…", "結案請求失敗，請稍後再試。", ({ state }) => {
       edit.archiveState = state === "already_closed" ? "archived" : "requested";
       show("");
-      if (state === "already_closed") void load(true);
+      if (thread.area?.trim() === "CASE" || state === "already_closed") void load(true);
     });
   });
 }
@@ -441,6 +456,7 @@ function groups(threads, readOnly = false) {
 async function load(refresh = false) {
   if (!key) return;
   const request = ++feedRequest;
+  if (refresh) window.nw2CaseAgents?.clear(caseAgentSection, "正在讀取案件 agent…");
   const candidate = await pageLock.begin(key);
   if (request !== feedRequest) return;
   proof = candidate;
@@ -450,11 +466,12 @@ async function load(refresh = false) {
       headers: { "x-nw2-dash": key }, cache: "no-store", signal: globalThis.AbortSignal?.timeout?.(30_000),
     });
     if (request !== feedRequest) return;
-    if (response.status === 401) {
-      askKey();
+    if (response.status === 401 || response.status === 403) {
+      askKey(response.status === 403 ? 'Access denied. Try again.' : undefined);
       return;
     }
     if (response.status === 404) {
+      window.nw2CaseAgents?.clear(caseAgentSection, "案件 agent 尚未啟用。");
       if (pageLock.recover(proof)) notice.textContent = "尚未啟用";
       return;
     }
@@ -463,6 +480,7 @@ async function load(refresh = false) {
     if (request !== feedRequest) return;
     const active = threads.filter((thread) => ACTIVE_STATES.has(thread.archive_state));
     const archived = threads.filter((thread) => thread.archive_state === "archived");
+    window.nw2CaseAgents?.render(caseAgentSection, threads);
     byId("quota").replaceChildren(quotaCard("Claude Max 週用量", quota?.claude_max_week),
       quotaCard("Codex 週用量", quota?.codex_week));
     byId("active").replaceChildren(...(active.length ? groups(active) : [element("div", "目前沒有進行中的討論線", "meta")]));
@@ -471,11 +489,14 @@ async function load(refresh = false) {
     const updated = dateText(houstonTime, generated_at);
     byId("updated").textContent = updated ? `休士頓 ${updated} 更新` : "";
     content.hidden = false;
+    byId("case-agent-nav").hidden = false;
     notice.textContent = "";
     try { localStorage.setItem(STORAGE, key); } catch {}
     pageLock.accept(proof);
   } catch {
-    if (request === feedRequest && pageLock.recover(proof)) notice.textContent = "讀不到討論線，請稍後再試";
+    if (request !== feedRequest) return;
+    window.nw2CaseAgents?.clear(caseAgentSection, "目前無法讀取案件 agent，請稍後重新整理。");
+    if (pageLock.recover(proof)) notice.textContent = "讀不到討論線，請稍後再試";
   }
 }
 
