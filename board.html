@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d50.2 · Evening on landscape screens (Surface, iPad landscape, desk) shows the full weather card again — label, date with high/low, sunrise and sunset, and the 07–21 chance-of-rain chart — as before d37 (Ben 12/17 23:1x). The one-line weather stays in the day modes and on portrait screens -->
 <!-- dash-d50.1 · Upright monitors (tall, 1080×1920) get the same two columns as the portrait tablet, and in Evening the Still Open Today column sits on the left as on the Surface (Ben 12/14 00:2x「兩件沒回的都上線」) -->
 <!-- dash-d50 · Portrait tablet (iPad Pro 11" 834×1210; Ben 12/13 「直向要兩欄」): the compact cards of the landscape board in two columns — the day's context on the left, the lists to act on on the right; the page still scrolls as one. Phones and upright monitors keep one column -->
 <!-- dash-d49 · Small landscape screens (iPad Pro 11" 1210×834, work order 47d4f054): the To-Do tile gets the width its workload line needs, the health week table drops the words 已量／目標 when its card is narrow, the compact weather line wraps instead of losing the sunset time -->
@@ -33,7 +34,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d50.1-2026-12-14">
+<meta name="nw2-board" content="dash-d50.2-2026-12-18">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -926,6 +927,16 @@ body.night .daily-grid .wkstrip .z b{color:var(--sub)}
 .dense :is(.umbpill,.aqi){padding:2px 6px}
 body.night .dense .aqi{color:var(--ink)}
 .dense .bars{height:35px}
+/* dash-d50.2 (Ben 12/17 23:1x「晚上天氣…只剩下1行字，我想要原本的顯示」): the Evening weather card on landscape screens is the full one
+   again (as up to d36). It keeps the card frame of the dense board; inside, the d36 sizes win over the one-line rules above. */
+.dense .wx2.wx-full{gap:12px;padding:14px 20px 12px}
+.dense .wx-full .wx-top{gap:14px}
+.dense .wx-full .wx-top .tmp{font-size:50px;letter-spacing:-1.5px}
+.dense .wx-full .wx-top .lbl{font-size:17px;white-space:normal;overflow:visible}
+.dense .wx-full :is(.norain,.umbpill){font-size:14px}
+.dense .wx-full .umbpill{padding:6px 11px}
+.dense .wx-full .rainx{font-size:12px}
+.dense .wx-full .bars{height:52px}
 .page-cols.dense{gap:var(--gap)}
 .page-cols.dense.tasks-grid>.stack>.card{flex:1 1 auto;min-height:0}
 .page-cols.dense .col.today .row{padding:4px}
@@ -1531,6 +1542,8 @@ Object.assign(BLOCKS, {
   },
   // Weather: now (or tomorrow's forecast with o.day = 1), high/low, umbrella hint, hourly chance-of-rain chart
   weather: (v, o) => {
+    // dash-d50.2: o.full (Evening on landscape screens) draws the full card even inside the dense board.
+    if (o.full) o = { ...o, dense: false };
     const date = o.day === 1 ? v.tomorrow : v.today;
     // "now" styling only for the today card on the real calendar day; the Tomorrow card is always a forecast (after midnight the
     // board's tomorrow is the real today, but Ben is still looking at it as tomorrow)
@@ -1556,7 +1569,7 @@ Object.assign(BLOCKS, {
     const full = ` · H ${hi}° / L ${lo}°${sun ? ` · Sunrise ${sunrise} / Sunset ${sunset}` : ''}`;
     const concise = ` ${hi}°/${lo}°${sun ? ` ↑${sunrise} ↓${sunset}` : ''}`;
     const fullForecast = forecast + full + (o.day === 1 ? ` · ${shortDay(v.tomorrow)}` : '');
-    return `<section class="wx2">
+    return `<section class="wx2${o.full ? ' wx-full' : ''}">
       <div class="wx-top">${wxIcon(kind, o.dense ? 27 : 54)}<div class="tmp">${temperature}°</div>
         ${o.dense ? `<div class="lbl" title="${fullForecast}">${forecast}<span class="wx-summary-full">${full}</span><span class="wx-summary-short">${concise}</span></div>` : `<div style="min-width:0;margin-left:4px"><div class="lbl">${forecast}</div><div class="hl">${o.day === 1 ? `${shortDay(v.tomorrow)} · ` : ''}H ${hi}° · L ${lo}°</div>${sun}</div>`}</div>
       <div class="wx-row">${rainNote}${o.dense ? '' : aqi}</div>
@@ -1722,7 +1735,8 @@ const balancedColumns = mode => ({
 function eveningLayout(comingInMiddle) {
   return { cls: 'grid3a daily-grid evening-grid dense', ...balancedColumns('evening'), items: [
     denseTask(T.leftToday),
-    { cls: 'stack evening-middle', items: [denseBlock('weather', { day: 1 }), denseBlock('nextMeal', { day: 1 }),
+    // dash-d50.2 (Ben 12/17 23:1x): the full weather card, as before d37 — the one-line card is only for the day modes and portrait screens.
+    { cls: 'stack evening-middle', items: [denseBlock('weather', { day: 1, full: true }), denseBlock('nextMeal', { day: 1 }),
       denseBlock('needsYou'), denseBlock('tmrPlan'), ...(comingInMiddle ? [comingUp] : [])] },
     { cls: 'stack evening-right', items: ['headsUp', 'groups', 'countdowns'].map(block => denseBlock(block))
       .concat(comingInMiddle ? [] : [comingUp]).concat([denseTask(T.waitingRows)]) }, // fill the column (dash-d39.1)
@@ -1783,9 +1797,11 @@ function columnWeights(mode, v, keptColumns) {
       default: return 0;
     }
   };
+  // dash-d50.2: the full Evening weather card needs about the width it had up to d36; narrower, its lines wrap and the column overflows.
+  const fullWeather = column => Array.isArray(column.items) && column.items.some(item => item.block === 'weather' && item.full) && Boolean(v.weatherCards?.[1]);
   const columns = (keptColumns ?? layout.items).map(column => ({
     load: score(column),
-    min: mode === 'morning' && column === layout.items[0] && schedule > 3 ? 1.1 : 0.8,
+    min: mode === 'morning' && column === layout.items[0] && schedule > 3 ? 1.1 : mode === 'evening' && fullWeather(column) ? 1.2 : 0.8,
   })).filter(({ load }) => keptColumns || load > 0);
   const n = columns.length;
   if (n < 2) return n ? [1] : []; // 唯一保留的欄佔滿整列。
