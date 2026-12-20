@@ -9,6 +9,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="apple-mobile-web-app-title" content="NW2-Kitchen">
   <title>NW2-Kitchen</title>
+  <link rel="stylesheet" href="nw2-theme.css">
+  <script src="nw2-theme.js"></script>
   <script>
   // 主題切換：日出到日落是白天配色，其餘是夜間配色。用休士頓座標在本機算（NOAA 近似式），不連網。
   // 網址加 ?theme=day 或 ?theme=night 可以強制（測試、預覽用）。
@@ -28,6 +30,7 @@
     return minute < noon - half || minute >= noon + half;
   }
   (() => {
+    if (document.documentElement.dataset.theme) return;
     const forced = new URLSearchParams(location.search).get('theme');
     const apply = () => { document.documentElement.dataset.theme = nw2Night(new Date(), forced) ? 'night' : 'day'; };
     apply();
@@ -92,6 +95,7 @@
     .list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0; }
     .list li + li { border-top: 1px solid #deddd0; }
     .list li span + span { color: #51594b; white-space: nowrap; }
+    #view #actions button { min-height: 64px; }
     #actions { display: grid; gap: 12px; margin-top: 16px; }
     button, input {
       font: inherit;
@@ -112,7 +116,7 @@
     #feedback:not(:empty) { margin-top: 10px; }
     footer { color: #51594b; margin-top: 14px; }
     #kitchen-navigation { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 18px; }
-    #kitchen-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    #kitchen-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     #kitchen-navigation button { min-width: 48px; min-height: 48px; padding-inline: 6px; }
     #kitchen-navigation #count-open { padding-inline: 12px; }
     .count-open-icon { display: none; }
@@ -207,7 +211,6 @@
       border: 1px solid #d4d9c7; border-radius: 12px; background: #fffdf6;
     }
     .diet-meals { display: grid; gap: 10px; align-content: start; }
-    .diet-today-layout { display: grid; gap: 12px; align-items: start; }
     #seasoning-zone { gap: 12px; }
     #seasoning-meals { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
     #seasoning-meals legend { padding: 0; margin-block-end: 4px; }
@@ -240,12 +243,6 @@
     @media (max-width: 360px) {
       #seasoning-meals .diet-row { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
-    #diet-content { grid-template-areas: "heading" "agent" "pending" "today" "past"; }
-    #diet-content > h1 { grid-area: heading; }
-    #diet-agent { grid-area: agent; }
-    #diet-pending-section { grid-area: pending; }
-    #diet-today-section { grid-area: today; }
-    #diet-past-section { grid-area: past; }
     .diet-card > header, .count-row header, .count-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; }
     .diet-meta, .diet-note { font-size: .86rem; color: #505b49; }
     .diet-error { color: #922f27; }
@@ -304,6 +301,7 @@
       display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; padding: 7px 10px;
       border: 1px solid #a6ae9d; border-radius: 9px; font-weight: 700; cursor: pointer;
     }
+    #inventory #agent-files-clear { width: auto; }
     #agent-files:focus-visible + label { outline: 3px solid #926224; outline-offset: 2px; }
     #diet-version, #count-version, #count-leave-note { margin-bottom: 12px; }
     .stock-receipt { position: fixed; z-index: 4; inset: auto 1rem 1rem; margin-inline: auto; width: fit-content;
@@ -367,7 +365,6 @@
       .recipe-step label { font-size: 1.05rem; line-height: 1.6; }
       .recipe-step-number { min-width: 1.75rem; height: 1.75rem; font-size: 1rem; }
       .recipe-lines .food-photo:not(.icon-only) { width: 56px; height: 56px; }
-      #diet-pending, #diet-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .diet-photo { width: 48px; height: 48px; }
       .count-row[data-inventory-id] {
         grid-template-columns: minmax(0, 1fr) minmax(9rem, .55fr) minmax(10rem, .55fr);
@@ -383,12 +380,6 @@
     }
     @media (min-width: 900px) and (orientation: portrait) {
       .recipe-lines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
-      .diet-meals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 900px) {
-      .diet-today-layout:has(#seasoning-zone:not([hidden])) {
-        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-      }
     }
     @media (min-width: 900px) and (pointer: coarse) {
       .meal-pick-actions { position: sticky; bottom: 0; z-index: 1; padding-block: 8px;
@@ -406,26 +397,6 @@
       #detail { display: contents; }
       .recipe-materials { grid-column: 1; }
       .recipe-method { grid-column: 2; grid-row: 1 / span 4; }
-      #diet-content {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-        grid-template-rows: auto auto auto auto 1fr;
-        grid-template-areas: "heading heading" "today agent" "today pending" "today past" "today .";
-        align-items: start;
-      }
-    }
-    @media (min-width: 900px) and (orientation: landscape) and (pointer: coarse) {
-      #diet-content:has(#diet-today .meal-pick-card) {
-        grid-template-rows: auto;
-        grid-template-areas: "heading heading" "today today" "agent pending" "past pending";
-      }
-      #diet-content:has(#diet-today .meal-pick-card) .diet-meals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
-    @media (min-width: 900px) and (orientation: landscape) {
-      #diet-content:has(#seasoning-zone:not([hidden])) {
-        grid-template-rows: auto;
-        grid-template-areas: "heading heading" "today today" "agent pending" "past pending";
-      }
-      #diet-content:has(#seasoning-zone:not([hidden])) .diet-meals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (min-width: 1200px) and (orientation: landscape) and (pointer: coarse) {
       .meal-pick-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -442,7 +413,7 @@
       .count-open-icon::before { top: 6px; left: 0; right: 0; height: 2px; }
       .count-open-icon::after { top: 11px; left: 2px; width: 2px; height: 5px; }
       #kitchen-navigation #count-open { width: 48px; padding-inline: 0; }
-      main:has(#inventory:not([hidden])) { padding: 12px 12px 22px; }
+      main:has(#view[hidden]) { padding: 12px 12px 22px; }
       #meal-panel { padding: 10px; }
       .inventory-toolbar { align-items: stretch; }
       .location-buttons { flex: 1 1 auto; }
@@ -523,7 +494,70 @@
       background: var(--t-rec); border-color: var(--t-rec); color: var(--t-on-accent);
     }
     .agent-attachments label { background: var(--t-control); color: var(--t-control-text); border-color: var(--t-border-strong); }
+    #inventory #agent-files-clear { width: auto; }
     #agent-files:focus-visible + label { outline-color: var(--t-focus); }
+    #kitchen-tabs button { font-size: .94rem; }
+    #inventory, #inventory-panel, #view { display: grid; gap: 14px; min-width: 0; }
+    #diet-content { display: grid; gap: 14px; }
+    #diet-agent { max-width: 38rem; }
+    #diet-results { margin-block: 4px; }
+    #inventory:has(#count-content:not([hidden])) :is(#diet-results, #evidence-notice) { display: none; }
+    #today-work, #pending-work { display: grid; align-items: start; gap: 16px; min-width: 0; }
+    #pending-list, #pending-detail { min-width: 0; }
+    #pending-list { display: grid; gap: 14px; }
+    .pending-group, .pending-date { display: grid; gap: 7px; }
+    .pending-group h3, .pending-date h4 { margin: 0; }
+    .pending-date h4 { color: var(--t-text-2); font-size: .83rem; }
+    #inventory .pending-row {
+      display: grid; gap: 4px; text-align: start; border-color: var(--t-border);
+      background: var(--t-surface); padding: 10px 12px;
+    }
+    #inventory .pending-row[aria-pressed="true"] {
+      background: var(--t-surface-2); border-color: var(--t-accent);
+      box-shadow: inset 3px 0 var(--t-accent);
+    }
+    .pending-row-meta { display: flex; gap: 4px 10px; justify-content: space-between; flex-wrap: wrap; }
+    .pending-warning { color: var(--t-warn); }
+    #inventory #pending-back { width: auto; justify-self: start; }
+    .pending-entry { min-width: 0; }
+    #today-pending { width: auto; justify-self: start; }
+    .timeline-entry {
+      position: relative; padding-inline-start: 22px;
+      border-inline-start: 2px solid var(--t-border-strong); margin-inline-start: 6px;
+    }
+    .timeline-entry::before {
+      position: absolute; inset: 19px auto auto -7px; width: 12px; height: 12px; content: "";
+      border-radius: 50%; background: var(--t-accent); border: 2px solid var(--t-bg);
+    }
+    .timeline-entry[data-state="confirmed"]::before { background: var(--t-success); }
+    .timeline-summary {
+      display: block; min-height: 50px; padding: 8px 10px;
+      border-radius: 10px; border: 1px solid var(--t-border); background: var(--t-surface);
+    }
+    summary.timeline-summary { cursor: pointer; }
+    .timeline-summary .pending-row-meta > .diet-meta { margin-inline-start: auto; }
+    summary.timeline-summary .pending-row-meta::after { content: "＋"; color: var(--t-accent-text); }
+    details[open] > summary.timeline-summary .pending-row-meta::after { content: "－"; }
+    .timeline-summary > span { display: block; }
+    .timeline-summary .pending-row-meta { display: flex; }
+    .timeline-entry .diet-card { margin-block-start: 6px; }
+    .pending-entry details.diet-panel > summary { cursor: pointer; min-height: 44px; align-content: center; }
+    #today-use-first, #inventory-use-first { margin: 0; }
+    #view > details > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 700; }
+    #inventory-panel details.diet-panel > summary {
+      cursor: pointer; min-height: 44px; align-content: center; font-weight: 700;
+    }
+    #inventory-panel details[open] { display: grid; }
+    #inventory-panel details:not([open]) > :not(summary) { display: none !important; }
+    @media (min-width: 768px) {
+      #pending-work:not([data-empty]) { grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.25fr); }
+      #pending-back { display: none !important; }
+      #today-work { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+    }
+    @media (max-width: 767px) {
+      #pending-work[data-show-detail] #pending-list { display: none; }
+      #pending-work:not([data-show-detail]) #pending-detail { display: none; }
+    }
   </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -562,16 +596,30 @@ html.nw2-locked body > .nw2-lock-form {
     <button id="retry" type="button" hidden>重新讀取</button>
   </section>
   <div id="kitchen-navigation" hidden>
-    <nav id="kitchen-tabs" aria-label="冰箱" role="tablist">
-      <button type="button" id="menu-tab" role="tab" aria-controls="view" aria-selected="true" data-tab="menu">NW2-Menu</button>
-      <button type="button" id="inventory-tab" role="tab" aria-controls="inventory" aria-selected="false" data-tab="inventory">NW2-Diet</button>
+    <nav id="kitchen-tabs" aria-label="伙房" role="tablist">
+      <button type="button" id="menu-tab" role="tab" aria-controls="view" aria-selected="true" data-tab="menu">今天</button>
+      <button type="button" id="pending-tab" role="tab" aria-controls="diet-pending-section" aria-selected="false" data-tab="pending">待確認</button>
+      <button type="button" id="inventory-tab" role="tab" aria-controls="inventory-panel" aria-selected="false" data-tab="inventory">庫存</button>
     </nav>
     <button type="button" id="count-open" class="primary" aria-label="對冰箱" hidden>
       <span class="count-open-label">對冰箱</span><span class="count-open-icon" aria-hidden="true"></span>
     </button>
   </div>
+  <div id="inventory" hidden>
   <article id="view" role="tabpanel" aria-labelledby="menu-tab" hidden>
-    <h1 id="date"></h1>
+    <div id="today-work">
+      <section id="diet-today-section" class="diet-section" aria-labelledby="diet-today-title" hidden>
+        <h1 id="diet-today-title">今天 <span class="diet-meta" id="diet-date"></span></h1>
+        <div id="diet-today" class="diet-meals"></div>
+        <button type="button" id="today-pending" class="primary"></button>
+      </section>
+      <section id="today-use-first" class="list diet-panel" aria-labelledby="today-use-title" hidden>
+        <h2 id="today-use-title">先吃</h2><ul></ul>
+      </section>
+    </div>
+    <details class="diet-panel" id="menu-details">
+      <summary>晚餐食譜、退冰與回報</summary>
+      <h2 id="date"></h2>
     <section id="dinner" aria-labelledby="title">
       <h2 id="title"></h2>
       <p id="prep" hidden></p>
@@ -582,10 +630,6 @@ html.nw2-locked body > .nw2-lock-form {
       <h2 id="thaw-title">今晚要移到冷藏</h2>
       <ul></ul>
     </section>
-    <section id="use-first" class="list" aria-labelledby="use-title" hidden>
-      <h2 id="use-title">先吃</h2>
-      <ul></ul>
-    </section>
     <div id="actions" aria-label="晚餐回報" role="group">
       <button type="button" data-choice="planned">照菜單吃了</button>
       <button type="button" data-choice="changed">換菜了</button>
@@ -593,111 +637,57 @@ html.nw2-locked body > .nw2-lock-form {
     </div>
     <p id="feedback" role="status"></p>
     <footer id="updated" hidden></footer>
+    </details>
   </article>
-  <article id="inventory" role="tabpanel" aria-labelledby="inventory-tab" hidden>
     <output id="inventory-receipt" class="stock-receipt" role="status" hidden></output>
     <p id="diet-version" role="status" hidden></p>
     <button id="diet-reload" type="button" hidden>重新讀取</button>
     <p id="count-version" role="status" hidden></p>
     <p id="count-leave-note" role="status" hidden></p>
-    <div id="diet-content" hidden>
-      <h1>NW2-Diet</h1>
-      <form id="diet-agent" class="diet-panel">
-        <div id="agent-controls" class="diet-stack">
-        <label for="agent-text"><strong>頁面助理</strong></label>
-        <p id="agent-heard" class="diet-note" aria-live="polite" hidden></p>
-        <div class="agent-input">
-          <input id="agent-text" type="text" maxlength="500" required placeholder="例：晚餐吃半顆地瓜">
-          <button id="agent-voice" type="button" aria-label="開始錄音" aria-pressed="false" hidden><span class="voice-icon" aria-hidden="true"></span></button>
-        </div>
-        <p id="agent-voice-status" class="diet-status" role="status" hidden></p>
-        <div class="agent-attachments">
-          <input id="agent-files" type="file" accept="image/*" multiple aria-describedby="agent-file-count">
-          <label for="agent-files">選擇截圖</label>
-          <span id="agent-file-count" class="diet-note" aria-live="polite">已選 0 張（最多 2 張）</span>
-        </div>
-        <button type="submit" id="agent-send" class="primary">送出</button>
-        </div>
-        <div id="agent-status" class="diet-stack" aria-live="polite"></div>
-      </form>
-      <section id="diet-pending-section" class="diet-section" aria-labelledby="diet-pending-title">
-        <h2 id="diet-pending-title">待確認</h2>
-        <div id="diet-pending" class="diet-cards"></div>
-        <div id="diet-results" class="diet-cards" hidden></div>
+    <p id="evidence-notice" role="status" hidden></p>
+    <div id="diet-results" class="diet-cards" hidden></div>
+    <article id="inventory-panel" role="tabpanel" aria-labelledby="inventory-tab" hidden>
+      <section id="inventory-use-first" class="list diet-panel" aria-labelledby="inventory-use-title" hidden>
+        <h2 id="inventory-use-title">先吃</h2><ul></ul>
       </section>
-      <section id="diet-today-section" class="diet-section" aria-labelledby="diet-today-title">
-        <h2 id="diet-today-title">今天 <span class="diet-meta" id="diet-date"></span></h2>
-        <p id="diet-day-seasonings" class="seasoning-usage" hidden></p>
-        <button id="diet-uncounted-seasonings" type="button" class="diet-note" aria-controls="seasoning-recent" hidden></button>
-        <div class="diet-today-layout">
-          <div id="diet-today" class="diet-meals"></div>
-          <section id="seasoning-zone" class="diet-panel" aria-labelledby="seasoning-title" hidden>
-            <h3 id="seasoning-title">調料區</h3>
-            <fieldset id="seasoning-meals">
-              <legend>記到</legend>
-              <div class="diet-row">
-                <label><input type="radio" name="seasoning-meal" value="Breakfast">早餐</label>
-                <label><input type="radio" name="seasoning-meal" value="Lunch">午餐</label>
-                <label><input type="radio" name="seasoning-meal" value="Dinner">晚餐</label>
-                <label><input type="radio" name="seasoning-meal" value="Snack">點心</label>
-                <label id="seasoning-day-option" hidden><input type="radio" name="seasoning-meal" value="Day">整天</label>
-              </div>
-            </fieldset>
-            <label class="seasoning-date">日期<select id="seasoning-date"></select></label>
-            <label id="seasoning-earlier-label" class="seasoning-date" hidden>更早日期<input id="seasoning-earlier" type="date"></label>
-            <p id="seasoning-date-hint" class="diet-note" aria-live="polite" hidden></p>
-            <ul id="seasoning-rows" class="diet-lines seasoning-rows">
-              <li id="seasoning-transfer" class="diet-stack" hidden></li>
-            </ul>
-            <p class="diet-note">用了幾克是準的；剩幾克可能差幾克。</p>
-            <div class="diet-row">
-              <button id="seasoning-confirm" type="button" class="primary" disabled>確認有填的這幾樣</button>
-              <label class="diet-note seasoning-correction"><input id="seasoning-correction" type="checkbox">只更新克數（不算成用量）</label>
-            </div>
-            <p id="seasoning-waiting" class="diet-note" aria-live="polite" hidden></p>
-            <section id="seasoning-source-choices" class="diet-stack" aria-labelledby="seasoning-source-title" hidden>
-              <h4 id="seasoning-source-title">同餐調味料來源</h4>
-              <ul id="seasoning-source-rows" class="diet-lines"></ul>
-            </section>
-            <section id="seasoning-recent" class="diet-stack" aria-labelledby="seasoning-recent-title" hidden>
-              <h4 id="seasoning-recent-title" tabindex="-1">最近記的</h4>
-              <ul id="seasoning-recent-rows" class="diet-lines"></ul>
-              <div id="seasoning-retag" class="diet-stack" hidden></div>
-            </section>
-          </section>
+      <details id="seasoning-zone" class="diet-panel" hidden>
+        <summary id="seasoning-title">調料秤重</summary>
+        <div id="seasoning-summary" class="diet-stack">
+          <p id="diet-day-seasonings" class="seasoning-usage" hidden></p>
+          <button id="diet-uncounted-seasonings" type="button" class="diet-note" aria-controls="seasoning-recent" hidden></button>
         </div>
-        <div id="diet-missing" class="diet-cards" hidden></div>
-      </section>
-      <section id="diet-past-section" class="diet-section" aria-labelledby="diet-past-title" hidden>
-        <h2 id="diet-past-title">昨天以前還沒確認的餐</h2>
-        <div id="diet-past" class="diet-stack"></div>
-      </section>
-    </div>
-    <section id="count-content" aria-labelledby="count-title" hidden>
-      <div class="diet-row"><button type="button" id="count-back">回 NW2-Diet</button></div>
-      <h1 id="count-title">對冰箱</h1>
-      <p class="diet-note">多出來的東西請回 NW2-Diet，用輸入框打一句</p>
-      <div id="count-carry" class="diet-stack" aria-live="polite" hidden></div>
-      <div id="count-top" class="diet-panel count-bar">
-        <strong id="count-progress" aria-live="polite"></strong>
-        <label class="count-filter"><input id="count-filter" type="checkbox">只看還沒對的</label>
-      </div>
-      <div id="count-groups" class="diet-stack"></div>
-      <button type="button" id="count-finish">結束盤點</button>
-      <div id="count-summary" class="diet-panel" tabindex="-1" hidden></div>
-      <div id="count-bottom" class="diet-panel">
-        <div id="count-status" class="diet-stack" aria-live="polite"></div>
-        <button type="button" id="count-send" class="primary">送出 0 筆改動</button>
-      </div>
-      <dialog id="count-preview" aria-labelledby="count-preview-title">
-        <h2 id="count-preview-title">送出前小結</h2>
-        <div id="count-preview-items"></div>
-        <div class="dialog-actions">
-          <button type="button" id="count-preview-back">回去核對</button>
-          <button type="button" id="count-preview-send" class="primary">確定送出</button>
+        <fieldset id="seasoning-meals">
+          <legend>記到</legend>
+          <div class="diet-row">
+            <label><input type="radio" name="seasoning-meal" value="Breakfast">早餐</label>
+            <label><input type="radio" name="seasoning-meal" value="Lunch">午餐</label>
+            <label><input type="radio" name="seasoning-meal" value="Dinner">晚餐</label>
+            <label><input type="radio" name="seasoning-meal" value="Snack">點心</label>
+            <label id="seasoning-day-option" hidden><input type="radio" name="seasoning-meal" value="Day">整天</label>
+          </div>
+        </fieldset>
+        <label class="seasoning-date">日期<select id="seasoning-date"></select></label>
+        <label id="seasoning-earlier-label" class="seasoning-date" hidden>更早日期<input id="seasoning-earlier" type="date"></label>
+        <p id="seasoning-date-hint" class="diet-note" aria-live="polite" hidden></p>
+        <ul id="seasoning-rows" class="diet-lines seasoning-rows">
+          <li id="seasoning-transfer" class="diet-stack" hidden></li>
+        </ul>
+        <p class="diet-note">用了幾克是準的；剩幾克可能差幾克。</p>
+        <div class="diet-row">
+          <button id="seasoning-confirm" type="button" class="primary" disabled>確認有填的這幾樣</button>
+          <label class="diet-note seasoning-correction"><input id="seasoning-correction" type="checkbox">只更新克數（不算成用量）</label>
         </div>
-      </dialog>
-    </section>
+        <p id="seasoning-waiting" class="diet-note" aria-live="polite" hidden></p>
+        <section id="seasoning-source-choices" class="diet-stack" aria-labelledby="seasoning-source-title" hidden>
+          <h4 id="seasoning-source-title">同餐調味料來源</h4>
+          <ul id="seasoning-source-rows" class="diet-lines"></ul>
+        </section>
+        <section id="seasoning-recent" class="diet-stack" aria-labelledby="seasoning-recent-title" hidden>
+          <h4 id="seasoning-recent-title" tabindex="-1">最近記的</h4>
+          <ul id="seasoning-recent-rows" class="diet-lines"></ul>
+          <div id="seasoning-retag" class="diet-stack" hidden></div>
+        </section>
+      </details>
     <div id="legacy-inventory">
     <h1>冰箱庫存</h1>
     <p id="inventory-status" role="status" aria-live="polite"></p>
@@ -733,7 +723,69 @@ html.nw2-locked body > .nw2-lock-form {
       </section>
     </div>
     </div>
-  </article>
+      <div id="other-stock" class="diet-stack" hidden>
+        <details class="diet-panel"><summary>常溫</summary><ul id="stock-pantry" class="diet-lines"></ul></details>
+        <details class="diet-panel"><summary>辦公室</summary><ul id="stock-office" class="diet-lines"></ul></details>
+      </div>
+    </article>
+    <div id="diet-content" hidden>
+      <article id="diet-pending-section" class="diet-section" role="tabpanel" aria-labelledby="pending-tab" hidden>
+        <h1 id="pending-title" tabindex="-1">待確認</h1>
+        <div id="pending-work">
+          <div id="pending-list"></div>
+          <section id="pending-detail" class="diet-section" aria-labelledby="pending-heading" hidden>
+            <button id="pending-back" type="button">← 返回待確認清單</button>
+            <h2 id="pending-heading" tabindex="-1"></h2>
+            <div id="diet-pending" class="diet-cards"></div>
+          </section>
+        </div>
+      </article>
+      <form id="diet-agent" class="diet-panel">
+        <div id="agent-controls" class="diet-stack">
+        <label for="agent-text"><strong>頁面助理</strong></label>
+        <p id="agent-heard" class="diet-note" aria-live="polite" hidden></p>
+        <div class="agent-input">
+          <input id="agent-text" type="text" maxlength="500" required placeholder="例：晚餐吃半顆地瓜">
+          <button id="agent-voice" type="button" aria-label="開始錄音" aria-pressed="false" hidden><span class="voice-icon" aria-hidden="true"></span></button>
+        </div>
+        <p id="agent-voice-status" class="diet-status" role="status" hidden></p>
+        <div class="agent-attachments">
+          <input id="agent-files" type="file" accept="image/*" multiple aria-describedby="agent-file-count">
+          <label for="agent-files">選擇截圖</label>
+          <button type="button" id="agent-files-clear" hidden>移除附件</button>
+          <span id="agent-file-count" class="diet-note" aria-live="polite">已選 0 張（最多 2 張）</span>
+        </div>
+        <button type="submit" id="agent-send" class="primary">送出</button>
+        </div>
+        <div id="agent-status" class="diet-stack" aria-live="polite"></div>
+      </form>
+    </div>
+    <section id="count-content" aria-labelledby="count-title" hidden>
+      <div class="diet-row"><button type="button" id="count-back">回伙房</button></div>
+      <h1 id="count-title">對冰箱</h1>
+      <p class="diet-note">多出來的東西請回伙房，用輸入框打一句</p>
+      <div id="count-carry" class="diet-stack" aria-live="polite" hidden></div>
+      <div id="count-top" class="diet-panel count-bar">
+        <strong id="count-progress" aria-live="polite"></strong>
+        <label class="count-filter"><input id="count-filter" type="checkbox">只看還沒對的</label>
+      </div>
+      <div id="count-groups" class="diet-stack"></div>
+      <button type="button" id="count-finish">結束盤點</button>
+      <div id="count-summary" class="diet-panel" tabindex="-1" hidden></div>
+      <div id="count-bottom" class="diet-panel">
+        <div id="count-status" class="diet-stack" aria-live="polite"></div>
+        <button type="button" id="count-send" class="primary">送出 0 筆改動</button>
+      </div>
+      <dialog id="count-preview" aria-labelledby="count-preview-title">
+        <h2 id="count-preview-title">送出前小結</h2>
+        <div id="count-preview-items"></div>
+        <div class="dialog-actions">
+          <button type="button" id="count-preview-back">回去核對</button>
+          <button type="button" id="count-preview-send" class="primary">確定送出</button>
+        </div>
+      </dialog>
+    </section>
+  </div>
   <template id="inventory-dialog-template">
   <dialog id="inventory-dialog" aria-labelledby="action-title">
     <form id="inventory-form">
@@ -1162,7 +1214,9 @@ const pageLock = (() => {
     $('title').textContent = meal.stale ? '菜單資料還沒更新' : dinner?.title ?? '今晚沒有排菜單';
     showText('prep', dinner?.prep_min != null ? `約 ${dinner.prep_min} 分鐘` : '');
     renderList('thaw', meal.thaw_tonight, ({ time }) => time);
-    renderList('use-first', meal.use_first, ({ days_left }) => days_left == null ? '' : `剩 ${days_left} 天`);
+    for (const id of ['today-use-first', 'inventory-use-first']) {
+      renderList(id, meal.use_first, ({ days_left }) => days_left == null ? '' : `剩 ${days_left} 天`);
+    }
     showText('updated', meal.updated_at ? `資料時間 ${updatedFormat.format(new Date(meal.updated_at))}（休士頓）` : '');
     $('feedback').textContent = '';
     renderChoices();
@@ -1208,8 +1262,8 @@ const pageLock = (() => {
       const result = await response.json();
       if (result.ok) {
         if (result.pending_confirm) {
-          $('feedback').textContent = '已送出，請到 NW2-Diet 確認';
-          if (activeTab === 'inventory') void dietPage.load();
+          $('feedback').textContent = '已送出，請到待確認分頁核對。';
+          void dietPage.load();
           return;
         }
         meal.state = result.choice;
@@ -1299,9 +1353,11 @@ const pageLock = (() => {
   };
   const formatQty = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 3 });
   const amount = (qty, item) => `${formatQty.format(qty)} ${unitLabel(item)}`;
-  let activeTab = 'inventory';
+  const kitchenTabs = ['menu', 'pending', 'inventory'];
+  let activeTab = 'menu';
   try {
-    if (localStorage.getItem(tabPreference) === 'menu') activeTab = 'menu';
+    const preferred = localStorage.getItem(tabPreference);
+    if (kitchenTabs.includes(preferred)) activeTab = preferred;
   } catch {}
   let inventoryData;
   let itemPhotos = new Map();
@@ -1330,8 +1386,9 @@ const pageLock = (() => {
   }
 
   function selectTab(tab) {
-    if (tab === 'menu' && !dietPage.leaveCount()) return;
-    if (tab === 'menu') dietPage.cancelVoice();
+    if (!dietPage.leaveCount()) return false;
+    const changed = activeTab !== tab;
+    if (changed) dietPage.cancelVoice();
     activeTab = tab;
     try { localStorage.setItem(tabPreference, tab); } catch {}
     for (const el of $('kitchen-tabs').querySelectorAll('button')) {
@@ -1340,23 +1397,24 @@ const pageLock = (() => {
       el.tabIndex = chosen ? 0 : -1;
     }
     $('view').hidden = tab !== 'menu';
-    $('inventory').hidden = tab !== 'inventory';
-    $('count-open').hidden = tab !== 'inventory' || $('diet-content').hidden;
-    if (tab === 'menu') {
-      renderRecipe('detail', meal.stale ? null : meal.dinner, meal.date, 'Dinner');
-      if (inventoryData?.date !== meal.date && $('detail').querySelector('.recipe-lines')) {
+    $('inventory').hidden = false;
+    $('inventory-panel').hidden = tab !== 'inventory';
+    $('diet-pending-section').hidden = tab !== 'pending';
+    if (tab === 'menu') renderRecipe('detail', meal.stale ? null : meal.dinner, meal.date, 'Dinner');
+    if (changed && tab === 'pending') dietPage.showPendingList();
+    mountInventoryDialog();
+    void dietPage.load([], { keepMealReceipts: tab !== 'inventory' });
+    if (!pendingAction && !inventorySending) {
+      if (tab !== 'menu') void loadInventory();
+      else if (inventoryData?.date !== meal.date && $('detail').querySelector('.recipe-lines')) {
         void loadInventory('', true);
       }
     }
-    if (tab === 'inventory') {
-      mountInventoryDialog();
-      dietPage.load();
-      if (!pendingAction && !inventorySending) loadInventory();
-    }
     if (tab === 'menu' && menuDirty) {
       menuDirty = false;
-      load();
+      void load();
     }
+    return true;
   }
 
   function updateFoodThumbnail(image) {
@@ -1783,9 +1841,9 @@ const pageLock = (() => {
         }
       }
       if (refresh) {
-        const readingMeal = inline && activeTab === 'inventory' && dietPage.load();
+        const readingMeal = inline && dietPage.load();
         await loadInventory(refresh);
-        if (!readingMeal && activeTab === 'inventory') void dietPage.load();
+        if (!readingMeal) void dietPage.load();
       }
       else $('inventory-content').inert = !!pendingAction;
       if (menuDirty && activeTab === 'menu') selectTab('menu');
@@ -1904,6 +1962,12 @@ const pageLock = (() => {
     const seasoningGramFormat = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 1 });
     let catalog = new Map();
     let dietData;
+    const pendingEntries = new Map();
+    const timelineRows = new Map();
+    const openTimeline = new Set();
+    const widePending = matchMedia('(min-width: 768px)');
+    let selectedPending;
+    let showingPendingDetail = false;
     let draftStock = [];
     let pickStock;
     let seasoningDate;
@@ -2451,6 +2515,7 @@ const pageLock = (() => {
         if (!file.files.length) return;
         const image = uploadState(file.files[0]);
         const attach = newPost('evidence', { draft_id: id, path: null });
+        showText('evidence-notice', '');
         perform(scope, status, async () => {
           const outcome = await upload(image);
           if (!outcome.body?.ok) return outcome;
@@ -2458,7 +2523,7 @@ const pageLock = (() => {
           return write(attach);
         }, body => {
           if (body.ok) {
-            feedback(status, '截圖已上傳。');
+            showText('evidence-notice', '截圖已上傳。');
             outsideDetails(target, body.outside, id, scope, status);
             void load();
           } else {
@@ -2995,7 +3060,7 @@ const pageLock = (() => {
           else {
             receipts.set(draft.id, recorded);
             drawReceipts();
-            if (activeTab === 'inventory' && !counting) recorded.focus();
+            if (!counting) recorded.focus();
           }
           void load([], { keepMealReceipts: Boolean(notice) });
           if (op === 'confirm') refreshInventory();
@@ -3045,7 +3110,7 @@ const pageLock = (() => {
           }
         }
       }
-      return { card, controls, update };
+      return { card, controls, update, get draft() { return draft; } };
     }
 
     function mealEditor(slot, draft, key, controls, primary, options = {}) {
@@ -3457,12 +3522,14 @@ const pageLock = (() => {
       const editable = kind === 'none' || kind === 'pending' || editing;
       if (previous && (previous.signature === signature || previous.finished && draft?.id && draft.id === previous.draftId ||
         previous.controls.inert && !previous.finished)) {
+        previous.card.toggleAttribute('data-today', date === dietData.date);
         previous.editor?.updatePhotos(draft?.lines ?? slot.planned_used);
         return previous;
       }
       const card = node('article', null, 'diet-card');
       card.dataset.meal = slot.meal;
       card.id = 'meal-' + date + '-' + slot.meal;
+      card.toggleAttribute('data-today', date === dietData.date);
       card.tabIndex = -1;
       card.addEventListener('click', event => {
         if (event.target.closest('button, summary, label, input, select')) clearMealReceipts(id);
@@ -3852,7 +3919,7 @@ const pageLock = (() => {
       mealReceiptSlots.set(id, slots);
       drawReceipts();
       result.tabIndex = -1;
-      if (activeTab === 'inventory' && !counting) result.focus();
+      if (!counting) result.focus();
     }
 
     function clearMealReceipts(slot) {
@@ -4391,6 +4458,193 @@ const pageLock = (() => {
       heading.focus({ preventScroll: true });
     };
 
+    function pendingSelection() {
+      $('pending-work').toggleAttribute('data-show-detail', showingPendingDetail);
+      for (const [key, entry] of pendingEntries) {
+        const selected = key === selectedPending;
+        entry.button.setAttribute('aria-pressed', String(selected && (widePending.matches || showingPendingDetail)));
+        entry.detail.hidden = !selected;
+      }
+      const entry = pendingEntries.get(selectedPending);
+      $('pending-detail').hidden = !entry;
+      $('pending-heading').textContent = entry ? entry.meta + ' · ' + entry.title : '';
+    }
+
+    function showPendingList(focus = false) {
+      if (showingPendingDetail) cancelVoice();
+      showingPendingDetail = false;
+      pendingSelection();
+      if (focus) {
+        (pendingEntries.get(selectedPending)?.button ?? $('pending-title')).focus();
+      }
+    }
+
+    function openPending(key) {
+      if (selectedPending !== key) cancelVoice();
+      selectedPending = key;
+      showingPendingDetail = true;
+      pendingSelection();
+      $('pending-heading').focus({ preventScroll: true });
+      $('pending-title').scrollIntoView({ block: 'start' });
+    }
+
+    $('pending-back').onclick = () => showPendingList(true);
+    widePending.addEventListener('change', pendingSelection);
+
+    function drawPending(groups, front) {
+      const { date, today } = dietData;
+      const yesterday = new Date(Date.parse(date + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+      const order = Object.keys(mealNames);
+      const entries = [...groups.values()].sort((a, b) =>
+        a.date.localeCompare(b.date) ||
+        (a.meal ? order.indexOf(a.meal) : order.length) - (b.meal ? order.indexOf(b.meal) : order.length));
+      const oldKeys = [...pendingEntries.keys()];
+      const oldIndex = oldKeys.indexOf(selectedPending);
+      const oldFocus = document.activeElement;
+      const oldButton = oldFocus?.matches('.pending-row') && oldFocus.dataset.pendingKey;
+      const pendingList = $('pending-list');
+      const headings = new Map();
+      const days = new Map();
+      const newEntries = new Map();
+
+      for (const group of entries) {
+        const { key, date: day, meal, slot, drafts, missing, content } = group;
+        const first = drafts[0];
+        const meta = day + ' · ' + (mealNames[meal] ?? (first?.kind === 'adjust' ? '盤點' : '菜單外'));
+        const title = slot?.actual || first?.outside?.text || missing?.outside.text ||
+          slot?.plan_description || first?.title || first?.actual || first?.text ||
+          first?.preview_lines.map(itemName).slice(0, 3).join('、') || missing?.outside.vendor ||
+          (meal === 'Dinner' && day === date ? dinnerTitle() : '') ||
+          (meal ? '尚無菜名' : '庫存草稿');
+        const status = [];
+        if (drafts.length || !missing || slot?.state === 'pending') status.push('待確認');
+        if (drafts.some(draft => draft.preview_lines.some(line => Number(line.shortage) > 0))) status.push('缺量');
+        if (missing || drafts.some(draft => draft.outside?.needs_screenshot)) status.push('缺圖');
+        let entry = pendingEntries.get(key);
+        if (!entry) {
+          const detail = node('div', null, 'diet-stack pending-entry');
+          detail.dataset.pendingKey = key;
+          const control = button('', null, () => openPending(key));
+          control.className = 'pending-row';
+          control.dataset.pendingKey = key;
+          control.setAttribute('aria-controls', 'pending-detail');
+          entry = { detail, button: control };
+        }
+        Object.assign(entry, { title, meta });
+        entry.button.dataset.draftIds = drafts.map(draft => draft.id).join(' ');
+        const line = node('span', null, 'pending-row-meta');
+        line.append(node('span', meta, 'diet-meta'), node('span', status.join(' · '),
+          'diet-meta' + (status.length > 1 || status[0] === '缺圖' ? ' pending-warning' : '')));
+        entry.button.replaceChildren(line, node('strong', title));
+        reconcile(entry.detail, content);
+        newEntries.set(key, entry);
+        const label = day === date ? '今天' : day === yesterday ? '昨天' : '更早';
+        if (!headings.has(label)) {
+          const section = node('section', null, 'pending-group');
+          section.dataset.period = label;
+          section.append(node('h3', label));
+          headings.set(label, section);
+        }
+        const section = headings.get(label);
+        if (label === '更早') {
+          if (!days.has(day)) {
+            const dayGroup = node('div', null, 'pending-date');
+            dayGroup.append(node('h4', day));
+            section.append(dayGroup);
+            days.set(day, dayGroup);
+          }
+          days.get(day).append(entry.button);
+        } else section.append(entry.button);
+      }
+      pendingEntries.clear();
+      for (const [key, entry] of newEntries) pendingEntries.set(key, entry);
+      reconcile($('diet-pending'), [...pendingEntries.values()].map(entry => entry.detail));
+      const preferred = entries.find(group => group.drafts.some(draft => front.includes(draft.id)));
+      const removedSelection = oldIndex !== -1 && !pendingEntries.has(selectedPending);
+      if (preferred && !showingPendingDetail) selectedPending = preferred.key;
+      else if (!pendingEntries.has(selectedPending)) {
+        selectedPending = oldKeys.slice(oldIndex + 1).find(key => pendingEntries.has(key)) ??
+          entries[Math.min(Math.max(oldIndex, 0), entries.length - 1)]?.key;
+      }
+      if (entries.length) pendingList.replaceChildren(...headings.values());
+      else {
+        const latest = Math.max(...today.map(slot => Date.parse(slot.confirmed_at)).filter(Number.isFinite));
+        const done = node('div', null, 'diet-panel');
+        done.append(node('h2', '都確認好了'), node('p', Number.isFinite(latest)
+          ? '最近一次確認：' + updatedFormat.format(new Date(latest)) + '（休士頓）'
+          : '尚無可用的確認時間', 'diet-note'));
+        pendingList.replaceChildren(done);
+        showingPendingDetail = false;
+      }
+      const mealCount = entries.filter(entry => entry.meal).length;
+      const otherCount = entries.length - mealCount;
+      $('today-pending').textContent = mealCount + ' 餐待確認' + (otherCount ? '、' + otherCount + ' 筆其他草稿' : '') + ' →';
+      $('pending-work').toggleAttribute('data-empty', !entries.length);
+      pendingSelection();
+      if (activeTab === 'pending' && oldButton) {
+        (pendingEntries.get(oldButton)?.button ?? pendingEntries.get(selectedPending)?.button ?? $('pending-title'))
+          .focus({ preventScroll: true });
+      } else if (activeTab === 'pending' && removedSelection && oldFocus === document.body) {
+        (entries.length ? $('pending-heading') : $('pending-title')).focus({ preventScroll: true });
+      }
+    }
+
+    function dinnerTitle() {
+      return meal.stale ? '' : meal.dinner?.title;
+    }
+
+    function drawTimeline(today, groups, date) {
+      const timeline = Object.keys(mealNames).map(name => {
+        const slot = today.find(row => row.meal === name);
+        const key = mealKey(date, name);
+        const queued = groups.has(key);
+        const state = mealStates[slot.state];
+        const title = slot.actual || slot.plan_description || (name === 'Dinner' && dinnerTitle()) ||
+          (slot.state === 'skipped' ? '沒吃' : '尚未安排');
+        const tag = queued ? 'div' : 'details';
+        let entry = timelineRows.get(name);
+        if (entry?.tagName.toLowerCase() !== tag) {
+          entry = node(tag, null, 'timeline-entry');
+          entry.dataset.slot = name;
+          if (!queued) {
+            entry.open = openTimeline.has(key);
+            const details = entry;
+            details.ontoggle = () => {
+              if (details.open) openTimeline.add(key);
+              else openTimeline.delete(key);
+            };
+          }
+          entry.append(node(queued ? 'div' : 'summary', null, 'timeline-summary'));
+          timelineRows.set(name, entry);
+        }
+        entry.dataset.state = slot.state;
+        const line = node('span', null, 'pending-row-meta');
+        line.append(node('strong', mealNames[name]), node('span', state, 'diet-meta'));
+        entry.firstElementChild.replaceChildren(line, node('span', title));
+        if (!queued) reconcile(entry, [entry.firstElementChild, renderSlot(slot, date).card]);
+        return entry;
+      });
+      reconcile($('diet-today'), timeline);
+    }
+
+    function updateBatchPreview(entry, draft) {
+      const lines = draft.preview_lines.filter(line => Array.isArray(line.batches) && line.batches.length);
+      if (!lines.length) return null;
+      if (!entry.batchPreview) {
+        entry.batchPreview = node('details', null, 'diet-panel');
+        entry.batchPreview.append(node('summary', '展開批次預覽'), node('ul', null, 'diet-lines'));
+      }
+      const signature = dietSignature(lines);
+      if (entry.batchPreview.dataset.signature !== signature) {
+        entry.batchPreview.dataset.signature = signature;
+        entry.batchPreview.lastElementChild.replaceChildren(...lines.map(line => node('li',
+          itemName(line) + ' · ' + line.batches.map(batch =>
+            [batchLabel(batch), Number.isFinite(batch.qty) && quantity(batch.qty, line)].filter(Boolean).join(' · ')).join('、'),
+          'diet-note')));
+      }
+      return entry.batchPreview;
+    }
+
     function drawDiet(front) {
       const { date, pending, today, unconfirmed, screenshots_missing } = dietData;
       $('diet-date').textContent = date;
@@ -4406,87 +4660,92 @@ const pageLock = (() => {
         if (!draftIds.has(Number(key.split('/')[0]))) draftSeasoningChoices.delete(key);
       }
       for (const id of moveJobs.keys()) if (!draftIds.has(id)) moveJobs.delete(id);
-      const priorities = new Map(front.map((id, index) => [id, index]));
-      const sorted = pending.slice().sort((a, b) =>
-        (priorities.get(a.id) ?? front.length) - (priorities.get(b.id) ?? front.length));
-      const unresolved = [];
+      const groups = new Map();
+      const liveMeals = new Set();
+      const slotMap = new Map([
+        ...today.map(slot => [mealKey(date, slot.meal), slot]),
+        ...unconfirmed.map(slot => [mealKey(slot.meal_date, slot.meal), slot]),
+      ]);
+      function groupFor(day, name, id) {
+        const key = name ? mealKey(day, name) : 'draft/' + id;
+        if (!groups.has(key)) groups.set(key, {
+          key, date: day, meal: name, slot: slotMap.get(key), drafts: [], content: [],
+        });
+        return groups.get(key);
+      }
+      for (const slot of unconfirmed) groupFor(slot.meal_date, slot.meal);
+      for (const slot of today) if (slot.state === 'pending') groupFor(date, slot.meal);
+      for (const draft of pending) groupFor(draft.meal_date, draft.meal, draft.id).drafts.push(draft);
       for (const [id, entry] of cards) {
         if (draftIds.has(id)) continue;
-        if (entry.controls.inert) unresolved.push(entry.card);
-        else cards.delete(id);
+        if (entry.controls.inert) {
+          const draft = entry.draft;
+          groupFor(draft.meal_date, draft.meal, draft.id).drafts.push(draft);
+        } else cards.delete(id);
       }
-      const pendingCards = sorted.flatMap(draft => {
-        if (dietData.meal_fixes && (draft.move_lines != null || draft.move_from != null)) {
-          if (draft.move_from != null && draftIds.has(draft.move_from)) return [];
-          const summary = node('article', null, 'diet-card');
-          summary.dataset.draftId = draft.id;
-          summary.append(movePanel(draft));
-          return summary;
+      for (const slot of screenshots_missing) {
+        groupFor(slot.meal_date, slot.meal, slot.draft_id).missing = slot;
+      }
+      for (const slot of today) {
+        if (slot.state === 'confirmed' && slot.needs_screenshot && slot.outside && slot.draft_id) {
+          const group = groupFor(date, slot.meal);
+          group.missing ??= { draft_id: slot.draft_id, meal_date: date, meal: slot.meal, outside: slot.outside };
         }
-        const slot = draft.meal_date === date ? today.find(slot => slot.pending_draft_id === draft.id)
-          : unconfirmed.find(slot => slot.meal_date === draft.meal_date && slot.pending_draft_id === draft.id);
-        if (dietData.meal_fixes && slot && draft.kind === 'meal_home') {
-          cards.delete(draft.id);
-          const summary = node('article', null, 'diet-card');
-          summary.dataset.draftId = draft.id;
-          summary.append(node('h3', mealNames[draft.meal] + '待確認'), node('p', changeSummary(draft, slot), 'diet-note'),
-            button('到' + mealNames[draft.meal] + '卡核對', null, () => {
-              const card = $('meal-' + draft.meal_date + '-' + draft.meal);
-              if (card?.parentElement?.tagName === 'DETAILS') card.parentElement.open = true;
-              card?.scrollIntoView({ block: 'start' });
-              card?.focus({ preventScroll: true });
-            }));
-          return summary;
+        liveMeals.add(mealKey(date, slot.meal));
+      }
+      for (const group of groups.values()) {
+        const { slot, drafts, missing } = group;
+        if (slot) {
+          liveMeals.add(group.key);
+          group.content.push(renderSlot(slot, group.date).card);
         }
-        if (!cards.has(draft.id)) cards.set(draft.id, makeDraft(draft));
-        const entry = cards.get(draft.id);
-        entry.update(draft, draft.prior_net_used ?? slot?.prior_net_used);
-        return entry.card;
-      });
-      pendingCards.push(...unresolved);
-      reconcile($('diet-pending'), pendingCards.length ? pendingCards : [node('p', '目前沒有待確認的草稿。', 'diet-note')]);
+        for (const draft of drafts) {
+          if (!draftIds.has(draft.id)) {
+            group.content.push(cards.get(draft.id).card);
+          } else if (dietData.meal_fixes && (draft.move_lines != null || draft.move_from != null)) {
+            if (draft.move_from != null && draftIds.has(draft.move_from)) continue;
+            const summary = node('article', null, 'diet-card');
+            summary.dataset.draftId = draft.id;
+            summary.append(movePanel(draft));
+            if (slot?.pending_draft_id === draft.id) {
+              const summaryDetails = node('details', null, 'diet-panel');
+              summaryDetails.append(node('summary', '搬餐摘要'), summary);
+              group.content.push(summaryDetails);
+            } else group.content.push(summary);
+          } else if (dietData.meal_fixes && slot?.pending_draft_id === draft.id && draft.kind === 'meal_home') {
+            cards.delete(draft.id);
+            const preview = updateBatchPreview(meals.get(group.key), draft);
+            if (preview) group.content.unshift(preview);
+          } else {
+            if (!cards.has(draft.id)) cards.set(draft.id, makeDraft(draft));
+            const entry = cards.get(draft.id);
+            entry.update(draft, draft.prior_net_used ?? slot?.prior_net_used);
+            group.content.push(entry.card);
+          }
+        }
+        if (missing && !(group.date === date && slot?.state === 'confirmed' &&
+          slot.draft_id === missing.draft_id && (slot.vendor || slot.outside?.vendor))) {
+          const key = 'evidence/' + missing.draft_id;
+          liveMeals.add(key);
+          let entry = meals.get(key);
+          if (!entry) {
+            const card = node('article', null, 'diet-card');
+            const controls = node('div', null, 'diet-stack');
+            const status = node('div', null, 'diet-stack');
+            status.setAttribute('aria-live', 'polite');
+            card.append(controls, status);
+            outsideDetails(controls, missing.outside, missing.draft_id, controls, status);
+            entry = { card, controls };
+            meals.set(key, entry);
+          }
+          group.content.push(entry.card);
+        }
+      }
+      drawTimeline(today, groups, date);
+      drawPending(groups, front);
       drawReceipts();
 
-      const oldPast = new Map(Array.from($('diet-past').children, child => [child.dataset.meal, child]));
-      const liveMeals = new Set();
-      reconcile($('diet-past'), unconfirmed.map(slot => {
-        const key = mealKey(slot.meal_date, slot.meal);
-        liveMeals.add(key);
-        const details = oldPast.get(key) ?? node('details', null, 'diet-panel diet-past');
-        if (!oldPast.has(key)) {
-          details.dataset.meal = key;
-          details.append(node('summary', slot.meal_date + ' · ' + mealNames[slot.meal]));
-        }
-        const { card } = renderSlot(slot, slot.meal_date);
-        if (details.lastElementChild !== card) {
-          if (details.children.length > 1) details.lastElementChild.remove();
-          details.append(card);
-        }
-        return details;
-      }));
-      $('diet-past-section').hidden = !unconfirmed.length;
-      reconcile($('diet-today'), today.map(slot => {
-        liveMeals.add(mealKey(date, slot.meal));
-        return renderSlot(slot, date).card;
-      }));
-      const visibleOut = new Set(today.filter(slot => slot.state === 'confirmed').map(slot => slot.draft_id));
-      const missing = screenshots_missing.filter(slot => !visibleOut.has(slot.draft_id));
-      reconcile($('diet-missing'), missing.map(slot => {
-        const key = 'evidence/' + slot.draft_id;
-        liveMeals.add(key);
-        const existing = meals.get(key);
-        if (existing) return existing.card;
-        const card = node('article', null, 'diet-card');
-        const controls = node('div', null, 'diet-stack');
-        const status = node('div', null, 'diet-stack');
-        status.setAttribute('aria-live', 'polite');
-        card.append(node('h3', slot.meal_date + ' · ' + mealNames[slot.meal]), controls, status);
-        outsideDetails(controls, slot.outside, slot.draft_id, controls, status);
-        meals.set(key, { card, controls });
-        return card;
-      }));
-      $('diet-missing').hidden = !missing.length;
-      $('diet-content').querySelectorAll('.catalog-choice').forEach(choice => {
+      $('inventory').querySelectorAll('.catalog-choice').forEach(choice => {
         updateDietPhoto(choice, catalog.get(Number(choice.dataset.catalogId))?.image_url);
       });
       for (const key of meals.keys()) {
@@ -4510,6 +4769,8 @@ const pageLock = (() => {
         dietData = null;
         if (counting) leaveCount(true, false);
         $('diet-content').hidden = true;
+        $('diet-today-section').hidden = true;
+        if (activeTab === 'menu') $('menu-details').open = true;
         $('count-open').hidden = true;
         showText('diet-version', data ? outdated : '現在讀不到飲食紀錄。');
         $('diet-reload').hidden = false;
@@ -4521,13 +4782,25 @@ const pageLock = (() => {
       const breakfast = data.today.find(slot => slot.meal === 'Breakfast');
       const wantsPicker = breakfast.state === 'none' || !!mealJob(mealKey(data.date, 'Breakfast'))?.picker;
       const hasCountDraft = data.pending.some(draft => draft.kind === 'adjust');
+      const browsingStock = activeTab === 'inventory';
       pickStock = null;
       let stock;
-      if (hasCountDraft || wantsPicker || data.weigh === true || data.meal_fixes) {
+      if (hasCountDraft || wantsPicker || data.weigh === true || data.meal_fixes || browsingStock) {
         try { stock = await read('diet-stock'); } catch {}
         if (session !== current || readId !== dietRead) return;
       }
       mealBatches = validStock(stock) ? stock.batches : null;
+      if (browsingStock) {
+        $('other-stock').hidden = !mealBatches;
+        if (mealBatches) {
+          for (const [place, id] of [['Pantry', 'stock-pantry'], ['Office', 'stock-office']]) {
+            const lots = mealBatches.filter(batch => batch.location === place).sort(earlierBatch);
+            $(id).replaceChildren(...lots.map(batch => node('li',
+              itemName(batch) + ' · ' + quantity(batch.qty, batch) + ' · ' + batchLabel(batch))));
+            if (!lots.length) $(id).append(node('li', '沒有庫存批次。', 'diet-note'));
+          }
+        }
+      }
       if (hasCountDraft || wantsPicker) {
         const batches = validStock(stock) ? stock.batches : null;
         draftStock = hasCountDraft ? batches ?? [] : [];
@@ -4542,7 +4815,8 @@ const pageLock = (() => {
       drawDiet(front);
       showSeasonings(stock, data);
       $('diet-content').hidden = counting;
-      $('count-open').hidden = counting || activeTab !== 'inventory';
+      $('diet-today-section').hidden = false;
+      $('count-open').hidden = counting;
       showText('diet-version', '');
       $('diet-reload').hidden = true;
     }
@@ -4591,13 +4865,24 @@ const pageLock = (() => {
           row.input.value = gross_g;
           row.input.oninput();
           feedback(status, '已把含瓶重填到調料區。請核對空瓶重與餐別，再於調料區確認。');
-          row.input.scrollIntoView({ block: 'center' });
-          row.input.focus({ preventScroll: true });
+          if (selectTab('inventory')) {
+            $('seasoning-zone').open = true;
+            row.input.scrollIntoView({ block: 'center' });
+            row.input.focus({ preventScroll: true });
+          }
         } else if (Array.isArray(body.draft_ids)) {
           $('diet-agent').reset();
           agentFiles = [];
           showFileCount();
           feedback(status, '草稿已放到待確認。');
+          const review = button('核對剛送出的草稿', null, async () => {
+            if (!selectTab('pending')) return;
+            await load(body.draft_ids, { keepMealReceipts: true });
+            const target = [...pendingEntries].find(([, entry]) =>
+              entry.button.dataset.draftIds.split(' ').some(id => body.draft_ids.includes(Number(id))));
+            if (target && activeTab === 'pending') openPending(target[0]);
+          });
+          status.append(review);
           void load(body.draft_ids);
         }
       }, '整理中…');
@@ -4733,6 +5018,7 @@ const pageLock = (() => {
     }
 
     function showFileCount() {
+      $('agent-files-clear').hidden = !agentFiles.length;
       $('agent-file-count').textContent = '已選 ' + agentFiles.length + ' 張（最多 2 張）';
     }
 
@@ -4949,7 +5235,7 @@ const pageLock = (() => {
       }
       if (countState.recheck?.length) {
         summary.append(node('p', '這幾樣之後有變動，沒有蓋回去：' + countState.recheck.join('、') +
-          '。請回 NW2-Diet 重讀後再核對。', 'count-warning'));
+          '。請回伙房 重讀後再核對。', 'count-warning'));
       }
     }
 
@@ -5917,7 +6203,7 @@ const pageLock = (() => {
         if (resume) return feedback(status, '無法重讀帳上數量，請再按一次「繼續送完」。');
         return showText('count-version', outdated);
       }
-      if (!dietData || activeTab !== 'inventory') return;
+      if (!dietData) return;
       if (resume) {
         const saved = restoreCount(resume.meal_date);
         if (saved.job?.draftId !== resume.id) {
@@ -5947,7 +6233,8 @@ const pageLock = (() => {
       showText('count-leave-note', '');
       $('diet-content').hidden = true;
       $('count-open').hidden = true;
-      $('legacy-inventory').hidden = true;
+      $('inventory-panel').hidden = true;
+      $('view').hidden = true;
       $('count-content').hidden = false;
       countSnapshot = data;
       drawCount(data, resume?.meal_date ?? data.date);
@@ -5963,9 +6250,10 @@ const pageLock = (() => {
       counting = false;
       if ($('count-preview').open) $('count-preview').close();
       $('count-content').hidden = true;
-      $('legacy-inventory').hidden = false;
+      $('inventory-panel').hidden = activeTab !== 'inventory';
+      $('view').hidden = activeTab !== 'menu' || $('kitchen-navigation').hidden;
       $('diet-content').hidden = !dietData;
-      $('count-open').hidden = !dietData || activeTab !== 'inventory';
+      $('count-open').hidden = !dietData;
       showText('count-leave-note', pending ? '還有 ' + pending + ' 筆改動待送出，已留在這部裝置。' : '');
       if (refresh) {
         void load();
@@ -6344,6 +6632,11 @@ const pageLock = (() => {
       }
       showFileCount();
     };
+    $('agent-files-clear').onclick = () => {
+      $('agent-files').value = '';
+      $('agent-files').onchange();
+      $('agent-files').focus({ preventScroll: true });
+    };
     $('count-open').onclick = () => void openCount();
     $('count-back').onclick = () => {
       if (leaveCount()) {
@@ -6376,7 +6669,7 @@ const pageLock = (() => {
     });
 
     return {
-      load, cancelVoice, takeError, leaveCount: () => leaveCount(),
+      load, showPendingList, cancelVoice, takeError, leaveCount: () => leaveCount(),
       recordInventoryMeal(payload, body) {
         if (!Array.isArray(body.result?.stock_events)) return;
         const op = payload.action === 'meal_return' ? 'meal_return' : 'confirm';
@@ -6401,9 +6694,16 @@ const pageLock = (() => {
         clearSeasoningEditor($('seasoning-transfer'));
         clearSeasoningEditor($('seasoning-retag'));
         $('seasoning-zone').hidden = true;
+        $('other-stock').hidden = true;
         $('seasoning-rows').replaceChildren($('seasoning-transfer'));
         cards.clear();
         meals.clear();
+        timelineRows.clear();
+        openTimeline.clear();
+        pendingEntries.clear();
+        selectedPending = undefined;
+        showingPendingDetail = false;
+        $('diet-today-section').hidden = true;
         mealJobs.clear();
         moveJobs.clear();
         receipts.clear();
@@ -6429,21 +6729,28 @@ const pageLock = (() => {
         showText('agent-heard', '');
         showText('agent-voice-status', '');
         feedback($('agent-status'), '');
+        showText('evidence-notice', '');
         showText('diet-version', '');
         showText('count-leave-note', '');
       },
     };
   })();
 
+  $('today-pending').onclick = () => {
+    if (selectTab('pending')) {
+      $('pending-title').focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  };
   for (const el of $('kitchen-tabs').querySelectorAll('button')) {
     el.onclick = () => selectTab(el.dataset.tab);
     el.onkeydown = (event) => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
+      const direction = event.key === 'ArrowLeft' ? -1 : 1;
       const next = event.key === 'Home' ? 'menu' : event.key === 'End' ? 'inventory'
-        : activeTab === 'menu' ? 'inventory' : 'menu';
-      selectTab(next);
-      $(`${next}-tab`).focus();
+        : kitchenTabs[(kitchenTabs.indexOf(activeTab) + direction + kitchenTabs.length) % kitchenTabs.length];
+      if (selectTab(next)) $(`${next}-tab`).focus();
     };
   }
   for (const el of $('inventory').querySelectorAll('[data-location]')) {
