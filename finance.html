@@ -110,6 +110,9 @@
   .breakdown dt { color: var(--muted); font-size: .9rem; }
   .breakdown dd { margin: 0; font-weight: 640; overflow-wrap: anywhere; }
   .legend { flex-wrap: wrap; margin: 1.15rem 0 .35rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+  .other-share { margin-top: .8rem; }
+  .other-share.warn { padding: .55rem .75rem; border: 1px solid var(--warn-line); border-radius: .5rem;
+    background: var(--warn-bg); color: var(--warn-ink); font-weight: 650; }
   .legend span { display: inline-flex; align-items: center; gap: .3rem; }
   .swatch { display: inline-block; width: .65rem; height: .45rem; border-radius: .15rem; background: var(--accent); }
   .prior .swatch { background: var(--prior); }
@@ -507,6 +510,19 @@ const pageLock = (() => {
     $('sync-time').replaceChildren(time);
   }
 
+  // 其他占比門檻 15%（Ben 12/20「门槛有 15% 吧」，hq 3586 standing；原 0544 為 30%）：嚴格大於才標黃。
+  const OTHER_SHARE_LIMIT_PCT = 15;
+  function otherShare(other, total) {
+    const high = other * 100 > total * OTHER_SHARE_LIMIT_PCT;
+    const info = element('p', '其他類別占比：無樣本', 'other-share ' + (high ? 'warn' : 'subtle'));
+    info.setAttribute('role', 'status');
+    if (total) {
+      const percent = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 2 });
+      info.textContent = '其他類別占比' + (high ? '偏高 ' : ' ') + other + ' 筆 ' + percent.format(other / total);
+    }
+    return info;
+  }
+
   function renderMonth(month, currency, money, label, previous) {
     const current = month.currencies[currency];
     const delta = BigInt(current.net_minor) - BigInt(current.previous_net_minor);
@@ -541,6 +557,7 @@ const pageLock = (() => {
     if (current.previous_unclassified_n) unclassified.push(previous + '未分類 ' + current.previous_unclassified_n + ' 筆');
     if (unclassified.length) breakdown.after(element('p', unclassified.join(' · '), 'empty unclassified'));
     const rows = current.categories;
+    $('month').append(otherShare(rows.find((row) => row.category === 'other')?.count ?? 0, current.count));
     if (!rows.length) {
       $('month').append(element('p', '所選期間及' + previous + '沒有已分類交易。', 'empty'));
       return;
@@ -780,6 +797,7 @@ const pageLock = (() => {
     } else {
       const text = data.sync.ready ? '所選期間、比較期間及走勢皆沒有交易紀錄。' : '同步完成後會顯示財務摘要。';
       for (const id of ['month', 'trend', 'top']) empty($(id), text);
+      if (data.sync.ready) $('month').append(otherShare(0, 0));
     }
     $('gate').hidden = true;
     $('view').hidden = false;

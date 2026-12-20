@@ -176,6 +176,11 @@
     #add-leftover, .meal-item button, #inventory-retry, #inventory-refresh { width: auto; }
     #inventory-retry, #inventory-refresh { margin-top: 5px; }
     .stock-card summary, .meal-item summary { display: list-item; min-height: 48px; align-content: center; color: #3a4f34; cursor: pointer; }
+    .meal-stock { flex: 1 1 100%; }
+    .stock-batch-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; margin-top: 8px; }
+    .stock-batch-state { background: var(--t-surface); border: 1px solid var(--t-line); border-radius: 6px; padding: 2px 6px; }
+    .stock-expiry-soon { color: var(--t-warn); }
+    .stock-expiry-past { color: var(--t-danger); }
     .stock-card ul { list-style: none; padding: 0; font-size: .85rem; }
     .stock-card li { border-top: 1px solid #e4e6db; padding: 5px 4px; }
     #inventory-status { min-height: 1.5em; margin-block: 4px; color: #304b35; }
@@ -612,6 +617,10 @@ html.nw2-locked body > .nw2-lock-form {
         <h1 id="diet-today-title">今天 <span class="diet-meta" id="diet-date"></span></h1>
         <div id="diet-today" class="diet-meals"></div>
         <button type="button" id="today-pending" class="primary"></button>
+        <details id="recent-outside" class="diet-panel" hidden>
+          <summary>最近外食</summary>
+          <div id="recent-outside-list" class="diet-stack"></div>
+        </details>
       </section>
       <section id="today-use-first" class="list diet-panel" aria-labelledby="today-use-title" hidden>
         <h2 id="today-use-title">先吃</h2><ul></ul>
@@ -724,7 +733,7 @@ html.nw2-locked body > .nw2-lock-form {
     </div>
     </div>
       <div id="other-stock" class="diet-stack" hidden>
-        <details class="diet-panel"><summary>常溫</summary><ul id="stock-pantry" class="diet-lines"></ul></details>
+        <details class="diet-panel"><summary>常溫</summary><div id="stock-pantry" class="stock-grid"></div></details>
         <details class="diet-panel"><summary>辦公室</summary><ul id="stock-office" class="diet-lines"></ul></details>
       </div>
     </article>
@@ -1302,6 +1311,17 @@ const pageLock = (() => {
     '克', '公克', '公斤', '毫升', '公升']);
   const isMeasured = item => measuredUnits.has(item.unit?.trim().toLowerCase());
   const unitLabel = item => units[item.unit] ?? item.unit;
+  const gramFactors = { g: 1, gram: 1, grams: 1, 克: 1, 公克: 1, kg: 1000, 公斤: 1000, mg: .001,
+    oz: 28.349523125, lb: 453.59237 };
+  const positiveWeight = value => Number.isFinite(value) && value > 0;
+  function gramsPerUnit(item) {
+    const mass = gramFactors[item.unit?.trim().toLowerCase()];
+    if (mass) return mass;
+    if (!positiveWeight(item.net_g)) return null;
+    const size = ['bottle', 'jar', 'can', 'bag', 'box', 'pack', 'packet', '瓶', '罐', '袋', '盒', '包'].includes(item.unit)
+      ? 1 : item.pack_size;
+    return positiveWeight(size) ? item.net_g / size : null;
+  }
   const mealMeasure = item => {
     const unit = unitLabel(item);
     const label = item.pack_label;
@@ -1323,6 +1343,11 @@ const pageLock = (() => {
     }
     return formatQty.format(qty / measure.factor) + ' ' + measure.unit;
   };
+  const wholeGrams = grams => `${formatQty.format(Math.round(grams))} 克`;
+  function mealStockAmount(qty, item) {
+    const grams = gramsPerUnit(item);
+    return grams ? wholeGrams(qty * grams) : mealAmount(qty, item);
+  }
   const askBuild = reason => '這一樣無法記錄。可先重讀庫存，或在餐卡核對用量（原因：' + reason + '）。';
   const recipeUnitPattern = new RegExp('([\\d半]\\s*)(' + Object.keys(units).join('|') + ')(?![A-Za-z])', 'gi');
   const recipeUnits = text => text.replace(recipeUnitPattern, (_, qty, unit) => qty + unitLabel({ unit: unit.toLowerCase() }));
@@ -1509,19 +1534,19 @@ const pageLock = (() => {
       item.deducted > 0 || menu.title).map((item) => {
       const row = node('div', null, 'meal-item');
       const info = node('div', null, 'meal-qty');
-      info.append(node('div', item.planned == null ? '預定量未填' : `預定 ${mealAmount(item.planned, item)}`));
-      info.append(node('div', `${item.deducted > 0 ? `已扣 ${mealAmount(item.deducted, item)} · ` : ''}帳上剩 ${mealAmount(item.on_hand, item)}`));
-      row.append(itemIdentity(item), info);
-      const stock = inventoryData.stock.find(stock => stock.id === item.id &&
+      info.append(node('div', item.planned == null ? '預定量未填' : `預定 ${mealStockAmount(item.planned, item)}`));
+      const stocks = inventoryData.stock.filter(stock => stock.id === item.id &&
         (!item.location || stock.location === item.location));
-      if (stock) {
-        info.append(node('div', places[stock.location]));
-        row.append(...stockControls(stock, item));
+      if (item.deducted > 0) info.append(node('div', `已扣 ${mealStockAmount(item.deducted, item)}`));
+      info.append(node('div', stocks.length || item.on_hand > 0 ? `帳上剩 ${mealStockAmount(item.on_hand, item)}` : '帳上沒有'));
+      row.append(itemIdentity(item), info);
+      for (const [index, stock] of stocks.entries()) {
+        const local = node('div', null, 'meal-stock');
+        local.append(node('div', places[stock.location] + (stocks.length > 1 ? ` · ${mealStockAmount(stock.qty, stock)}` : ''), 'subdued'));
+        local.append(...stockControls(stock, index ? { ...item, returnable: 0 } : item));
+        row.append(local);
       }
-      else {
-        info.append(node('div', '帳上沒有'));
-        if (item.returnable > 0) row.append(returnButton(item, item.returnable));
-      }
+      if (!stocks.length && item.returnable > 0) row.append(returnButton(item, item.returnable));
       return row;
     });
     $('meal-items').replaceChildren(...rows);
@@ -1538,16 +1563,19 @@ const pageLock = (() => {
   }
 
   function measuredTake(item, planned) {
+    const pantryStock = item.location === 'Pantry';
+    const measure = pantryStock ? mealMeasure(item) : { unit: unitLabel(item), factor: 1 };
+    const labelUnit = measure.unit === 'g' ? '克' : measure.unit;
     const form = node('form', null, 'measured-take');
     const label = node('label');
     const input = node('input', null, 'measured-qty');
     input.type = 'number';
     input.inputMode = 'decimal';
     input.required = true;
-    input.step = input.min = '0.001';
+    input.step = input.min = pantryStock && !item.split ? '1' : '0.001';
     input.max = maxQuantity;
-    input.setAttribute('aria-label', `${item.zh}用掉數量（${unitLabel(item)}）`);
-    label.append(input, node('span', unitLabel(item)));
+    input.setAttribute('aria-label', `${item.zh}用掉數量（${pantryStock ? labelUnit : unitLabel(item)}）`);
+    label.append(input, node('span', pantryStock ? labelUnit : unitLabel(item)));
     const submit = node('button', '用掉', 'primary');
     submit.type = 'submit';
     form.append(label, submit);
@@ -1557,11 +1585,13 @@ const pageLock = (() => {
     });
     form.onsubmit = event => {
       event.preventDefault();
-      confirmTake(input.valueAsNumber);
+      confirmTake(toStockQty(input.valueAsNumber, measure));
     };
     if (planned > 0) {
-      form.append(button(`−${amount(planned, item)}`, `${item.zh}這一餐預定量 ${amount(planned, item)}`,
-        () => confirmTake(planned)));
+      const shown = mealStockAmount(planned, item);
+      const preset = button(`−${shown}`, `${item.zh}這一餐預定量 ${shown}`, () => confirmTake(planned));
+      if (pantryStock) preset.disabled = planned > item.qty || (!item.split && !Number.isInteger(planned));
+      form.append(preset);
     }
     return form;
   }
@@ -1584,9 +1614,10 @@ const pageLock = (() => {
     const controls = [];
     const actions = node('div', null, 'stock-actions');
     const measured = isMeasured(item);
-    if (measured) {
+    const pantryStock = item.location === 'Pantry';
+    if ((measured || pantryStock) && (!pantryStock || takeAction() === 'meal_take')) {
       controls.push(measuredTake(item, mealItem?.planned));
-    } else {
+    } else if (!pantryStock) {
       const measure = takeAction() === 'meal_take' ? mealMeasure(item) : { unit: unitLabel(item), factor: 1 };
       for (const [count, label] of [[1, '−1'], ...(item.split ? [[0.5, '−½']] : [])]) {
         const qty = toStockQty(count, measure);
@@ -1598,7 +1629,11 @@ const pageLock = (() => {
     }
     const returnable = mealItem?.returnable;
     if (returnable > 0) actions.append(returnButton(item, returnable));
-    actions.append(button('更多', `${item.zh}更多動作`, () => {
+    if (pantryStock && takeAction() === 'meal_take') actions.append(button('更多', `${item.zh}更多動作`, () => {
+      const choices = returnable > 0 ? ['meal_take', 'meal_return'] : ['meal_take'];
+      openAction('meal_take', item, { choices, location: item.location, qty: null, max: item.qty, returnable });
+    }));
+    if (!pantryStock) actions.append(button('更多', `${item.zh}更多動作`, () => {
       const choices = ['discard'];
       if (item.location === 'Freezer') choices.push('thaw');
       else if (item.freezable > 0) choices.push('freeze');
@@ -1611,7 +1646,8 @@ const pageLock = (() => {
     details.append(node('summary', `批次與到期日（${item.batches.length}）`));
     const lots = node('ul');
     for (const batch of item.batches) {
-      lots.append(node('li', `${states[batch.state] ?? batch.state} · ${amount(batch.qty, item)} · ${batch.expiry ?? '無到期日'}`));
+      lots.append(node('li', [states[batch.state] ?? batch.state, mealStockAmount(batch.qty, item),
+        batch.expiry ?? '無到期日', batch.batch_id && `批 #${batch.batch_id}`].filter(Boolean).join(' · ')));
     }
     details.append(lots);
     controls.push(actions, details);
@@ -1666,7 +1702,7 @@ const pageLock = (() => {
 
   function actionPayload(action, item, qty, location, boxes) {
     return { id: crypto.randomUUID(), date: inventoryData.date, action, item: item.id, qty,
-      meal: action.startsWith('meal_') ? selectedMeal : null, location: location ?? null,
+      meal: action.startsWith('meal_') ? selectedMeal : null, location: action === 'meal_return' ? null : location ?? null,
       boxes: boxes ?? null, confirmed: !action.startsWith('meal_') || (action === 'meal_take' && isMeasured(item)) };
   }
 
@@ -1676,7 +1712,7 @@ const pageLock = (() => {
     const item = leftover ? inventoryData.leftovers.find(({ id }) => id === Number($('leftover-item').value))
       : currentDialog.item;
     const boxed = leftover && ['box', '盒'].includes(item.unit);
-    const location = leftover ? $('destination').value : currentDialog.location;
+    const location = leftover ? $('destination').value : action === 'meal_return' ? null : currentDialog.location;
     const boxes = leftover ? $('leftover-boxes').valueAsNumber : null;
     const qty = boxed ? boxes : $('action-qty').valueAsNumber;
     return { action, leftover, item, boxed, location, boxes, qty };
@@ -1689,7 +1725,8 @@ const pageLock = (() => {
     const measure = mealQuantity ? mealMeasure(item) : { unit: unitLabel(item), factor: 1 };
     const measured = isMeasured(item);
     const allowsOverage = measured && (takingMeal || action === 'offmenu');
-    const max = leftover || allowsOverage ? maxQuantity : action === 'freeze' ? item.freezable : currentDialog.max;
+    const limit = action === 'meal_return' ? currentDialog.returnable ?? currentDialog.max : currentDialog.max;
+    const max = leftover || allowsOverage ? maxQuantity : action === 'freeze' ? item.freezable : limit;
     $('action-title').textContent = operations[action];
     $('leftover-label').hidden = $('boxes-label').hidden = $('destination-label').hidden = !leftover;
     $('qty-label').hidden = boxed;
@@ -1699,7 +1736,8 @@ const pageLock = (() => {
     qtyInput.step = mealQuantity || item.split ? '0.001' : '1';
     qtyInput.min = qtyInput.step;
     qtyInput.max = max / measure.factor;
-    $('qty-title').textContent = `數量（${measure.unit}）`;
+    const labelUnit = item.location === 'Pantry' && measure.unit === 'g' ? '克' : measure.unit;
+    $('qty-title').textContent = `數量（${labelUnit}）`;
     if (resetQty) {
       const initial = allowsOverage ? currentDialog.qty : Math.min(currentDialog.qty, max);
       qtyInput.value = currentDialog.qty == null || (measured && leftover) ? ''
@@ -1713,7 +1751,8 @@ const pageLock = (() => {
     }[action];
     const source = location && !leftover ? `。${places[location]}取出` : '';
     const boxText = leftover && !boxed && Number.isFinite(boxes) ? `（${boxes} 盒）` : '';
-    const shown = formatQty.format(qty) + ' ' + measure.unit;
+    const shown = mealQuantity && item.location === 'Pantry'
+      ? mealStockAmount(qty * measure.factor, item) : formatQty.format(qty) + ' ' + labelUnit;
     $('action-confirmation').textContent = `${item.zh} ${Number.isFinite(qty) ? shown : ''}${boxText}${source} → ${destination}`;
     const confirm = $('confirm-inventory');
     confirm.textContent = takingMeal ? '記到' + destination : '確認送出';
@@ -1726,9 +1765,9 @@ const pageLock = (() => {
     warning.hidden = !warning.textContent;
   }
 
-  function openAction(action, item, { choices = [action], location, qty = 1, max } = {}) {
+  function openAction(action, item, { choices = [action], location, qty = 1, max, returnable } = {}) {
     if (pendingAction || inventorySending || inventoryLoading) return;
-    currentDialog = { item, location, qty, max, meal: selectedMeal };
+    currentDialog = { item, location, qty, max, meal: selectedMeal, returnable };
     $('take-feedback').textContent = '';
     $('take-retry').hidden = true;
     $('operation-label').hidden = choices.length === 1;
@@ -2280,7 +2319,12 @@ const pageLock = (() => {
         data.unconfirmed.every(slot => datestr(slot?.meal_date) && Object.hasOwn(mealNames, slot.meal) &&
           hasFields(slot, ['plan_id', 'plan_description', 'pending_draft_id'])) &&
         data.catalog.every(item => validId(item?.id) && hasFields(item, ['name_zh', 'name_en', 'unit'])) &&
-        data.screenshots_missing.every(item => validId(item?.draft_id) && datestr(item.meal_date) && item.outside);
+        data.screenshots_missing.every(validOutsideRecord) &&
+        (data.recent_outside == null || Array.isArray(data.recent_outside) && data.recent_outside.every(validOutsideRecord));
+    }
+
+    function validOutsideRecord(item) {
+      return validId(item?.draft_id) && datestr(item.meal_date) && Object.hasOwn(mealNames, item.meal) && item.outside?.vendor;
     }
 
     function validStock(data) {
@@ -2376,6 +2420,30 @@ const pageLock = (() => {
       return [batch.inventory_id && '批 #' + batch.inventory_id, places[batch.location],
         states[batch.state], (batch.deadline || batch.expiry) && '期限 ' + (batch.deadline || batch.expiry)]
         .filter(Boolean).join(' · ');
+    }
+
+    function pantryBatchCard(batch, date) {
+      const card = node('article', null, 'stock-card');
+      const header = node('div', null, 'section-head stock-heading');
+      const qty = node('div', null, 'stock-qty');
+      const grams = gramsPerUnit(batch);
+      const unit = unitLabel(batch);
+      const count = ['罐', '包', '小包'].includes(unit) ? batch.qty.toFixed(1) : formatQty.format(batch.qty);
+      qty.append(node('strong', gramFactors[batch.unit] ? wholeGrams(batch.qty * grams) : `${count} ${unit}`));
+      if (grams && !gramFactors[batch.unit]) qty.append(node('small', wholeGrams(batch.qty * grams)));
+      header.append(itemIdentity({ zh: batch.name_zh, en: batch.name_en, category: batch.category, image_url: batch.image_url }), qty);
+      const meta = node('div', null, 'stock-batch-meta');
+      const deadline = batch.deadline || batch.expiry;
+      const days = deadline ? Math.round((Date.parse(deadline) - Date.parse(date)) / 86400000) : null;
+      const expiryClass = days == null ? '' : days < 0 ? 'stock-expiry-past'
+        : days <= (batch.state === 'Opened' ? 7 : 3) ? 'stock-expiry-soon' : '';
+      const expiry = days == null ? '期限未記' : `${days < 0 ? '已過期' : days === 0 ? '今天到期' : expiryClass ? `剩 ${days} 天` : '期限'} · ${deadline}`;
+      meta.append(node('span', states[batch.state], 'stock-batch-state'), node('span', expiry, expiryClass));
+      const detail = node('details');
+      detail.append(node('summary', '批次資料'), node('p', `批 #${batch.inventory_id}`));
+      if (batch.opened_on) detail.append(node('p', `開封 ${batch.opened_on}`));
+      card.append(header, meta, detail);
+      return card;
     }
 
     function priorNotice(lines) {
@@ -2502,15 +2570,16 @@ const pageLock = (() => {
         image.src = outside.evidence;
         target.append(image);
       }
-      if (!outside.needs_screenshot) return;
-      target.append(node('p', '缺截圖', 'diet-error'));
-      if (!id) return;
+      const stored = [outside.evidence, outside.evidence_path].some(path => typeof path === 'string' &&
+        (path.startsWith('meals/') || path.startsWith('https://')));
+      if (!id || stored) return;
       const file = node('input');
       file.type = 'file';
       file.accept = 'image/*';
-      const label = node('label', '上傳截圖', 'diet-stack diet-note');
+      const label = node('label', '選填：補圖', 'diet-stack diet-note');
+      const help = node('p', '圖片存於私有 nw2-diet-evidence，路徑為 meals/<餐日>/<UUID>.<副檔名>。草稿或確認結果會保存圖片的參照。', 'diet-note');
       label.append(file);
-      target.append(label);
+      target.append(label, help);
       file.onchange = () => {
         if (!file.files.length) return;
         const image = uploadState(file.files[0]);
@@ -2529,7 +2598,7 @@ const pageLock = (() => {
           } else {
             file.value = '';
           }
-        }, '正在上傳截圖…');
+        }, '正在上傳截圖…', true);
       };
     }
 
@@ -3508,7 +3577,7 @@ const pageLock = (() => {
       const id = mealKey(date, slot.meal);
       const draft = dietData.pending.find(row => row.id === slot.pending_draft_id);
       const outside = slot.state === 'confirmed' ? (slot.vendor ? {
-        ...slot.outside, vendor: slot.vendor, text: slot.outside_text, needs_screenshot: slot.needs_screenshot,
+        ...slot.outside, vendor: slot.vendor, text: slot.outside_text,
       } : slot.outside) : draft?.outside;
       const kind = slot.state ?? (slot.pending_draft_id ? 'pending' : 'none');
       const list = date === dietData.date && slot.meal === 'Breakfast' ? pickStock?.items : null;
@@ -4508,18 +4577,16 @@ const pageLock = (() => {
       const newEntries = new Map();
 
       for (const group of entries) {
-        const { key, date: day, meal, slot, drafts, missing, content } = group;
+        const { key, date: day, meal, slot, drafts, content } = group;
         const first = drafts[0];
         const meta = day + ' · ' + (mealNames[meal] ?? (first?.kind === 'adjust' ? '盤點' : '菜單外'));
-        const title = slot?.actual || first?.outside?.text || missing?.outside.text ||
+        const title = slot?.actual || first?.outside?.text ||
           slot?.plan_description || first?.title || first?.actual || first?.text ||
-          first?.preview_lines.map(itemName).slice(0, 3).join('、') || missing?.outside.vendor ||
+          first?.preview_lines.map(itemName).slice(0, 3).join('、') || (first?.outside && vendorName(first.outside.vendor)) ||
           (meal === 'Dinner' && day === date ? dinnerTitle() : '') ||
           (meal ? '尚無菜名' : '庫存草稿');
-        const status = [];
-        if (drafts.length || !missing || slot?.state === 'pending') status.push('待確認');
+        const status = ['待確認'];
         if (drafts.some(draft => draft.preview_lines.some(line => Number(line.shortage) > 0))) status.push('缺量');
-        if (missing || drafts.some(draft => draft.outside?.needs_screenshot)) status.push('缺圖');
         let entry = pendingEntries.get(key);
         if (!entry) {
           const detail = node('div', null, 'diet-stack pending-entry');
@@ -4534,7 +4601,7 @@ const pageLock = (() => {
         entry.button.dataset.draftIds = drafts.map(draft => draft.id).join(' ');
         const line = node('span', null, 'pending-row-meta');
         line.append(node('span', meta, 'diet-meta'), node('span', status.join(' · '),
-          'diet-meta' + (status.length > 1 || status[0] === '缺圖' ? ' pending-warning' : '')));
+          'diet-meta' + (status.length > 1 ? ' pending-warning' : '')));
         entry.button.replaceChildren(line, node('strong', title));
         reconcile(entry.detail, content);
         newEntries.set(key, entry);
@@ -4645,8 +4712,36 @@ const pageLock = (() => {
       return entry.batchPreview;
     }
 
+    function drawRecentOutside(date, liveMeals) {
+      // 舊版唯讀契約提供的紀錄也能從同一入口查看。
+      const records = dietData.recent_outside ?? [...dietData.screenshots_missing].reverse();
+      const rows = records.filter(slot => slot.meal_date < date).map(slot => {
+        const key = 'evidence/' + slot.draft_id;
+        liveMeals.add(key);
+        let entry = meals.get(key);
+        if (!entry) {
+          const card = node('details', null, 'timeline-entry');
+          const title = node('summary', `${slot.meal_date} · ${mealNames[slot.meal]} · ${vendorName(slot.outside.vendor)}`, 'timeline-summary');
+          const controls = node('div', null, 'diet-stack');
+          const status = node('div', null, 'diet-stack');
+          status.setAttribute('aria-live', 'polite');
+          card.append(title, controls, status);
+          entry = { card, controls, status };
+          meals.set(key, entry);
+        }
+        const signature = dietSignature(slot.outside);
+        if (entry.signature !== signature && !entry.controls.inert) {
+          outsideDetails(entry.controls, slot.outside, slot.draft_id, entry.controls, entry.status);
+          entry.signature = signature;
+        }
+        return entry.card;
+      });
+      $('recent-outside').hidden = !rows.length;
+      reconcile($('recent-outside-list'), rows);
+    }
+
     function drawDiet(front) {
-      const { date, pending, today, unconfirmed, screenshots_missing } = dietData;
+      const { date, pending, today, unconfirmed } = dietData;
       $('diet-date').textContent = date;
       const daySeasonings = $('diet-day-seasonings');
       daySeasonings.hidden = !Array.isArray(dietData.day_seasonings) || !dietData.day_seasonings.length;
@@ -4683,18 +4778,11 @@ const pageLock = (() => {
           groupFor(draft.meal_date, draft.meal, draft.id).drafts.push(draft);
         } else cards.delete(id);
       }
-      for (const slot of screenshots_missing) {
-        groupFor(slot.meal_date, slot.meal, slot.draft_id).missing = slot;
-      }
       for (const slot of today) {
-        if (slot.state === 'confirmed' && slot.needs_screenshot && slot.outside && slot.draft_id) {
-          const group = groupFor(date, slot.meal);
-          group.missing ??= { draft_id: slot.draft_id, meal_date: date, meal: slot.meal, outside: slot.outside };
-        }
         liveMeals.add(mealKey(date, slot.meal));
       }
       for (const group of groups.values()) {
-        const { slot, drafts, missing } = group;
+        const { slot, drafts } = group;
         if (slot) {
           liveMeals.add(group.key);
           group.content.push(renderSlot(slot, group.date).card);
@@ -4723,25 +4811,9 @@ const pageLock = (() => {
             group.content.push(entry.card);
           }
         }
-        if (missing && !(group.date === date && slot?.state === 'confirmed' &&
-          slot.draft_id === missing.draft_id && (slot.vendor || slot.outside?.vendor))) {
-          const key = 'evidence/' + missing.draft_id;
-          liveMeals.add(key);
-          let entry = meals.get(key);
-          if (!entry) {
-            const card = node('article', null, 'diet-card');
-            const controls = node('div', null, 'diet-stack');
-            const status = node('div', null, 'diet-stack');
-            status.setAttribute('aria-live', 'polite');
-            card.append(controls, status);
-            outsideDetails(controls, missing.outside, missing.draft_id, controls, status);
-            entry = { card, controls };
-            meals.set(key, entry);
-          }
-          group.content.push(entry.card);
-        }
       }
       drawTimeline(today, groups, date);
+      drawRecentOutside(date, liveMeals);
       drawPending(groups, front);
       drawReceipts();
 
@@ -4795,9 +4867,9 @@ const pageLock = (() => {
         if (mealBatches) {
           for (const [place, id] of [['Pantry', 'stock-pantry'], ['Office', 'stock-office']]) {
             const lots = mealBatches.filter(batch => batch.location === place).sort(earlierBatch);
-            $(id).replaceChildren(...lots.map(batch => node('li',
+            $(id).replaceChildren(...lots.map(batch => place === 'Pantry' ? pantryBatchCard(batch, stock.date) : node('li',
               itemName(batch) + ' · ' + quantity(batch.qty, batch) + ' · ' + batchLabel(batch))));
-            if (!lots.length) $(id).append(node('li', '沒有庫存批次。', 'diet-note'));
+            if (!lots.length) $(id).append(node(place === 'Pantry' ? 'p' : 'li', '沒有庫存批次。', 'diet-note'));
           }
         }
       }
