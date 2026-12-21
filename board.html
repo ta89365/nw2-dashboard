@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d50.3 · The Taipei chip in the header shows Taipei's date too: "Taipei 11:45 · 12/2 星期三", in the same form as the Houston date beside it (Ben 12/21 13:2x「台北时间的那一小块，加一个台北时间的日期」) -->
 <!-- dash-d50.2 · Evening on landscape screens (Surface, iPad landscape, desk) shows the full weather card again — label, date with high/low, sunrise and sunset, and the 07–21 chance-of-rain chart — as before d37 (Ben 12/17 23:1x). The one-line weather stays in the day modes and on portrait screens -->
 <!-- dash-d50.1 · Upright monitors (tall, 1080×1920) get the same two columns as the portrait tablet, and in Evening the Still Open Today column sits on the left as on the Surface (Ben 12/14 00:2x「兩件沒回的都上線」) -->
 <!-- dash-d50 · Portrait tablet (iPad Pro 11" 834×1210; Ben 12/13 「直向要兩欄」): the compact cards of the landscape board in two columns — the day's context on the left, the lists to act on on the right; the page still scrolls as one. Phones and upright monitors keep one column -->
@@ -34,7 +35,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d50.2-2026-12-18">
+<meta name="nw2-board" content="dash-d50.3-2026-12-21">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -502,9 +503,9 @@ body.resting #app *{animation-play-state:paused!important}
 
 /* Two chip rows share the space to the left of the fixed tool strip.
    The date and clock occupy the non-interactive launch area. */
-header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--clock-space:272px}
+header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--clock-space:300px} /* dash-d50.3: 272→300 so the date line fits the Taipei date too (12/21 星期一 · Taipei 03:20 · 12/22 星期二) */
 .hC .util{display:grid;grid-template-columns:var(--clock-space) minmax(0,1fr)}
-.hC .util-l{display:flex;align-items:baseline;align-content:flex-start;flex-wrap:wrap;gap:4px 8px;color:var(--sub);font-weight:500;white-space:nowrap}
+.hC .util-l{display:flex;align-items:baseline;align-content:flex-start;flex-wrap:wrap;gap:4px 6px;color:var(--sub);font-weight:500;white-space:nowrap}
 .hC .util-l:has(.daynote:not([style*="none"])){flex-wrap:nowrap}
 .hC .util-l .date{flex:none}
 .hC .util-l .date{font-size:16px}.hC .util-l .tz{margin:0;font-size:15px}.hC .util-l .tz b{font-size:15px}.hC .util-l .sep{opacity:.5}
@@ -2387,7 +2388,7 @@ function tick() {
   const c = chi();
   const dense = denseLayout();
   $('clock').textContent = `${String(c.h).padStart(2,'0')}:${String(c.m).padStart(2,'0')}`;
-  const tp = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', hour12: false, hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const tp = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', hour12: false, hour: '2-digit', minute: '2-digit', weekday: 'short', month: 'numeric', day: 'numeric' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   { // Header date = the board day; after midnight say so and count down to the switch (dash-d22)
     const bd = boardDay(); const d = new Date(bd + 'T12:00:00Z');
     const fullDate = `${WDL[d.getUTCDay()]}, ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
@@ -2402,7 +2403,9 @@ function tick() {
     document.querySelectorAll('.util-l .tz, .util-l .sep').forEach((el) => { el.style.display = late ? 'none' : ''; }); // make room for the note
     if (tick.lastDay && tick.lastDay !== bd && !screenOff) { tick.lastDay = bd; load(true); } else tick.lastDay = bd; // 03:00: re-fetch, new day
   }
-  $('tz').innerHTML = `Taipei <b>${String(+tp.hour % 24).padStart(2, '0')}:${tp.minute}</b> · ${tp.weekday}`;
+  // dash-d50.3 (Ben 12/21 13:2x): Taipei's own date, written like the Houston date beside it (M/D 星期X).
+  const tpWeekday = '日一二三四五六'[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(tp.weekday)];
+  $('tz').innerHTML = `Taipei <b>${String(+tp.hour % 24).padStart(2, '0')}:${tp.minute}</b> · ${tp.month}/${tp.day} 星期${tpWeekday}`;
   const st = $('status');
   if (data) { // handoff count (dash-d12, work order 65b35188): yellow, apart from the system light; hidden when none
     const sw = data.spawn_warn || [];
