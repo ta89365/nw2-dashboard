@@ -94,8 +94,10 @@
   .history-link { color:var(--link); white-space:nowrap; }
   .history-status { color:var(--muted); font-size:13px; margin:6px 0 0; }
   .access-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; }
-  .access-card { min-height:108px; width:100%; height:100%; align-items:flex-start; text-align:start; font:inherit; text-decoration:none;
+  .access-slot { display:flex; flex-direction:column; gap:6px; }
+  .access-card { min-height:108px; width:100%; flex:1; align-items:flex-start; text-align:start; font:inherit; text-decoration:none;
                  color:var(--fg); border-color:var(--link); cursor:pointer; }
+  .access-claude { align-self:flex-start; }
   .access-card.is-pending { color:var(--muted); border-color:var(--line); background:var(--bg); }
   .access-card:hover { box-shadow:var(--t-shadow, 0 2px 8px #0002); }
   .access-card:focus-visible { outline:2px solid var(--t-focus, var(--link)); outline-offset:2px; }
@@ -113,6 +115,9 @@
   .pin:hover { background:var(--t-accent-hover, #0a5bd3); filter:var(--t-hover-filter, brightness(1.08)); }
   .pin:active { transform:scale(.99); }
   .pin:focus-visible { outline:3px solid var(--t-focus, var(--fg)); outline-offset:2px; }
+  #inbox-claude:not([hidden]) { margin:0 0 12px; }
+  #inbox-claude[hidden] { display:none; }
+  .pin:has(+ #inbox-claude:not([hidden])) { margin-bottom:6px; }
   .pin-icon { font-size:28px; line-height:1; flex:none; }
   .pin-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
   .pin-title { font-size:18px; font-weight:700; }
@@ -194,6 +199,7 @@ html.nw2-locked body > .nw2-lock-form {
     <span class="pin-text"><span class="pin-title">丟進 NW2-Inbox</span>
       <span class="pin-sub">要做的事、提醒、記事、想法——點一下直接開預設對話</span></span>
   </a>
+  <a id="inbox-claude" class="gpt-action nw2-target" aria-label="NW2-Inbox：開啟 Claude" hidden>開啟 Claude</a>
   <section id="history-date-results" aria-labelledby="history-date-heading" hidden>
     <h2 id="history-date-heading"></h2>
     <div id="history-date-rows"></div>
@@ -319,6 +325,7 @@ const caseAgentSection = document.getElementById("case-agents");
 let caseAgentRead = 0;
 const roleURL = (role) => new URL(`?role=${encodeURIComponent(role)}`, API).href;
 const gptURL = (role) => `${roleURL(role)}&engine=gpt`;
+const claudeURL = (role) => `${roleURL(role)}&engine=claude`;
 const ACCESS_ENTRIES = [
   { group: "每天用", name: "看板", url: "board.html", description: "查看待辦、提醒與今日動態。", check: "page" },
   { group: "每天用", name: "出門清單", url: "carry.html", description: "今天出門要帶什麼（車庫門那一頁）。", check: "page" },
@@ -385,20 +392,24 @@ function gptOnlyCard({ role, has_gpt }) {
   </div>`;
 }
 
-function card(r, cls, current) {
+function card(r, cls, current, claudeRemaining) {
   const spawning = r.status !== "Current";
   const ver = r.version ?? (r.chat_name || "").split(" V").pop();
   const link = esc(r.link);
   const gptDefault = r.default_engine === "gpt";
-  const entry = gptDefault ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟預設對話" : "開啟 GPT 版"}</a>` : current?.has_url === true
+  const entry = gptDefault ? `<a class="open nw2-target" href="${link}">開啟 GPT 版</a>` : current?.has_url === true
     ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟現任 " : "開啟 "}${esc(current.chat_name)}</a>`
     : '<div class="role">現任連結未登記。可先複製固定入口，登記後即可使用。</div>';
+  const claudeEntry = gptDefault && current?.has_url === true
+    ? `<a class="gpt-action nw2-target" href="${esc(claudeURL(r.role))}">開啟 Claude（${esc(current.chat_name)}）</a>` : "";
+  const quota = Number.isFinite(claudeRemaining) && claudeRemaining >= 0 && claudeRemaining <= 100
+    ? `（Claude 週額度剩 ${claudeRemaining}%）` : "";
   return `<div class="card ${spawning ? "spawning" : ""}">
     <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
     <div class="role">${esc(DESC[r.role] || r.role)}</div>
     ${entry}
-    <div class="gpt-controls">${spawning && current ? "" : gptActions(r.role, r.has_gpt)}
-      <span class="hint">預設引擎 ${gptDefault ? "GPT" : "Claude"}</span>
+    <div class="gpt-controls">${claudeEntry}${spawning && current ? "" : gptActions(r.role, r.has_gpt)}
+      <span class="hint">${gptDefault ? "預設 GPT" + quota : "預設引擎 Claude"}</span>
     </div>
     <div class="meta"><span>${spawning ? "接班人出生中，開始於 " + esc(fmt(r.spawned_local)) : "這一版從 " + esc(fmt(r.started_local)) + " 起"}</span>
       <button type="button" class="copy" data-link="${link}">複製連結</button></div>
@@ -671,7 +682,7 @@ clearHistoryDate.addEventListener("click", () => {
 
 const accessRoot = document.getElementById("access-cards");
 const accessFeedback = document.getElementById("access-feedback");
-const accessSlots = ACCESS_ENTRIES.map(() => makeElement("div"));
+const accessSlots = ACCESS_ENTRIES.map(() => makeElement("div", "", "access-slot"));
 // 同性質的入口排在一起，每組前面放一行組名（Ben 12/14：「同性质的摆在一起」）
 // v12：每組包成一塊（組名＋卡片），塊的寬度照卡片數，同一列放得下就並排，每列排滿不留空格。
 const accessChildren = [];
@@ -690,7 +701,7 @@ ACCESS_ENTRIES.forEach((entry, i) => {
 });
 accessRoot.replaceChildren(...accessChildren);
 
-function showAccess(entry, slot, status, reason = "") {
+function showAccess(entry, slot, status, reason = "", claudeRole = null) {
   const available = status === "可用";
   const card = makeElement(available ? "a" : "button", "", `card access-card${available ? "" : " is-pending"}`);
   card.append(makeElement("span", entry.name, "name"), makeElement("span", entry.description, "role"),
@@ -703,9 +714,19 @@ function showAccess(entry, slot, status, reason = "") {
       accessFeedback.textContent = `${entry.name} · ${reason}`;
     });
   }
-  const focused = slot.contains(document.activeElement);
+  const focused = document.activeElement;
+  const focusInSlot = slot.contains(focused);
   slot.replaceChildren(card);
-  if (focused) card.focus({ preventScroll: true });
+  let claude;
+  if (claudeRole) {
+    claude = makeElement("a", "開啟 Claude", "access-claude gpt-action nw2-target");
+    claude.href = claudeURL(claudeRole);
+    claude.setAttribute("aria-label", `${entry.name}：開啟 Claude`);
+    slot.append(claude);
+  }
+  if (focusInSlot) {
+    (focused.classList.contains("access-claude") && claude ? claude : card).focus({ preventScroll: true });
+  }
   if (accessFeedback.dataset.entry === entry.url) {
     accessFeedback.textContent = `${entry.name} · ${available ? "現已可用。" : reason}`;
   }
@@ -728,12 +749,17 @@ async function checkPageAccess(entry, slot) {
   }
 }
 
-function showRoleAccess(currentByRole, reason, status = "建置中") {
+const inboxClaude = document.getElementById("inbox-claude");
+function showRoleAccess(availableRoles, reason, status = "建置中", claudeRoles = new Set()) {
   ACCESS_ENTRIES.forEach((entry, i) => {
     if (entry.check !== "role") return;
     const role = new URL(entry.url).searchParams.get("role");
-    showAccess(entry, accessSlots[i], currentByRole?.has(role) ? "可用" : status, reason);
+    showAccess(entry, accessSlots[i], availableRoles?.has(role) ? "可用" : status, reason,
+      claudeRoles.has(role) ? role : null);
   });
+  inboxClaude.hidden = !claudeRoles.has("NW2-Inbox");
+  if (inboxClaude.hidden) inboxClaude.removeAttribute("href");
+  else inboxClaude.href = claudeURL("NW2-Inbox");
 }
 
 function checkPageCards() {
@@ -796,7 +822,9 @@ async function load() {
     const gptOnly = (j.gpt_only_roles ?? []).filter(({ role }) => !rosterRoles.has(role));
     const total = rows.length + gptOnly.length;
     const availableRoles = new Set(rows.filter((r) => (r.status === "Current" && r.has_url === true) || r.default_engine === "gpt").map((r) => r.role));
-    showRoleAccess(availableRoles, "現任連結尚未登記。");
+    const claudeRoles = new Set(rows.filter((r) => r.default_engine === "gpt" &&
+      currentByRole.get(r.role)?.has_url === true).map((r) => r.role));
+    showRoleAccess(availableRoles, "現任連結尚未登記。", "建置中", claudeRoles);
     if (!total) {
       main.innerHTML = '<div class="empty">目前沒有登記的對話</div>';
       document.getElementById("updated").textContent = "";
@@ -811,7 +839,7 @@ async function load() {
         // v12：組的寬度照卡片數並排；超過 4 張的組自己一整列，欄數 電腦 4／平板 2／手機 1（8 張剛好排滿）。
         const n = Math.min(size, 4);
         const cols = `--nw2-cols-phone:1;--nw2-cols-tablet:${Math.min(n, 2)};--nw2-cols-wide:${n};--nw2-cols-max:${n}`;
-        const cards = [...mine.map((r) => card(r, g.cls, currentByRole.get(r.role))), ...extras.map(gptOnlyCard)].join("");
+        const cards = [...mine.map((r) => card(r, g.cls, currentByRole.get(r.role), j.claude_week_remaining_pct)), ...extras.map(gptOnlyCard)].join("");
         html += `<section class="${size >= 4 ? "role-block-full" : ""}" style="--n:${n}"><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${size}</span></h2><div class="grid nw2-grid" style="${cols}">${cards}</div></section>`;
       }
       main.innerHTML = html;
@@ -843,6 +871,7 @@ function rejectDashboard(dash, proof) {
   try { if (localStorage.getItem(STORAGE) === dash) localStorage.removeItem(STORAGE); } catch {}
   key = "";
   ++caseAgentRead;
+  showRoleAccess(null, "請先輸入看板密碼。");
   window.nw2CaseAgents?.clear(caseAgentSection);
   pageLock.reject(proof, 'Wrong password. Try again.');
 }
