@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d50.5 · The big clock sits 18px lower, so the date line can wrap to two rows on the Surface (its Windows fonts are wider) without running into the clock (Ben 12/22 15:0x「時間拉下面一點 太擠了 下面明明還有空間」) -->
 <!-- dash-d50.4 · AI Usage page (0812): each card says when it was last read (Claude: read once a day at 17:37, Houston time) and the Codex card adds its 5-hour limit (Ben 12/22「部署 0812」) -->
 <!-- dash-d50.3 · The Taipei chip in the header shows Taipei's date too: "Taipei 11:45 · 12/2 星期三", in the same form as the Houston date beside it (Ben 12/21 13:2x「台北时间的那一小块，加一个台北时间的日期」) -->
 <!-- dash-d50.2 · Evening on landscape screens (Surface, iPad landscape, desk) shows the full weather card again — label, date with high/low, sunrise and sunset, and the 07–21 chance-of-rain chart — as before d37 (Ben 12/17 23:1x). The one-line weather stays in the day modes and on portrait screens -->
@@ -36,7 +37,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d50.4-2026-12-22">
+<meta name="nw2-board" content="dash-d50.5-2026-12-22">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -535,7 +536,7 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 #checksChip.lv-warn{background:var(--amberbg);color:var(--warn)}
 #checksChip.lv-bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 .hC .hmain{display:flex;align-items:center;gap:10px;height:38px;padding-left:var(--clock-space)}
-.hC .clock{position:absolute;left:0;top:38px;font-size:72px;letter-spacing:-2px}
+.hC .clock{position:absolute;left:0;top:56px;font-size:72px;letter-spacing:-2px} /* dash-d50.5: 38→56 so a two-row date line (Surface fonts) clears the clock; (120,110) is still the clock */
 /* dash-d49: the second tile (To-Do Today + workload line) is the long one; at 1210px wide four equal tiles cut it to "To-Do To…". */
 .hC .stats{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px;height:100%}
 .hC .stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;column-gap:7px;align-items:center;
