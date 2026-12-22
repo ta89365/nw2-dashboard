@@ -526,6 +526,15 @@
     #inventory #pending-back { width: auto; justify-self: start; }
     .pending-entry { min-width: 0; }
     #today-pending { width: auto; justify-self: start; }
+    #unplanned-use-first {
+      display: block; min-width: 0; contain: inline-size; border-inline-start: 3px solid var(--t-warn);
+    }
+    #unplanned-use-first h2 { margin: 0; color: var(--t-warn); font-size: .96rem; }
+    #unplanned-use-first ul { margin: 6px 0 0; padding-inline-start: 1.25rem; }
+    #unplanned-use-first li > span { display: flex; gap: .35em; }
+    #unplanned-use-first li > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #unplanned-use-first li > span > span:last-child { flex-shrink: 0; max-width: 85%; }
+    #unplanned-use-first p { margin: 5px 0 0; }
     .timeline-entry {
       position: relative; padding-inline-start: 22px;
       border-inline-start: 2px solid var(--t-border-strong); margin-inline-start: 6px;
@@ -614,6 +623,11 @@ html.nw2-locked body > .nw2-lock-form {
   <article id="view" role="tabpanel" aria-labelledby="menu-tab" hidden>
     <div id="today-work">
       <section id="diet-today-section" class="diet-section" aria-labelledby="diet-today-title" hidden>
+        <section id="unplanned-use-first" class="diet-panel" aria-labelledby="unplanned-use-first-title" hidden>
+          <h2 id="unplanned-use-first-title">還沒排進菜單</h2>
+          <ul></ul>
+          <p class="diet-meta" hidden></p>
+        </section>
         <h1 id="diet-today-title">今天 <span class="diet-meta" id="diet-date"></span></h1>
         <div id="diet-today" class="diet-meals"></div>
         <button type="button" id="today-pending" class="primary"></button>
@@ -4828,6 +4842,30 @@ const pageLock = (() => {
       }
     }
 
+    function showUnplannedUseFirst(reminder) {
+      const panel = $('unplanned-use-first');
+      const rows = (Array.isArray(reminder?.items) ? reminder.items.slice(0, 5) : [])
+        .filter(row => typeof row?.name_zh === 'string' && typeof row.unit === 'string' &&
+          Number.isFinite(row.qty) && row.qty > 0);
+      panel.querySelector('ul').replaceChildren(...rows.map(row => {
+        const expiry = typeof row.expires_on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.expires_on)
+          ? row.expires_on.slice(5).replace('-', '/') + ' 到期'
+          : '效期未填';
+        const item = node('li');
+        const line = node('span');
+        const name = node('span', row.name_zh);
+        name.title = row.name_zh;
+        line.append(name, ' ', node('span', row.qty + ' ' + row.unit + '（' + expiry + '）'));
+        item.append(line);
+        return item;
+      }));
+      const more = panel.querySelector('p');
+      const remaining = Number.isSafeInteger(reminder?.total) ? reminder.total - rows.length : 0;
+      more.textContent = remaining > 0 ? '還有 ' + remaining + ' 樣' : '';
+      more.hidden = remaining <= 0;
+      panel.hidden = rows.length === 0;
+    }
+
     async function load(front = [], { keepMealReceipts = false, snapshot } = {}) {
       if (!keepMealReceipts) clearMealReceipts();
       const current = session;
@@ -4886,6 +4924,7 @@ const pageLock = (() => {
       } else draftStock = [];
       drawDiet(front);
       showSeasonings(stock, data);
+      showUnplannedUseFirst(data.unplanned_use_first);
       $('diet-content').hidden = counting;
       $('diet-today-section').hidden = false;
       $('count-open').hidden = counting;
