@@ -39,7 +39,7 @@
     .item-text { min-width: 0; overflow-wrap: anywhere; }
     .label { display: block; font-weight: 650; }
     .detail { display: block; margin-top: 4px; color: var(--t-text-2, #506157); font-size: 15px; }
-    button, input { font: inherit; min-height: 48px; border-radius: 9px; }
+    button, input, select { font: inherit; min-height: 48px; border-radius: 9px; }
     button {
       flex: none;
       padding: 6px 10px;
@@ -50,14 +50,32 @@
       cursor: pointer;
     }
     button:disabled { opacity: .6; cursor: wait; }
-    :is(button, input):focus-visible { outline: 3px solid var(--t-focus, #237152); outline-offset: 3px; }
+    :is(button, input, select):focus-visible { outline: 3px solid var(--t-focus, #237152); outline-offset: 3px; }
     label, input { display: block; width: 100%; }
     input { margin: 4px 0 10px; border: 1px solid var(--t-border-strong, #87978c); padding: 6px 10px; }
     #message, #empty, #status { margin: 0; }
     #retry { margin-top: 10px; }
     #status { color: var(--t-text-2, #405248); font-size: 16px; }
     #status:not(:empty) { margin-top: 12px; }
-    @media (max-width: 340px) { .label { font-size: 17px; } }
+    #mini-away { margin: 0 auto 16px; max-width: 34rem; }
+    #mini-away h2 { margin: 0 0 4px; font-size: 1.12rem; }
+    #mini-away p { margin: 0; overflow-wrap: anywhere; }
+    #mini-away-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+    #mini-away-actions label { width: auto; }
+    #mini-minutes {
+      padding: 4px 8px;
+      border: 1px solid var(--t-border-strong, #bacfc2);
+      background: var(--t-control, #e6f1e9);
+      color: var(--t-control-text, #214734);
+    }
+    @media (max-width: 340px) {
+      main { padding: 12px; }
+      header { padding: 12px; margin-bottom: 10px; }
+      #mini-away { padding: 10px; margin-bottom: 10px; }
+      #mini-away-actions { margin-top: 6px; }
+      #items li { padding-block: 9px; }
+      .label { font-size: 17px; }
+    }
     html:not(.nw2-locked) input { background-color: var(--t-control, revert); color: var(--t-control-text, revert); }
     html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
     .carry-layout .nw2-nav { justify-content: space-between; }
@@ -105,6 +123,26 @@ html.nw2-locked body > .nw2-lock-form {
     <h1>今天出門要帶什麼</h1>
     <time id="date" hidden></time>
   </header>
+  <section id="mini-away" class="panel" aria-labelledby="mini-away-title" hidden>
+    <h2 id="mini-away-title">13 mini 轉送</h2>
+    <p id="mini-state" role="status">正在讀取轉送狀態…</p>
+    <p id="mini-count" class="detail"></p>
+    <div id="mini-away-actions">
+      <label id="mini-duration" hidden>時間
+        <select id="mini-minutes">
+          <option value="60">1 小時</option>
+          <option value="120" selected>2 小時</option>
+          <option value="180">3 小時</option>
+          <option value="240">4 小時</option>
+        </select>
+      </label>
+      <button id="mini-start" type="button" hidden>帶 mini 出門</button>
+      <button id="mini-end" type="button" hidden>結束</button>
+      <button id="mini-test" type="button" hidden>測試通知</button>
+      <button id="mini-retry" type="button" hidden>重讀轉送狀態</button>
+    </div>
+    <p id="mini-feedback" class="detail" role="status"></p>
+  </section>
   <section id="gate" class="panel" aria-label="清單連線狀態">
     <p id="message" role="status">正在讀取清單…</p>
     <button id="retry" type="button" hidden>重新讀取</button>
@@ -186,6 +224,14 @@ const pageLock = (() => {
   let key = '';
   let proof;
   let loading = false;
+  let miniState;
+  let miniBusy = false;
+  let miniDeadline = 0;
+  let miniNextRead = 0;
+  let miniRequest;
+  const houstonTime = new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
 
   function getKey() {
     try { return localStorage.getItem(STORAGE) || ''; } catch { return ''; }
@@ -209,8 +255,90 @@ const pageLock = (() => {
   function unauthorized(proof) {
     if (getKey() === key) saveKey('');
     key = '';
+    miniState = null;
+    miniRequest = null;
+    $('mini-away').hidden = true;
     gate('');
     pageLock.reject(proof, 'Wrong password. Try again.');
+  }
+
+  function renderMini() {
+    const remaining = Math.max(0, miniDeadline - performance.now());
+    const active = !!miniState?.session_id && remaining > 0;
+    const available = miniState?.configured === true;
+    const info = $('mini-state');
+    const label = !miniState ? '現在讀不到轉送狀態，請確認網路。'
+      : !available ? '還沒設定 13 mini'
+      : active ? `轉送到 ${houstonTime.format(new Date(miniState.expires_at))}（剩 ${Math.ceil(remaining / 60_000)} 分鐘）`
+      : '已關閉';
+    if (info.textContent !== label) info.textContent = label;
+    $('mini-count').textContent = miniState
+      ? `今天已轉 ${miniState.sent_today} 則${miniState.limit_reached ? '，今天已達轉送上限。' : ''}`
+      : '';
+    $('mini-duration').hidden = $('mini-start').hidden = !available || active;
+    $('mini-end').hidden = !active;
+    $('mini-test').hidden = !active || !available;
+    $('mini-retry').hidden = !!miniState;
+    $('mini-start').disabled = miniBusy || !!miniState?.limit_reached;
+    $('mini-test').disabled = miniBusy || !!miniState?.limit_reached;
+    $('mini-end').disabled = $('mini-retry').disabled = miniBusy;
+  }
+
+  async function loadMini(action) {
+    if (!key || miniBusy || pageLock.locked()) return;
+    const credential = key;
+    miniBusy = true;
+    if (miniState) renderMini();
+    if (action) $('mini-feedback').textContent = '處理中…';
+    const headers = { 'x-nw2-kitchen': credential };
+    const options = { headers, cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(25_000) };
+    if (action) {
+      const session = miniState?.session_id;
+      const minutes = Number($('mini-minutes').value);
+      // 回覆遺失後重按同一操作，沿用識別碼。
+      const signature = JSON.stringify([action, session, action === 'start' ? minutes : null]);
+      if (miniRequest?.signature !== signature) miniRequest = { signature, id: crypto.randomUUID() };
+      options.method = 'POST';
+      headers['content-type'] = 'application/json';
+      options.body = JSON.stringify({
+        action, id: action === 'end' ? session : miniRequest.id, session_id: session, minutes,
+      });
+    }
+    try {
+      const response = await fetch(API + '?view=mini-away', options);
+      if (credential !== key) return;
+      if (response.status === 401) return unauthorized(proof);
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (action === 'test') {
+        $('mini-feedback').textContent = ({
+          sent: '已送出測試通知，請看 13 mini。',
+          ignored: '這則測試已處理，請看 13 mini。',
+          device_invalid: '還沒設定 13 mini',
+          daily_limit: '今天已達轉送上限。',
+          provider_limit: '已達推播服務上限。',
+          unknown: '還沒確認測試通知是否送達，請先看 13 mini。',
+        })[data.status] || '這次沒能送出測試通知。';
+        if (data.status === 'device_invalid') miniState.configured = false;
+        if (data.status === 'daily_limit' || data.status === 'provider_limit') miniState.limit_reached = true;
+        if (data.status === 'session_closed') miniDeadline = 0;
+      } else {
+        if (typeof data.configured !== 'boolean' || !Number.isFinite(Date.parse(data.server_now))) throw new Error();
+        miniState = data;
+        const remaining = Date.parse(data.expires_at) - Date.parse(data.server_now);
+        miniDeadline = performance.now() + (Number.isFinite(remaining) ? remaining : 0);
+        miniNextRead = performance.now() + 60_000;
+        if (action) $('mini-feedback').textContent = '';
+      }
+      if (action) miniRequest = null;
+    } catch {
+      if (credential !== key) return;
+      miniState = null;
+      if (action) $('mini-feedback').textContent = '這次操作未確認，請重讀狀態。';
+    } finally {
+      miniBusy = false;
+      if (credential === key) renderMini();
+    }
   }
 
   function request(itemKey) {
@@ -274,6 +402,8 @@ const pageLock = (() => {
       $('status').textContent = message;
       saveKey(key);
       pageLock.accept(proof);
+      $('mini-away').hidden = false;
+      loadMini();
     } catch {
       if (pageLock.recover(proof)) gate('現在讀不到出門清單，請稍後再試。', 'retry');
     } finally {
@@ -314,6 +444,15 @@ const pageLock = (() => {
     load();
   });
   $('retry').addEventListener('click', () => load());
+  $('mini-start').addEventListener('click', () => loadMini('start'));
+  $('mini-end').addEventListener('click', () => loadMini('end'));
+  $('mini-test').addEventListener('click', () => loadMini('test'));
+  $('mini-retry').addEventListener('click', () => loadMini());
+  setInterval(() => {
+    if (pageLock.locked() || !miniState?.session_id) return;
+    renderMini();
+    if (!document.hidden && performance.now() >= Math.min(miniNextRead, miniDeadline)) loadMini();
+  }, 1000);
 
   const fragment = new URLSearchParams(location.hash.slice(1));
   if (fragment.has('k')) {
