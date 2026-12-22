@@ -105,7 +105,8 @@
   .access-card .badge { margin-top:auto; color:var(--t-on-accent, var(--card)); background:var(--t-accent, var(--link)); }
   .access-card.is-pending .badge { color:var(--muted); background:var(--line); }
   #access-feedback:not(:empty) { margin:10px 0 0; }
-  #case-agents .card { overflow-wrap:anywhere; }
+  #case-agents .card, .gpt-only-card { overflow-wrap:anywhere; }
+  .gpt-only-card .gpt-controls { margin-top:auto; }
   #case-agents h3 { font-size:16px; margin:0; }
   #case-agents a { align-self:start; color:var(--link); font-weight:700; }
   .case-agent-jump { color:var(--link); font-size:14px; }
@@ -211,22 +212,26 @@ html.nw2-locked body > .nw2-lock-form {
     <details id="schedules-help" class="hint">
       <summary>背景排程：自己會跑，不用找它們</summary>
       <ul>
-        <li><b>NW2-Feed</b>：08:17–22:17 每 2 小時，Codex 排隊少於 3 題就從出題池補題</li>
-        <li><b>NW2-Verify</b>：07:35–23:35 每 2 小時，審 Codex 交件；不用你點頭的直接併，要你一句話的列進 NW2-Desk 的清單</li>
-        <li><b>HQ-Watch</b>：每天 13:21、19:21，HQ 巡檢各對話健康與換代</li>
-        <li><b>NW2-Coach</b>：每晚 21:40，教練看今天吃了什麼、排或調整明天的菜單、每 3 天檢討</li>
-        <li><b>NW2-Replan</b>：每晚 22:10，改教練退回的菜單（伙房併進教練後停用）</li>
-        <li><b>NW2-Pantry</b>：每晚 20:20，收據入庫、到期提醒；週五排下週菜單與補貨</li>
-        <li><b>NW2-Daily</b>：12:30／21:30，看手機與電腦畫面確認讀取正常，並做每日健康檢查（含 HQ 巡檢有沒有在跑）</li>
-        <li><b>NW2-Usage</b>：每天 17:37，AI 用量報告</li>
-        <li><b>NW2-Learn</b>：每天 11:20，從你的回饋歸納規則，等你確認</li>
-        <li><b>晨報、11:00 更新、晚報</b>：每天早上、11:00、22:00 推播</li>
+        <li><b>NW2-Feed</b>：Codex 待做的題目不夠時自動補題</li>
+        <li><b>NW2-Verify</b>：每小時審查 Codex 交件，要你核准的事由 NW2-Ask 一起問</li>
+        <li><b>NW2-Recheck</b>：每小時加開一次審交件，到 12/25</li>
+        <li><b>HQ-Watch</b>：由資料庫排程巡檢各對話的健康與換代</li>
+        <li><b>NW2-Sort</b>：定期整理 ChatGPT 送來的提案，交給負責的角色</li>
+        <li><b>NW2-Fin</b>：定期處理財務待辦並檢查對帳單是否缺件</li>
+        <li><b>NW2-Coach</b>：每晚依飲食與庫存調整菜單，安排下週餐點與補貨</li>
+        <li><b>NW2-Errand</b>：教練的白天班，處理交代給教練的事</li>
+        <li><b>NW2-Pantry</b>：處理收據入庫與庫存到期提醒</li>
+        <li><b>NW2-Daily</b>：每天讀手機聊天、晚上同步會議紀錄，並巡檢系統與排程</li>
+        <li><b>NW2-Usage</b>：每日整理 AI 用量</li>
+        <li><b>NW2-Learn</b>：從你的回饋歸納規則，等你確認</li>
+        <li><b>晨報、日間更新、晚報</b>：在一天的不同時段推播摘要</li>
         <li><b>Audit-Verify</b>：審計巡迴驗收</li>
       </ul>
     </details>
   </section>
   <section id="case-agents" aria-labelledby="case-agent-heading" tabindex="-1">
     <h2 id="case-agent-heading">案件 agent</h2>
+    <p class="hint">從這裡按案件開啟現任的 Claude 工作對話。</p>
     <div class="hint case-agent-status" role="status">等待驗證審計入口…</div>
     <div class="grid nw2-grid case-agent-list"></div>
   </section>
@@ -329,9 +334,9 @@ const claudeURL = (role) => `${roleURL(role)}&engine=claude`;
 const ACCESS_ENTRIES = [
   { group: "每天用", name: "看板", url: "board.html", description: "查看待辦、提醒與今日動態。", check: "page" },
   { group: "每天用", name: "出門清單", url: "carry.html", description: "今天出門要帶什麼（車庫門那一頁）。", check: "page" },
-  { group: "每天用", name: "NW2-Ask", url: roleURL("NW2-Ask"), description: "開啟每日確認與規劃對話。", check: "role" },
+  { group: "每天用", name: "NW2-Ask", url: roleURL("NW2-Ask"), description: "回覆每日提問、處理等你決定的事。", check: "role" },
   { group: "每天用", name: "人物", url: "people.html", description: "每個人的近況、誰欠誰、通話要講的事", check: "page" },
-  { group: "吃：教練與伙房", name: "教練", url: roleURL("Body-Coach"), description: "吃什麼、怎麼煮、還剩什麼、要買什麼都找教練（12/14 起伙房對話、採買對話都併進來）。扣庫存仍在伙房頁由你確認。", check: "role" },
+  { group: "吃：教練與伙房", name: "教練", url: roleURL("Body-Coach"), description: "找教練排菜單、想煮法、看庫存與列補貨清單。庫存扣減在伙房頁確認。", check: "role" },
   { group: "吃：教練與伙房", name: "伙房", url: "kitchen.html", description: "記三餐、調料區、冰箱庫存與盤點。扣庫存只在這一頁。", check: "page" },
   { group: "吃：教練與伙房", name: "健康總覽", url: "body.html", description: "查看體重、血壓、睡眠、飲食的趨勢與提醒。", check: "page" },
   { group: "工作：審計", name: "案件總覽", url: "cases.html", description: "查看各審計案件的進度。", check: "page" },
@@ -341,9 +346,9 @@ const ACCESS_ENTRIES = [
   { group: "查資料與回顧", name: "NW2-Lookup", url: roleURL("NW2-Lookup"), description: "查找訊息、會議與錄音。", check: "role" },
   { group: "查資料與回顧", name: "報告", url: "report.html", description: "每週回顧與各種分析報告。", check: "page" },
   { group: "查資料與回顧", name: "學習歷程", url: "learn.html", description: "查看系統從你的回饋學到什麼、哪些觀察等你確認。", check: "page" },
-  { group: "系統：待辦、維修、開發", name: "NW2-Desk 待辦與想法", url: roleURL("NW2-Desk"), description: "列待辦、還有哪些想法、等你決定的事都在這裡；每天 13:15 整理，週六白天推一次摘要。", check: "role" },
-  { group: "系統：待辦、維修、開發", name: "NW2-Ops 巡檢維修", url: roleURL("NW2-Ops"), description: "系統壞了、讀不到、收不到、警報都找這裡；它可以跟你要電腦操控，直接看手機或電腦畫面修。", check: "role" },
-  { group: "系統：待辦、維修、開發", name: "NW2-Build 開發", url: roleURL("NW2-Build"), description: "新功能、改架構、授權上線（可以套、可以併、部署）找這裡。", check: "role" },
+  { group: "系統：待辦、維修、開發", name: "NW2-Desk 待辦與想法", url: roleURL("NW2-Desk"), description: "每天晚上整理一次待辦與想法。要你決定的事由 NW2-Ask 統一詢問。", check: "role" },
+  { group: "系統：待辦、維修、開發", name: "NW2-Ops 巡檢維修", url: roleURL("NW2-Ops"), description: "系統讀不到、收不到或出現警報時，找這裡巡檢與維修。", check: "role" },
+  { group: "系統：待辦、維修、開發", name: "NW2-Build 開發", url: roleURL("NW2-Build"), description: "討論新功能與架構，審查開發交件，確認上線。", check: "role" },
   { group: "系統：待辦、維修、開發", name: "系統健康", url: "health.html", description: "查看服務與排程的健康狀態。", check: "page" },
 ];
 const GROUPS = [
@@ -354,13 +359,25 @@ const GROUPS = [
   { label: "HQ 總控",    cls: "hq",     test: (r) => r.role === "HQ" },
   { label: "其他",       cls: "hq",     test: () => true },
 ];
-const ORDER = ["NW2-Build","NW2-Ops","NW2-Desk","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Finance","NW2-Board","HQ","Body-Coach","Pantry-Kitchen","Pantry-Shop","Pantry-Build","Pantry-Ask","Audit-Build","Body-Build","Body-Coach"];
+const ORDER = ["NW2-Build","NW2-Ops","NW2-Desk","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Finance","NW2-Board","HQ","Body-Coach","Audit-Build"];
+const RETIRED_PANTRY_ROLES = new Set(["Pantry-Kitchen", "Pantry-Shop", "Pantry-Build", "Pantry-Ask"]);
 const DESC = {
-  "HQ": "跨專案總控、進度與換代", "NW2-Build": "開發：新功能、改架構、出題給 Codex、審件、授權上線", "NW2-Ops": "巡檢維修：讀不到、收不到、警報、自動稽核單、HP 健康；可要電腦操控看畫面", "NW2-Desk": "待辦與想法：未結清單、想法庫、等你決定的事、各對話有沒有卡住", "NW2-Ask": "每天 12:10／21:30 問你", "NW2-Inbox": "直接輸入：要做的事、提醒、記事",
-  "NW2-Lookup": "查證：訊息、會議、錄音", "NW2-Finance": "財務資料上傳與整理", "NW2-Board": "Surface 看板",
-  "Pantry-Ask": "已收掉（12/11）：題目併進 NW2-Ask", "Pantry-Kitchen": "已併入教練（12/14）", "Pantry-Shop": "已併入教練（12/14）", "Pantry-Build": "已收掉（12/11）：伙房的建置由 NW2-Build 管",
-  "Audit-Build": "審計系統：案件×階段、AuditReview", "Body-Build": "體態數據系統", "Body-Coach": "教練：飲食方向、菜單、怎麼煮、庫存草稿、採買清單（12/14 起伙房、採買都併進來）",
+  "HQ": "跨專案總控、進度與換代",
+  "NW2-Build": "規劃新功能、調整架構，負責上線與部署",
+  "NW2-Ops": "巡檢資料讀取與裝置，處理警報與維修",
+  "NW2-Desk": "追蹤未結待辦、想法、待決事項與卡住的對話",
+  "NW2-Ask": "每日提問與收工核對，統一處理等你決定的事",
+  "NW2-Inbox": "直接輸入要做的事、提醒與記事",
+  "NW2-Lookup": "查找並核對訊息、會議與錄音",
+  "NW2-Finance": "上傳與整理財務資料",
+  "NW2-Board": "維護 Surface 看板的版面、內容與操作",
+  "Audit-Build": "審計系統：案件×階段、AuditReview",
+  "Body-Coach": "安排飲食與菜單，提供煮法、庫存草稿與補貨清單",
 };
+const GPT_ONLY_DESC = new Map([
+  ["Audit-Case", ["審計案件（ChatGPT）", "查整個案件的進度與待辦。這是 ChatGPT 版；Claude 版在「案件 agent」區。"]],
+  ["Audit-Thread", ["審計討論串（ChatGPT）", "針對單一份底稿或文件討論、覆核。這是 ChatGPT 版。"]],
+]);
 // The list uses the board password; hq-go?role= links are public redirects.
 const STORAGE = "nw2.key";
 let key;
@@ -385,10 +402,15 @@ function gptActions(role, hasGpt, gptOnly = false) {
     <button class="copy gpt-edit" type="button" data-gpt-role="${esc(role)}">${editLabel}</button>`;
 }
 
-function gptOnlyCard({ role, has_gpt }) {
-  return `<div class="card">
-    <div class="name">${esc(role)}</div>
-    <div class="gpt-controls">${gptActions(role, has_gpt, true)}</div>
+function gptOnlyCard({ role, has_gpt }, cls) {
+  const [name, description] = GPT_ONLY_DESC.get(role) ?? ["ChatGPT 專用對話", "開啟這個角色的 ChatGPT 專案。"];
+  const hasGpt = has_gpt === true;
+  return `<div class="card gpt-only-card">
+    <div class="name"><span>${esc(name)}</span><span class="badge ${cls}">ChatGPT</span></div>
+    <div class="hint">${esc(role)}</div>
+    <div class="role">${esc(description)}</div>
+    ${hasGpt ? "" : '<strong class="hint">還沒設定</strong>'}
+    <div class="gpt-controls">${gptActions(role, hasGpt, true)}</div>
   </div>`;
 }
 
@@ -406,7 +428,7 @@ function card(r, cls, current, claudeRemaining) {
     ? `（Claude 週額度剩 ${claudeRemaining}%）` : "";
   return `<div class="card ${spawning ? "spawning" : ""}">
     <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
-    <div class="role">${esc(DESC[r.role] || r.role)}</div>
+    <div class="role">${esc(Object.hasOwn(DESC, r.role) ? DESC[r.role] : "對話入口")}</div>
     ${entry}
     <div class="gpt-controls">${claudeEntry}${spawning && current ? "" : gptActions(r.role, r.has_gpt)}
       <span class="hint">${gptDefault ? "預設 GPT" + quota : "預設引擎 Claude"}</span>
@@ -812,14 +834,17 @@ async function load() {
     const j = await res.json();
     if (!Array.isArray(j.rows)) throw new Error("Invalid list");
     showGptCount(j.gpt_pending_count);
-    const rows = j.rows.slice().sort((a, b) => {
+    const rows = j.rows.filter(({ role }) => !RETIRED_PANTRY_ROLES.has(role)).sort((a, b) => {
       const ia = ORDER.indexOf(a.role), ib = ORDER.indexOf(b.role);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.role.localeCompare(b.role) || (a.version ?? 0) - (b.version ?? 0);
     });
     const main = document.getElementById("main");
     const currentByRole = new Map(rows.filter((r) => r.status === "Current").map((r) => [r.role, r]));
     const rosterRoles = new Set(rows.map((r) => r.role));
-    const gptOnly = (j.gpt_only_roles ?? []).filter(({ role }) => !rosterRoles.has(role));
+    // 只把未設定的 GPT 專用卡移到各區末尾，保留同一狀態內的名單順序。
+    const gptOnly = (j.gpt_only_roles ?? [])
+      .filter(({ role }) => !rosterRoles.has(role) && !RETIRED_PANTRY_ROLES.has(role))
+      .sort((a, b) => Number(b.has_gpt === true) - Number(a.has_gpt === true));
     const total = rows.length + gptOnly.length;
     const availableRoles = new Set(rows.filter((r) => (r.status === "Current" && r.has_url === true) || r.default_engine === "gpt").map((r) => r.role));
     const claudeRoles = new Set(rows.filter((r) => r.default_engine === "gpt" &&
@@ -832,14 +857,16 @@ async function load() {
       const used = new Set(); let html = "";
       for (const g of GROUPS) {
         const mine = rows.filter((r) => !used.has(r) && g.test(r));
-        const extras = g.cls === "audit" ? gptOnly : [];
+        const extras = gptOnly.filter((r) => !used.has(r) && g.test(r));
         const size = mine.length + extras.length;
         if (!size) continue;
         mine.forEach((r) => used.add(r));
+        extras.forEach((r) => used.add(r));
         // v12：組的寬度照卡片數並排；超過 4 張的組自己一整列，欄數 電腦 4／平板 2／手機 1（8 張剛好排滿）。
         const n = Math.min(size, 4);
         const cols = `--nw2-cols-phone:1;--nw2-cols-tablet:${Math.min(n, 2)};--nw2-cols-wide:${n};--nw2-cols-max:${n}`;
-        const cards = [...mine.map((r) => card(r, g.cls, currentByRole.get(r.role), j.claude_week_remaining_pct)), ...extras.map(gptOnlyCard)].join("");
+        const cards = [...mine.map((r) => card(r, g.cls, currentByRole.get(r.role), j.claude_week_remaining_pct)),
+          ...extras.map((r) => gptOnlyCard(r, g.cls))].join("");
         html += `<section class="${size >= 4 ? "role-block-full" : ""}" style="--n:${n}"><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${size}</span></h2><div class="grid nw2-grid" style="${cols}">${cards}</div></section>`;
       }
       main.innerHTML = html;
