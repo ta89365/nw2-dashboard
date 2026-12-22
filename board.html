@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d50.4 · AI Usage page (0812): each card says when it was last read (Claude: read once a day at 17:37, Houston time) and the Codex card adds its 5-hour limit (Ben 12/22「部署 0812」) -->
 <!-- dash-d50.3 · The Taipei chip in the header shows Taipei's date too: "Taipei 11:45 · 12/2 星期三", in the same form as the Houston date beside it (Ben 12/21 13:2x「台北时间的那一小块，加一个台北时间的日期」) -->
 <!-- dash-d50.2 · Evening on landscape screens (Surface, iPad landscape, desk) shows the full weather card again — label, date with high/low, sunrise and sunset, and the 07–21 chance-of-rain chart — as before d37 (Ben 12/17 23:1x). The one-line weather stays in the day modes and on portrait screens -->
 <!-- dash-d50.1 · Upright monitors (tall, 1080×1920) get the same two columns as the portrait tablet, and in Evening the Still Open Today column sits on the left as on the Surface (Ben 12/14 00:2x「兩件沒回的都上線」) -->
@@ -35,7 +36,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d50.3-2026-12-21">
+<meta name="nw2-board" content="dash-d50.4-2026-12-22">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -3387,7 +3388,18 @@ function usageAPI(meter, budget, days) {
     <p class="usage-small usage-last-days">Last 3 days · ${oldDays}</p>
     <p class="usage-small">${Number.isFinite(budget?.daily_rate) ? `3-day avg <b>${usageDollars(budget.daily_rate)}/day</b> · ` : ''}${reached ? 'Cap reached. NW2 pauses until reset or a cap increase.' : 'NW2 pauses at the cap.'}</p></div>`;
 }
-function usageCard([id, , title], meter, budget, days) {
+function usageCodexWindow(meter) {
+  const time = Date.parse(meter?.captured_at);
+  const last = Number.isFinite(time) ? ` · 上次讀到 ${usageTime(time)}` : '';
+  const reset = Date.parse(meter?.resets_at);
+  const value = meter?.no_window ? '這個方案沒有 5 小時限制'
+    : Number.isFinite(meter?.used_pct) ? usagePercent(meter.used_pct) : '尚未確認';
+  const state = meter?.stale && Number.isFinite(time) ? ' · 資料過期'
+    : Number.isFinite(reset) && !meter?.stale
+      ? ` · <span class="usage-reset" data-reset="${reset}">${usageResetCountdown(reset)}</span>` : '';
+  return `<p class="usage-small"><b>5 小時</b> · ${value}${state}${last}</p>`;
+}
+function usageCard([id, , title], meter, budget, days, shortWindow) {
   const status = usageStatus(meter), resetAt = Date.parse(meter?.resets_at);
   const projected = status === 'unknown' ? null : meter.projected_at_reset;
   const captured = Date.parse(meter?.captured_at), exhaust = Date.parse(meter?.exhaust_at);
@@ -3398,14 +3410,19 @@ function usageCard([id, , title], meter, budget, days) {
     ? `<span class="usage-reset" data-reset="${resetAt}">${usageResetCountdown(resetAt)}</span>`
     : id === 'api_month' && Number.isFinite(budget?.days_left) ? `<span>${plural(budget.days_left, 'day')} left</span>` : '<span>Reset unknown</span>';
   const daily = (meter?.daily || []).slice(0, 7).reverse();
+  const readAt = Number.isFinite(captured) && !(meter?.source === 'claude_statusline' && meter.used_pct === null)
+    ? usageTime(captured) : '—';
+  const readLabel = id === 'claude_max_week' && meter?.source !== 'claude_statusline'
+    ? `每天 17:37 讀一次，上次 ${readAt}（休士頓時間）`
+    : id === 'api_month' ? `Last read ${readAt}` : `上次讀到 ${readAt}（休士頓時間）`;
   const extra = id === 'api_month' ? usageAPI(meter, budget, days) : id === 'codex_week'
     ? `<div class="usage-breakdown"><h3>Daily tokens · last 7 days</h3>${usageTokens(daily)}</div>` : '';
   return `<section class="usage-card usage-tone" data-meter="${id}" data-status="${status}">
     <div class="usage-card-head"><h2>${title}</h2><span class="usage-badge">${meter?.stale && Number.isFinite(captured) ? 'Stale' : USAGE_LABELS[status]}</span></div>
     <div class="usage-figure num">${usagePercent(meter?.used_pct)}</div>${usageBar(meter?.used_pct, projected)}
     <div class="usage-forecast${Number.isFinite(projected) ? ' has-projection' : ''}">${forecast}</div>${exhaustLabel}
-    <div class="usage-meta">${reset}<span class="usage-read">Last read ${Number.isFinite(captured) ? usageTime(captured) : '—'}</span>
-    ${id === 'claude_max_week' ? '<span>Daily snapshot · Houston time</span>' : ''}</div>
+    <div class="usage-meta">${reset}<span class="usage-read">${readLabel}</span></div>
+    ${id === 'codex_week' ? usageCodexWindow(shortWindow) : ''}
     <div class="usage-history">${usageHistory(meter, id === 'api_month')}</div>${extra}</section>`;
 }
 const servicePeriodDate = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'numeric', day: 'numeric' });
@@ -3449,7 +3466,7 @@ function usagePage(usage, budget, days, services) {
     .sort((a, b) => b.day.localeCompare(a.day));
   return `<div class="usage-content">
     ${usage == null ? `<p class="usage-small" role="status">${usage === undefined ? 'Loading usage…' : 'Usage forecast unavailable'}</p>` : ''}
-    <div class="usage-grid">${USAGE_CARDS.map(card => usageCard(card, usage?.[card[0]], budget, days)).join('')}</div>
+    <div class="usage-grid">${USAGE_CARDS.map(card => usageCard(card, usage?.[card[0]], budget, days, usage?.codex_5h)).join('')}</div>
     ${serviceUsageSection(services)}
     <section class="usage-notes"><h2>Main usage · last 7 days</h2>
     ${notes.length ? `<ul>${notes.map(n => `<li><b>${esc(shortDay(n.day))} · ${n.name}</b>${esc(n.note)}</li>`).join('')}</ul>`
