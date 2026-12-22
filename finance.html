@@ -120,6 +120,8 @@
   .category { margin-top: .75rem; }
   .category .split { align-items: start; flex-wrap: wrap; }
   .category .split strong { flex: none; }
+  .category-mark { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%;
+    margin-inline-end: .4rem; background: var(--category-color); }
   .category .split > span { text-align: right; overflow-wrap: anywhere; }
   .amount, .date-label { white-space: nowrap; overflow-wrap: normal; }
   .track { height: .32rem; margin-top: .2rem; border-radius: 1rem; background: var(--track); }
@@ -352,7 +354,15 @@ const pageLock = (() => {
   const API = 'https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/nw2-finance-view';
   const STORAGE = 'nw2.key';
   const $ = (id) => document.getElementById(id);
-  const labels = { dining: '餐飲', travel: '旅遊', groceries: '食品雜貨', transport: '交通', electronics: '電子用品', other: '其他' };
+  const labels = {
+    dining: '餐飲', travel: '旅遊', groceries: '食品雜貨', transport: '交通', electronics: '電子用品', other: '其他',
+    housing: '住房', shopping: '購物', subscriptions: '訂閱與軟體', healthcare: '醫療',
+    education: '教育', vehicle: '車輛', entertainment: '娛樂',
+  };
+  const categoryColors = {
+    housing: '#427d73', shopping: '#ab5973', subscriptions: '#5778b4', healthcare: '#bd6047',
+    education: '#93672f', vehicle: '#64768e', entertainment: '#8a62a7',
+  };
   const scales = { USD: 2, TWD: 0, JPY: 0, GBP: 2, EUR: 2 };
   const category = (value) => Object.hasOwn(labels, value) ? labels[value] : value;
   const localTime = new Intl.DateTimeFormat('zh-TW', {
@@ -576,7 +586,14 @@ const pageLock = (() => {
       const amounts = element('span', null, 'subtle');
       amounts.append(amount(money(row.spent_minor)), ' · ' + row.count + ' 筆／',
         amount(money(row.previous_spent_minor)), ' · ' + row.previous_count + ' 筆');
-      heading.append(element('strong', category(row.category)), amounts);
+      const name = element('strong', category(row.category));
+      if (Object.hasOwn(categoryColors, row.category)) {
+        const mark = element('i', null, 'category-mark');
+        mark.style.setProperty('--category-color', categoryColors[row.category]);
+        mark.setAttribute('aria-hidden', 'true');
+        name.prepend(mark);
+      }
+      heading.append(name, amounts);
       item.append(heading);
       for (const [minor, style] of [[row.spent_minor, 'track'], [row.previous_spent_minor, 'track prior']]) {
         const track = element('div', null, style);
