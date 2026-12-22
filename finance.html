@@ -358,10 +358,14 @@ const pageLock = (() => {
     dining: '餐飲', travel: '旅遊', groceries: '食品雜貨', transport: '交通', electronics: '電子用品', other: '其他',
     housing: '住房', shopping: '購物', subscriptions: '訂閱與軟體', healthcare: '醫療',
     education: '教育', vehicle: '車輛', entertainment: '娛樂', bank_fees: '銀行手續費',
+    household: '生活雜貨', personal_care: '美妝保養', clothing: '服飾', stationery: '文具',
   };
   const categoryColors = {
-    housing: '#427d73', shopping: '#ab5973', subscriptions: '#5778b4', healthcare: '#bd6047',
-    education: '#93672f', vehicle: '#64768e', entertainment: '#8a62a7', bank_fees: '#006daa',
+    dining: '#ca4e1b', travel: '#007e90', groceries: '#568000', transport: '#3e2361',
+    electronics: '#364448', other: '#858183', housing: '#006752', shopping: '#be4976',
+    subscriptions: '#4278b6', healthcare: '#ba2436', education: '#a66a13', vehicle: '#8aa1b3',
+    entertainment: '#9946ae', bank_fees: '#64302e', household: '#8a733a', personal_care: '#c988b9',
+    clothing: '#324cb0', stationery: '#a58b00',
   };
   const scales = { USD: 2, TWD: 0, JPY: 0, GBP: 2, EUR: 2 };
   const category = (value) => Object.hasOwn(labels, value) ? labels[value] : value;
