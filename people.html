@@ -46,6 +46,11 @@
   .contact dd { font-size:.92rem; }
   .section { border-top:1px solid var(--line); margin-top:13px; padding-top:11px; display:grid; gap:4px; }
   .summary { white-space:pre-line; }
+  .trust { display:grid; gap:9px; list-style:none; padding:0; }
+  .trust li { display:flex; flex-wrap:wrap; gap:4px 9px; align-items:baseline; }
+  .trust strong { color:var(--accent); font-size:.92rem; }
+  .trust time { margin-inline-start:auto; color:var(--muted); font-size:.82rem; }
+  .trust p { flex-basis:100%; }
   .muted { color:var(--muted); }
   .waiting { display:grid; list-style:none; padding:0; gap:6px; }
   .waiting li { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:8px; }
@@ -186,6 +191,8 @@ const dateFormat = new Intl.DateTimeFormat('zh-TW', {
 const relations = new Map(Object.entries({ work:'工作', client:'客戶', family:'家人', friend:'朋友', vendor:'供應商', other:'其他' }));
 const channels = new Map(Object.entries({ outlook:'Outlook', line:'LINE', teams:'Teams', wechat:'WeChat', imessage:'iMessage', instagram:'Instagram', phone:'電話', other:'其他' }));
 const waitingFor = new Map([['them','等對方回'], ['ben','等我回']]);
+const trustLabels = new Map([['reliable','可靠'], ['follow_up','要追'], ['critical','出不起錯']]);
+const trustDate = new Intl.DateTimeFormat('en-CA', { timeZone:'America/Chicago', dateStyle:'short' });
 let people = [];
 let activeKey = '';
 let loading = false;
@@ -238,7 +245,21 @@ function card(person) {
   }
   const agenda = element('ul', '', 'agenda');
   for (const item of person.agenda) agenda.append(element('li', item));
-  node.append(heading, contact,
+  node.append(heading, contact);
+  const trust = element('ul', '', 'trust');
+  for (const mark of person.active && Array.isArray(person.trust) ? person.trust : []) {
+    const label = trustLabels.get(mark.trust_level);
+    const date = Date.parse(mark.confirmed_at);
+    if (!label || !Number.isFinite(date)) continue;
+    const row = element('li');
+    const time = element('time', trustDate.format(date));
+    time.dateTime = mark.confirmed_at;
+    row.append(element('strong', label), element('span', mark.scope ? '案件 ' + mark.scope : '全部案件'), time);
+    if (mark.expectation_zh) row.append(element('p', '期待：' + mark.expectation_zh));
+    trust.append(row);
+  }
+  if (trust.childElementCount) node.append(section('託付', trust));
+  node.append(
     section('近況', element('p', person.summary || '尚無近況摘要', person.summary ? 'summary' : 'muted')),
     section('誰欠誰', waiting.childElementCount ? waiting : element('p', '目前沒有待回覆事項', 'muted')),
     section('通話要講的事', agenda.childElementCount ? agenda : element('p', '目前沒有未結議題', 'muted')));
