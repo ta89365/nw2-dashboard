@@ -159,6 +159,39 @@
   .gate { max-width: 30rem; margin: 1rem auto; }
   .gate p, .gate form, .gate button { margin-top: .75rem; }
   .gate label, .gate input { display: block; width: 100%; }
+  #day-report { margin-top: 1rem; }
+  #day-report .currency { flex-wrap: wrap; }
+  #day-report summary { cursor: pointer; padding: .65rem 0; font-weight: 650; }
+  #day-report details { border-top: 1px solid var(--line); }
+  #day-report details[open] { padding-bottom: .7rem; }
+  .day-types { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .65rem; margin: .8rem 0; }
+  .day-types button { text-align: left; padding: .8rem; border-color: var(--line); }
+  .day-types .split { flex-wrap: wrap; gap: .1rem .3rem; }
+  .day-types button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+  .day-types strong { display: block; font-size: 1.2rem; margin: .3rem 0; overflow-wrap: anywhere; }
+  .day-types button[aria-pressed="true"] strong, .day-insight { color: var(--accent); }
+  .day-insight { font-weight: 650; margin-top: .7rem; }
+  .day-columns { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.5rem; }
+  .day-columns > * { min-width: 0; }
+  .day-columns h3 { font-size: 1rem; margin: .3rem 0; }
+  .day-columns table { table-layout: fixed; font-variant-numeric: tabular-nums; }
+  .day-columns :is(td,th):not(:first-child) { text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  .day-columns td { vertical-align: middle; }
+  .day-columns tr:last-child td { border-bottom: 1px solid var(--line); }
+  .day-sub td:first-child { padding-left: .7rem; }
+  .day-sub { color: var(--muted); font-size: .9rem; }
+  .day-toggle { padding: 0; border: 0; color: var(--accent); background: transparent; font-weight: 650; }
+  .day-dates { display: grid; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); gap: .35rem; }
+  .day-notes p { margin-bottom: .6rem; }
+  @media (max-width: 58rem) {
+    .day-columns { grid-template-columns: minmax(0,1fr); gap: 1rem; }
+  }
+  @media (max-width: 44rem) {
+    .day-types { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem; }
+    .day-types button { padding: .55rem; }
+    .day-types strong { font-size: 1.05rem; }
+    .day-types .subtle { font-size: .82rem; }
+  }
   .gate input { margin-top: .3rem; }
   @media (max-width: 52rem) {
     .grid { grid-template-columns: 1fr; }
@@ -284,6 +317,19 @@ html.nw2-locked body > .nw2-lock-form {
         </section>
       </div>
     </div>
+    <section id="day-report" class="panel" aria-labelledby="day-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="day-title">錢花在哪種日子</h2>
+          <p class="subtle" id="day-period">每月初更新 · 首份涵蓋 2026/12/08–12/31</p>
+        </div>
+        <div class="currency" id="day-controls" hidden>
+          <select id="day-month" aria-label="日子月報月份"></select>
+          <select id="day-currency" aria-label="日子月報貨幣"><option>USD</option><option>TWD</option></select>
+        </div>
+      </div>
+      <div id="day-content"></div>
+    </section>
   </template>
 </main>
 <script>
@@ -777,6 +823,159 @@ const pageLock = (() => {
   }
 
   let selectedCurrency = '';
+  const dayNames = { office: '進公司', home: '平日在家', weekend: '週末', trip: '出差或旅行', unknown: '不確定' };
+  const dayCategories = { ...labels, dining: '外食', groceries: '買菜', electronics: '電子產品', general: '一般購物' };
+
+  function showDayReport(target, { current, previous }, currency) {
+    const money = formatter(currency);
+    const types = ['office', 'home', 'weekend', 'trip'];
+    const cards = element('div', null, 'day-types');
+    const columns = element('div', null, 'day-columns');
+    const breakdown = element('div');
+    const notes = element('div', null, 'day-notes');
+    columns.append(breakdown, notes);
+    const first = types.find(kind => current.groups[kind].days >= 5) ?? types[0];
+    function selectDay(kind) {
+      for (const card of cards.children) card.setAttribute('aria-pressed', String(card.value === kind));
+      const group = current.groups[kind];
+      const prior = previous?.[kind];
+      breakdown.replaceChildren(element('h3', dayNames[kind] + ' · 各類別一天平均'));
+      if (group.days < 5) {
+        breakdown.append(element('p', '天數太少，滿 5 天才顯示平均。', 'subtle'));
+        return;
+      }
+      const table = element('table');
+      const head = table.createTHead().insertRow();
+      for (const title of ['類別', '本期', '上月']) head.append(element('th', title));
+      const body = table.createTBody();
+      const children = [];
+      for (const code of ['dining', 'groceries', 'shopping', 'general', 'household', 'personal_care', 'clothing', 'stationery', 'electronics', 'transport']) {
+        const row = body.insertRow();
+        const name = row.insertCell();
+        if (code === 'shopping') {
+          const toggle = element('button', '購物 ＋', 'day-toggle');
+          toggle.type = 'button';
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.onclick = () => {
+            const open = toggle.getAttribute('aria-expanded') !== 'true';
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.textContent = open ? '購物 −' : '購物 ＋';
+            for (const sub of children) sub.hidden = !open;
+          };
+          name.append(toggle);
+        } else {
+          if (['general', 'household', 'personal_care', 'clothing', 'stationery'].includes(code)) {
+            row.className = 'day-sub';
+            row.hidden = true;
+            children.push(row);
+          } else {
+            const dot = element('i', null, 'category-mark');
+            dot.style.setProperty('--category-color', categoryColors[code]);
+            name.append(dot);
+          }
+          name.append(dayCategories[code]);
+        }
+        row.insertCell().textContent = money(group.means[currency][code] ?? 0);
+        row.insertCell().textContent = prior?.days >= 5 ? money(prior.means[currency][code] ?? 0) : '—';
+      }
+      breakdown.append(table);
+      if (!prior || prior.days < 5) breakdown.append(element('p', prior ? '上月天數太少。' : '尚無上月快照。', 'subtle'));
+    }
+    for (const kind of types) {
+      const group = current.groups[kind];
+      const prior = previous?.[kind];
+      const card = element('button', null, 'button');
+      card.type = 'button';
+      card.value = kind;
+      const heading = element('span', null, 'split');
+      heading.append(element('b', dayNames[kind]), element('span', group.days + ' 天', 'subtle'));
+      card.append(heading);
+      if (group.days < 5) {
+        card.append(element('strong', '天數太少'), element('span', '滿 5 天再比較', 'subtle'));
+      } else {
+        const daily = BigInt(group.means[currency].total ?? 0);
+        let comparison = prior ? '上月天數太少' : '尚無上月快照';
+        if (prior?.days >= 5) {
+          const delta = daily - BigInt(prior.means[currency].total ?? 0);
+          comparison = delta === 0n ? '與上月相同' : '比上月' + (delta > 0n ? '多 ' : '少 ') + money(delta > 0n ? delta : -delta);
+        }
+        card.append(element('strong', money(daily)), element('span', comparison, 'subtle'));
+      }
+      card.onclick = () => selectDay(kind);
+      cards.append(card);
+    }
+    selectDay(first);
+    const holidays = current.dates.filter(d => d.holiday);
+    const uncertain = current.dates.filter(d => d.uncertain_trip);
+    const large = current.large.filter(item => item.currency === currency);
+    const hasData = large.length || Object.values(current.groups).some(group => Object.keys(group.means?.[currency] ?? {}).length);
+    notes.append(element('h3', '這個月怎麼算'),
+      element('p', '依消費日統計，網購用刷卡日。沒有花費的日子也計入天數。退款不列入，也不從花費扣回。', 'subtle'),
+      element('p', '刷卡會晚幾天入帳，每月 1 至 10 日同步時會重算近四個月。', 'subtle'),
+      element('p', '不確定 ' + current.groups.unknown.days + ' 天，未計入平均。2026/12/08 前只分平日與週末。', 'subtle'));
+    if (holidays.length) notes.append(element('p', '國定假日 ' + holidays.map(d => compactDate(d.date)).join('、') + '，併入週末，旅行優先。', 'subtle'));
+    function detail(title) {
+      const box = element('details');
+      box.append(element('summary', title));
+      notes.append(box);
+      return box;
+    }
+    const outliers = detail('另列大額支出 · ' + large.length + ' 筆');
+    const rule = current.rule;
+    outliers.append(element('p', '同幣別、同子類，超過前 ' + rule.history_days + ' 天第 ' +
+      Math.round(rule.quantile * 100) + ' 百分位的 ' + rule.multiplier + ' 倍就另列。歷史少於 ' + rule.min_history +
+      ' 筆時，改用含本期的中位數乘 ' + rule.sparse_multiplier + '。子類只有一筆時，改用同幣別的可變支出中位數。大額不計入日均。', 'subtle'));
+    for (const item of large) outliers.append(element('p', shortDate(item.date) + ' · ' + dayCategories[item.category] + ' · ' + money(item.amount_minor)));
+    const calendar = detail('每日判斷 · ' + current.dates.length + ' 天');
+    calendar.append(element('p', '同一趟旅程的刷卡日相隔 ' + rule.trip_gap_days + ' 天內，中間沒刷卡的日子也算旅行。', 'subtle'));
+    const list = element('div', null, 'day-dates subtle');
+    for (const d of current.dates) list.append(element('span', shortDate(d.date) + ' ' + dayNames[d.kind] + (d.holiday ? '（假日）' : '')));
+    calendar.append(list);
+    if (uncertain.length) detail('待確認的旅行線索 · ' + uncertain.length + ' 天').append(
+      element('p', uncertain.map(d => compactDate(d.date)).join('、') + ' 的行事曆線索未用來判斷旅行。', 'subtle'));
+    const insight = element('p', current.conclusion, 'day-insight');
+    insight.hidden = current.conclusion.startsWith(currency === 'USD' ? '台幣' : '美金');
+    const missing = element('p', currency + ' 這個月沒有可列入日均的花費。帳單可能還沒匯入，0 不代表沒有花錢。', 'day-insight');
+    missing.hidden = Boolean(hasData);
+    target.replaceChildren(insight, missing, element('p', '各類日子的一天平均 · 點選日子看明細', 'subtle'), cards, columns);
+  }
+
+  function loadDayReport(data, key) {
+    const target = $('day-content');
+    if (!data.sync.ready) return empty(target, '同步完成後會顯示月報。');
+    if (!data.current_month || data.current_month < '2027-01-01') return empty(target, '2027 年 1 月初結算，2026/12/08 前只分平日與週末。');
+    const controls = $('day-controls');
+    const month = $('day-month');
+    const currency = $('day-currency');
+    const period = $('day-period');
+    const signal = pending.signal;
+    async function fetchMonth(choice) {
+      controls.hidden = true;
+      empty(target, '正在讀取月報…');
+      try {
+        const response = await fetch(API + '?day_types=' + encodeURIComponent(choice), {
+          headers: { 'x-nw2-dash': key }, cache: 'no-store', credentials: 'omit',
+          signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+        });
+        if (!response.ok) throw new Error('monthly read failed');
+        const result = await response.json();
+        if (signal.aborted || !target.isConnected) return;
+        if (!result.current) return empty(target, '尚無已結算的月報。');
+        const { start, through } = result.current;
+        period.textContent = start.replaceAll('-', '/') + '–' + shortDate(through) + ' · 每月初更新';
+        month.replaceChildren(...result.months.map(date => new Option(date.slice(0, 7), date.slice(0, 7))));
+        month.value = start.slice(0, 7);
+        currency.onchange = () => showDayReport(target, result, currency.value);
+        currency.onchange();
+        controls.hidden = false;
+      } catch {
+        if (!signal.aborted) empty(target, '月報暫時無法讀取，請按頁首「更新」重試。');
+      }
+    }
+    month.onchange = () => fetchMonth(month.value);
+    fetchMonth('latest');
+  }
+
   function render(data, key, selection, notice) {
     $('view').replaceChildren($('dashboard').content.cloneNode(true));
     renderSync(data.sync);
@@ -800,6 +999,7 @@ const pageLock = (() => {
       ? '近 ' + data.trend.length + ' 月趨勢' : '所選期間按月趨勢';
     $('refresh').onclick = () => load(key);
     renderDocs(data.docs);
+    loadDayReport(data, key);
     const currencies = Object.keys(scales).filter((code) => Object.hasOwn(data.month.currencies, code));
     if (data.sync.ready && currencies.length) {
       const select = $('currency');
