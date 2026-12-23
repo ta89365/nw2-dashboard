@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d51 · 頁首綠燈後顯示等 Ben 的待辦，逾期亮琥珀色，點開看原題，回覆請到 NW2-Ask。AI Usage 頁不再重複顯示 Anthropic API 月花費（跟上面的 API monthly 是同一個數字，0838）。手機版頁首三排（工具鈕、兩排 chip）之間留 6px，不再黏在一起。 -->
 <!-- dash-d50.6 · Evening weather card: on a dry day the chance-of-rain strip is short (14px instead of 52px) and sits closer to the "No rain expected" line, so there is no big empty gap (Ben 12/23「雨量預測和文字之間再縮小一點距離 現在太高了」) -->
 <!-- dash-d50.5 · The big clock sits 18px lower, so the date line can wrap to two rows on the Surface (its Windows fonts are wider) without running into the clock (Ben 12/22 15:0x「時間拉下面一點 太擠了 下面明明還有空間」) -->
 <!-- dash-d50.4 · AI Usage page (0812): each card says when it was last read (Claude: read once a day at 17:37, Houston time) and the Codex card adds its 5-hour limit (Ben 12/22「部署 0812」) -->
@@ -38,7 +39,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d50.6-2026-12-23">
+<meta name="nw2-board" content="dash-d51-2026-12-23">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -143,6 +144,10 @@ body.nw2-locked > #login{display:flex}
 .lv-bad .dot,.dot.lv-bad{background:var(--bad)}
 .hchip.lv-bad{border-color:var(--bad);color:var(--bad);font-weight:700}
 .hchip.lv-warn{border-color:var(--amber);background:var(--amberbg)}
+#waitChip:not(.lv-warn){color:var(--sub)}
+.wait-item{overflow-wrap:anywhere}
+.wait-item .t{white-space:pre-wrap;font-size:16px}
+.wait-item .m{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 #healthPanel{position:fixed;inset:0;background:rgba(10,14,20,.45);display:none;align-items:center;justify-content:center;z-index:5}
 #healthPanel .sheet{background:var(--bg);border-radius:22px;padding:24px 26px;width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:12px}
 .hrow{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
@@ -1003,7 +1008,9 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .hC .stats{display:none}
 body:is([data-layout="narrow"],[data-layout="tall"]) .page-head{flex-wrap:wrap;gap:6px 12px}
 body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21px}
 @media(max-width:600px){
-  .hC .util-r{grid-template-columns:minmax(0,1fr)}
+  /* dash-d51 (Ben 12/23「可以緊湊但一定要有分隔不能完全黏住」): the three header rows (tools, two chip rows) had no gap, so the
+     two chip rows touched; 6px between rows keeps it compact but separate. */
+  .hC .util-r{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;row-gap:6px}
   .hC .tools{grid-area:1/1;justify-self:end}
   .hC .chips-primary{grid-area:2/1}
   .hC .chips-secondary{grid-area:3/1}
@@ -1033,6 +1040,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
           </div>
           <div class="chip-row chips-secondary">
             <button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button>
+            <button class="hchip" id="waitChip" type="button" data-panel="waitingBen" aria-haspopup="dialog" aria-controls="panel" hidden></button>
             <span id="headerUsage"></span>
             <button class="hchip case-chip" id="casesChip" type="button" data-page="cases" aria-controls="main" hidden></button>
             <button class="hchip" id="rchip" type="button" style="display:none"></button>
@@ -2137,6 +2145,18 @@ function renderNav(v) {
   $('nav-health').textContent = !Array.isArray(h?.alerts) ? 'Couldn’t load alerts' : needs ? `${needs} need you` : 'All normal'; // dash-d40.1: system items are not counted
 }
 
+function renderWaitingBen(wait, dense) {
+  const chip = $('waitChip');
+  chip.hidden = !(wait?.n > 0);
+  if (chip.hidden) return;
+  const { n, overdue_n } = wait;
+  const late = overdue_n > 0;
+  chip.className = late ? 'hchip lv-warn' : 'hchip';
+  chip.title = `${plural(n, 'item')} ${n === 1 ? 'waits' : 'wait'} on you · ${overdue_n} overdue · answer in NW2-Ask`;
+  chip.innerHTML = (late ? '<span class="dot" aria-hidden="true"></span>' : '') +
+    shortCopy(`Waiting on you · ${n}`, `Waiting · ${n}`, dense);
+}
+
 function renderHeaderSummaries(v) {
   const usage = usageChip(v.usage);
   if (renderHeaderSummaries.usage !== usage) {
@@ -2292,7 +2312,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.repeat) return;
   // Board V4 12/1 merge (0167 + 0180): Groups panel first, then the drawer, then back to the board.
   if (fyiDetailState) closeFyiDetail();
-  else if (['groups', 'detail', 'needsYou'].includes(panelKind) && $('healthPanel').style.display === 'flex') closeHealth();
+  else if (['groups', 'detail', 'needsYou', 'waitingBen'].includes(panelKind) && $('healthPanel').style.display === 'flex') closeHealth();
   else if (drawerOpen) closeDrawer();
   else if (page !== 'board') setPage('board');
 });
@@ -2334,6 +2354,7 @@ function render() {
   if (panelKind === 'needsYou' && m === 'work' && $('healthPanel').style.display === 'flex') closeHealth();
   const v = derive(data);
   renderNav(v);
+  renderWaitingBen(v.notices?.waiting_ben, dense);
   renderHeaderSummaries(v);
   const paint = () => {
     const keepTyped = main.querySelector('form.mrf input')?.value; // 2d: a meal text box survives the 10-min re-render
@@ -3190,15 +3211,42 @@ async function refreshChecks() {
   renderNavDot();
   if (page === 'checks' && !screenOff) render();
 }
+function waitingBenPanel(wait) {
+  const rows = wait.items.slice(0, 8).map(item => {
+    const label = item.wait_class === '維護' ? 'Upkeep' : item.wait_class === '建置' ? 'Build' : '';
+    return `<div class="halert wait-item"><div class="t">${esc(item.ask)}</div>
+      <div class="m"><span>${esc(item.chat)} · ${esc(item.age_days)}d</span>
+        ${item.overdue ? '<span class="odpill">Overdue</span>' : ''}
+        ${label ? `<span class="tag">${label}</span>` : ''}</div></div>`;
+  });
+  if (wait.n > 8) rows.push(`<div class="m">+${wait.n - 8} more in NW2-Ask</div>`);
+  return rows.join('') + '<div class="m" style="padding-top:10px">Answer these in NW2-Ask. An item clears when the chat that asked closes it.</div>';
+}
 function closeHealth() {
+  const restoreWaitFocus = panelKind === 'waitingBen' && $('healthPanel').style.display === 'flex';
   const restoreGroupsFocus = panelKind === 'groups' && $('healthPanel').style.display === 'flex';
   const restoreNeedsFocus = panelKind === 'needsYou' && $('healthPanel').style.display === 'flex';
   $('healthPanel').style.display = 'none';
+  if (restoreWaitFocus) $('waitChip').focus();
   if (restoreGroupsFocus) $('main').querySelector('.groups-card')?.focus();
   if (restoreNeedsFocus) $('needsYouDetails')?.focus();
 }
 function openHealth(kind = panelKind) {
   if (!data) return;
+  if (kind === 'waitingBen') {
+    const wait = data.notices?.waiting_ben;
+    if (!wait?.n) { closeHealth(); return; }
+    const opening = panelKind !== kind || $('healthPanel').style.display !== 'flex';
+    panelKind = kind;
+    $('panelTitle').textContent = 'Waiting on You';
+    $('healthBody').innerHTML = waitingBenPanel(wait);
+    showBoardOverlay('healthPanel');
+    if (opening) {
+      $('healthBody').scrollTop = 0;
+      $('healthClose').focus();
+    }
+    return;
+  }
   if (kind === 'needsYou') {
     const markup = needsYouContent(data, true);
     if (!markup) { closeHealth(); return; }
@@ -3467,12 +3515,14 @@ function serviceUsageSection(services) {
   return `<section class="service-usage"><h2>服務用量</h2><div class="usage-grid">${cards.join('')}</div></section>`;
 }
 function usagePage(usage, budget, days, services) {
+  // dash-d51 (0838, work order fe7d3193): Anthropic's month now also comes as a service row (claude_api_month); it is the same
+  // number as the API monthly card above, so it only shows when that card has no data (the Edge's summary does the same).
   const notes = USAGE_CARDS.flatMap(([id, name]) => (usage?.[id]?.notes || []).map(note => ({ ...note, name })))
     .sort((a, b) => b.day.localeCompare(a.day));
   return `<div class="usage-content">
     ${usage == null ? `<p class="usage-small" role="status">${usage === undefined ? 'Loading usage…' : 'Usage forecast unavailable'}</p>` : ''}
     <div class="usage-grid">${USAGE_CARDS.map(card => usageCard(card, usage?.[card[0]], budget, days, usage?.codex_5h)).join('')}</div>
-    ${serviceUsageSection(services)}
+    ${serviceUsageSection(services?.filter(s => s.key !== 'claude_api_month' || !usage?.api_month))}
     <section class="usage-notes"><h2>Main usage · last 7 days</h2>
     ${notes.length ? `<ul>${notes.map(n => `<li><b>${esc(shortDay(n.day))} · ${n.name}</b>${esc(n.note)}</li>`).join('')}</ul>`
       : '<p class="usage-small">No usage notes yet</p>'}</section></div>`;
