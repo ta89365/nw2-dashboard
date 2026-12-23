@@ -1972,6 +1972,11 @@ const pageLock = (() => {
       seasoning_insufficient_stock: '這批庫存不足，調味料來源維持原選擇。',
       seasoning_move_conflict: '目標餐已有同品項的調味料用量，請核對兩餐後再搬。',
       invalid_used_g: '調味料用量須大於 0 且最多 500 g。',
+      invalid_intake_item: '請核對品項是否啟用且不追蹤庫存。',
+      invalid_intake_fields: '只記攝取的項目不能指定庫存批次。',
+      invalid_intake_label: '請核對免扣品名和單位。',
+      invalid_nutrition: '請核對每單位熱量與蛋白質。',
+      missing_item_nutrition: '品項缺少熱量或份量，請先核對營養標示。',
       invalid_seasoning_item: '這個品項不在調料區，請核對草稿。',
 
       db_error: noWrite, db_unavailable: noWrite, storage_unavailable: noWrite,
@@ -2133,6 +2138,10 @@ const pageLock = (() => {
     const newPost = (op, fields) => ({ op, id: crypto.randomUUID(), ...fields });
     const withoutPhoto = ({ image_url, ...line }) => line;
     const preStocktake = draft => draft.kind === 'meal_home' && draft.lines.some(line => line.pre_stocktake === true);
+    const mealLines = slot => [...(slot.booked_lines ?? slot.confirmed_lines ?? []), ...(slot.intake_lines ?? [])];
+    const intakeLabel = line => '只記攝取，不扣庫存' + (line.kcal_per_unit == null ? ''
+      : ' · 每' + line.unit + ' ' + line.kcal_per_unit + ' kcal' +
+        (line.protein_g_per_unit == null ? ' · 蛋白質未提供' : ' · 蛋白質 ' + line.protein_g_per_unit + ' g'));
     const dietSignature = value => JSON.stringify(value, (key, entry) => key === 'image_url' ? undefined : entry);
     const linePhoto = (line, preview) => preview?.image_url || line?.image_url;
 
@@ -2270,7 +2279,7 @@ const pageLock = (() => {
     }
 
     function mealComparison(draft, slot, edited) {
-      const before = slot?.booked_lines ?? draft.move_base ?? draft.prior_net_used ?? slot?.prior_net_used ?? [];
+      const before = slot?.booked_lines ? mealLines(slot) : draft.move_base ?? draft.prior_net_used ?? slot?.prior_net_used ?? [];
       const previous = slot?.state === 'skipped' ? '沒吃' : slot?.outside?.vendor ? vendorName(slot.outside.vendor)
         : slot?.actual && !before.length ? slot.actual : summarize(before) || '還沒紀錄';
       const after = draft.kind === 'meal_out' ? (draft.outside?.text || vendorName(draft.outside?.vendor))
@@ -2626,8 +2635,10 @@ const pageLock = (() => {
       const result = body.result ?? {};
       const events = result.stock_events ?? [];
       const onlyReturns = events.length > 0 && events.every(event => event.delta > 0);
+      const intake = result.meal_log?.intake_only ?? [];
       const title = result.pre_stocktake ? '已補入餐誌，盤點已反映用量'
-        : op === 'meal_return' ? '已放回' : op === 'confirm' ? onlyReturns ? '實際加回' : '實際扣了'
+        : op === 'meal_return' ? '已放回' : op === 'confirm' && !events.length && intake.length ? '已記攝取'
+        : op === 'confirm' ? onlyReturns ? '實際加回' : '實際扣了'
         : result.reason === 'not_eaten' ? '已確認沒吃' : '已退回';
       const card = node('article', null, 'diet-card diet-result');
       card.append(node('h3', title), node('p', [draft.meal_date, mealNames[draft.meal]].filter(Boolean).join(' '), 'diet-meta'));
@@ -2661,6 +2672,7 @@ const pageLock = (() => {
       }
       if (lines.childElementCount) card.append(lines);
       else if (op === 'confirm' && !result.outside) card.append(node('p', '庫存沒有異動。'));
+      if (intake.length) card.append(node('p', '只記攝取，不扣庫存 · ' + summarize(intake)));
       const prior = priorNotice(result.prior_net_used ?? body.prior_net_used);
       if (prior) card.append(prior);
       return card;
@@ -2865,6 +2877,7 @@ const pageLock = (() => {
           const identity = row.identity = node('div', null, 'food-heading');
           identity.append(heading);
           item.append(identity);
+          if (info.intake_only) item.append(node('p', intakeLabel(info), 'diet-meta'));
           const adjustment = preview.adjustment;
           let adjustmentDisplay;
           const created = adjustment?.creates_batch;
@@ -2926,7 +2939,7 @@ const pageLock = (() => {
             } else if (adjustmentDisplay) adjustmentDisplay.textContent = '';
             const gap = row.value === undefined ? preview.shortage : available != null && qty > available ? qty - available : 0;
             shortage.textContent = gap > 0 ? '缺 ' + showAmount(gap) : '';
-            changed.textContent = row.value === undefined ? '' : adjust ? '你改過' : '已修改，實際批次以確認結果為準。';
+            changed.textContent = row.value === undefined ? '' : adjust || info.intake_only ? '你改過' : '已修改，實際批次以確認結果為準。';
             if (note) {
               const originalNote = line.note || preview.note || '';
               row.editedNote = undefined;
@@ -3220,10 +3233,12 @@ const pageLock = (() => {
     }
 
     function mealEditor(slot, draft, key, controls, primary, options = {}) {
-      const starting = (draft?.lines ?? (options.editing ? slot.booked_lines ?? slot.confirmed_lines ?? [] : slot.planned_used))
+      const starting = (draft?.lines.map((line, index) => draft.preview_lines.some(p => p.index === index && p.intake_only)
+        ? { ...line, intake_only: true } : line) ?? (options.editing ? mealLines(slot) : slot.planned_used))
         .filter(line => line.used_g == null);
       const rowMeasure = line => {
         const item = { ...itemFor(line), ...line };
+        if (line.intake_only) return { unit: item.unit, factor: 1 };
         if (dietData.meal_fixes && isServing(item.unit)) return { unit: '份', factor: 1 };
         if (dietData.meal_fixes && gramUnit(item)) return { unit: 'g', factor: 1 };
         return mealMeasure(item);
@@ -3264,6 +3279,11 @@ const pageLock = (() => {
       };
       const lines = () => activeRows().map(row => ({
         item_id: row.line.item_id, qty: stockQty(row),
+        ...(row.line.intake_only && { intake_only: true }),
+        ...(row.line.intake_only && row.line.item_id == null && {
+          name_zh: row.line.name_zh, unit: row.line.unit,
+          kcal_per_unit: row.line.kcal_per_unit, protein_g_per_unit: row.line.protein_g_per_unit,
+        }),
         ...(row.line.inventory_id != null && { inventory_id: row.line.inventory_id }),
         ...(row.line.location && { location: row.line.location }),
         ...(row.line.note && { note: row.line.note }),
@@ -3324,8 +3344,8 @@ const pageLock = (() => {
           const gramsPerServing = isServing(info.unit) && info.pack_size > 0 && info.net_g > 0 ? info.net_g / info.pack_size : null;
           title.append(node('strong', name), node('span', ' · ' + measure.unit +
             (gramsPerServing ? '（1 份約 ' + grams(gramsPerServing) + '）' : ''), 'diet-meta'));
-          const stock = itemBatches(row.line.item_id);
-          title.append(node('small', stock.length ? '帳上 ' + stock.map(batch =>
+          const stock = info.intake_only ? [] : itemBatches(row.line.item_id);
+          title.append(node('small', info.intake_only ? intakeLabel(info) : stock.length ? '帳上 ' + stock.map(batch =>
             [places[batch.location], states[batch.state], packageStockText(batch)].filter(Boolean).join(' · ')).join('、')
             : mealBatches ? '帳上沒有' : '目前讀不到帳存', 'diet-meta ingredient-stock'));
           if (['serving', 'default'].includes(info.source)) title.append(node('span', ' · 估計', 'diet-meta'));
@@ -3335,7 +3355,8 @@ const pageLock = (() => {
           heading.append(title);
           const editor = node('div', null, 'meal-ingredient-controls');
           const field = numberInput(row.value, 0, name + '數量（' + measure.unit + '）');
-          if (measured) field.step = '0.001';
+          if (info.intake_only) field.step = 'any';
+          else if (measured) field.step = '0.001';
           else if (isServing(info.unit)) field.step = 'any';
           field.max = String(Math.min(maxQuantity, maxQuantity / measure.factor));
           row.field = field;
@@ -3600,7 +3621,7 @@ const pageLock = (() => {
 
     function rememberUndo(key, slot, draft, body) {
       if (!dietData.meal_fixes || !validId(body.id)) return;
-      const lines = slot.booked_lines ?? [];
+      const lines = [...(slot.booked_lines ?? []), ...(slot.intake_lines ?? [])];
       const restore = slot.state === 'skipped' ? { meal_mode: 'skip' }
         : lines.length ? { meal_mode: 'replace', lines }
         : slot.outside?.vendor ? { kind: 'meal_out', meal_mode: 'replace', outside: {
@@ -3669,6 +3690,8 @@ const pageLock = (() => {
           }
           controls.append(node('h4', '實際扣了', 'meal-deducted-label'), list);
         }
+        if (slot.intake_lines?.length) controls.append(node('h4', '只記攝取，不扣庫存'),
+          node('p', summarize(slot.intake_lines)));
       } else if (kind === 'skipped') {
         controls.append(node('p', '沒吃'));
       } else if (slot.meal !== 'Breakfast' && slot.plan_description) {
