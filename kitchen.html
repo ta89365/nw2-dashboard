@@ -1964,6 +1964,11 @@ const pageLock = (() => {
       meal_move_changed: '原餐或庫存批次已改動，請重新讀取後再搬餐。',
       stale_meal: '這一餐已改動，請重新讀取後再操作。',
       seasoning_source_changed: '這一餐的調味料來源已變動，請重讀後核對用量。',
+      pre_stocktake_confirmation_required: '請核對原批與盤點事件，再從盤點前草稿確認。',
+      invalid_pre_stocktake: '盤點前補記須逐行指定原批與盤點事件。',
+      stocktake_evidence_missing: '查無符合這一批的盤少紀錄。',
+      stocktake_date_uncertain: '無法證明這餐早於盤點日。',
+      stocktake_qty_exceeded: '補記合計超過這次盤少的數量。',
       seasoning_insufficient_stock: '這批庫存不足，調味料來源維持原選擇。',
       seasoning_move_conflict: '目標餐已有同品項的調味料用量，請核對兩餐後再搬。',
       invalid_used_g: '調味料用量須大於 0 且最多 500 g。',
@@ -2127,6 +2132,7 @@ const pageLock = (() => {
 
     const newPost = (op, fields) => ({ op, id: crypto.randomUUID(), ...fields });
     const withoutPhoto = ({ image_url, ...line }) => line;
+    const preStocktake = draft => draft.kind === 'meal_home' && draft.lines.some(line => line.pre_stocktake === true);
     const dietSignature = value => JSON.stringify(value, (key, entry) => key === 'image_url' ? undefined : entry);
     const linePhoto = (line, preview) => preview?.image_url || line?.image_url;
 
@@ -2620,7 +2626,8 @@ const pageLock = (() => {
       const result = body.result ?? {};
       const events = result.stock_events ?? [];
       const onlyReturns = events.length > 0 && events.every(event => event.delta > 0);
-      const title = op === 'meal_return' ? '已放回' : op === 'confirm' ? onlyReturns ? '實際加回' : '實際扣了'
+      const title = result.pre_stocktake ? '已補入餐誌，盤點已反映用量'
+        : op === 'meal_return' ? '已放回' : op === 'confirm' ? onlyReturns ? '實際加回' : '實際扣了'
         : result.reason === 'not_eaten' ? '已確認沒吃' : '已退回';
       const card = node('article', null, 'diet-card diet-result');
       card.append(node('h3', title), node('p', [draft.meal_date, mealNames[draft.meal]].filter(Boolean).join(' '), 'diet-meta'));
@@ -2742,7 +2749,8 @@ const pageLock = (() => {
       card.append(controls, status);
       const adjust = draft.kind === 'adjust';
       const alreadySkipped = isMeal(draft) && draft.actual === '沒吃' && draft.meal_mode !== 'skip';
-      const fixedChange = draft.move_lines != null || ['clear', 'skip'].includes(draft.meal_mode);
+      const beforeCount = preStocktake(draft);
+      const fixedChange = beforeCount || draft.move_lines != null || ['clear', 'skip'].includes(draft.meal_mode);
       const lineCount = node('p', null, 'diet-note');
       const interrupted = node('p', '這是上次盤點沒送完的紀錄');
       const resumeActions = node('div', null, 'diet-row');
@@ -2789,6 +2797,18 @@ const pageLock = (() => {
         difference.hidden = !isMeal(draft);
         difference.textContent = dietData?.meal_fixes ? changeSummary(draft) : '確認後會自動補差額';
         if (!dietData?.meal_fixes) difference.hidden = !(corrected && draft.kind === 'meal_home' && !alreadySkipped);
+        if (beforeCount) {
+          title.textContent = '盤點前補記';
+          effect.hidden = difference.hidden = false;
+          effect.textContent = '請核對這餐已包含在下列盤點差額內。確認後只記飲食，不再扣庫存。';
+          difference.textContent = rows.map(({ line, preview }) =>
+            itemName(preview) + ' ' + quantity(line.qty, preview) + ' · 批 #' + line.inventory_id +
+            ' · ' + (preview.stocktake_on ?? '日期不明') + ' 盤點 #' + line.stocktake_event_id).join('、');
+          const errors = draft.line_errors.map(error => reasonText(error.reason));
+          if (errors.length) difference.textContent += '。' + errors.join('、');
+          actions.querySelector('button.primary').disabled = !!errors.length ||
+            rows.some(({ preview }) => !preview.stocktake_on || preview.deduct_qty !== 0);
+        }
       }
 
       function refreshPhotos(next) {
@@ -2980,7 +3000,7 @@ const pageLock = (() => {
 
       const isOutside = draft.kind === 'meal_out';
       const picker = isOutside || fixedChange ? null : node('details', null, 'diet-past');
-      if (!isOutside) {
+      if (picker) {
         picker.append(node('summary', '加行'));
         const search = node('input');
         search.type = 'search';
@@ -3057,6 +3077,9 @@ const pageLock = (() => {
         }
         const fields = { draft_id: draft.id };
         if (reason) fields.reason = reason;
+        if (op === 'confirm' && beforeCount) {
+          fields.lines = draft.lines.map(line => ({ ...withoutPhoto(line), confirm_pre_stocktake: true }));
+        }
         if (op === 'confirm' && dirty) {
           for (const row of rows) {
             if (!adjust && row.field.valueAsNumber === 0) row.field.setCustomValidity('請輸入大於 0 的數量，或刪掉這一行。');
@@ -3151,7 +3174,7 @@ const pageLock = (() => {
       }
 
       function fillActions(target) {
-        const primary = button(alreadySkipped || draft.meal_mode === 'skip' ? '確認沒吃'
+        const primary = button(beforeCount ? '確認盤點已反映，只入餐誌' : alreadySkipped || draft.meal_mode === 'skip' ? '確認沒吃'
           : draft.meal_mode === 'clear' ? '確認清空' : draft.move_lines != null ? '確認搬餐' : '確認', null,
           () => alreadySkipped ? resolveDraft('reject', 'not_eaten') : resolveDraft('confirm'));
         primary.classList.add('primary');
@@ -4600,6 +4623,7 @@ const pageLock = (() => {
           (meal === 'Dinner' && day === date ? dinnerTitle() : '') ||
           (meal ? '尚無菜名' : '庫存草稿');
         const status = ['待確認'];
+        if (drafts.some(preStocktake)) status.push('盤點前補記，不扣庫存');
         if (drafts.some(draft => draft.preview_lines.some(line => Number(line.shortage) > 0))) status.push('缺量');
         let entry = pendingEntries.get(key);
         if (!entry) {
@@ -4797,7 +4821,8 @@ const pageLock = (() => {
       }
       for (const group of groups.values()) {
         const { slot, drafts } = group;
-        if (slot) {
+        // 即使歷史餐位也有一般確認鍵，盤點前草稿一律只顯示專用確認卡。
+        if (slot && !drafts.some(preStocktake)) {
           liveMeals.add(group.key);
           group.content.push(renderSlot(slot, group.date).card);
         }
@@ -4814,7 +4839,7 @@ const pageLock = (() => {
               summaryDetails.append(node('summary', '搬餐摘要'), summary);
               group.content.push(summaryDetails);
             } else group.content.push(summary);
-          } else if (dietData.meal_fixes && slot?.pending_draft_id === draft.id && draft.kind === 'meal_home') {
+          } else if (dietData.meal_fixes && slot?.pending_draft_id === draft.id && draft.kind === 'meal_home' && !preStocktake(draft)) {
             cards.delete(draft.id);
             const preview = updateBatchPreview(meals.get(group.key), draft);
             if (preview) group.content.unshift(preview);
