@@ -212,11 +212,12 @@ html.nw2-locked body > .nw2-lock-form {
     <details id="schedules-help" class="hint">
       <summary>背景排程：自己會跑，不用找它們</summary>
       <ul>
-        <li><b>NW2-Feed</b>：Codex 待做的題目不夠時自動補題</li>
-        <li><b>NW2-Verify</b>：每小時審查 Codex 交件，要你核准的事由 NW2-Ask 一起問</li>
+        <li><b>NW2-Feed</b>：Codex 待做的題目不夠時自動補題（由 HP 上的程式做，不用 Claude）</li>
+        <li><b>NW2-Verify</b>：每天四次審查 Codex 交件（03:35、09:35、15:35、21:35），要你核准的事由 NW2-Ask 一起問</li>
         <li><b>NW2-Recheck</b>：每小時加開一次審交件，到 12/25</li>
-        <li><b>HQ-Watch</b>：由資料庫排程巡檢各對話的健康與換代</li>
-        <li><b>NW2-Sort</b>：定期整理 ChatGPT 送來的提案，交給負責的角色</li>
+        <li><b>HQ-Watch</b>：由資料庫排程巡檢各對話的健康與換代（13:21、19:21，不用 Claude）</li>
+        <li><b>NW2-Patrol</b>：維修的中午班和晚上班，只查不修，試到 12/29</li>
+        <li><b>NW2-Sort</b>：每 5 分鐘整理 ChatGPT 送來的提案，交給負責的角色（改由 API 做）</li>
         <li><b>NW2-Fin</b>：定期處理財務待辦並檢查對帳單是否缺件</li>
         <li><b>NW2-Coach</b>：每晚依飲食與庫存調整菜單，安排下週餐點與補貨</li>
         <li><b>NW2-Errand</b>：教練的白天班，處理交代給教練的事</li>
@@ -226,6 +227,7 @@ html.nw2-locked body > .nw2-lock-form {
         <li><b>NW2-Learn</b>：從你的回饋歸納規則，等你確認</li>
         <li><b>晨報、日間更新、晚報</b>：在一天的不同時段推播摘要</li>
         <li><b>Audit-Verify</b>：審計巡迴驗收</li>
+        <li><b>Audit-Errand</b>：審計的白天班，平日 11:50、16:50 處理交代給審計的事</li>
       </ul>
     </details>
   </section>
