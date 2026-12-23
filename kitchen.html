@@ -208,6 +208,10 @@
       .diet-adjust .diet-line-controls { grid-area: 1 / 2 / span 3; align-self: start; }
     }
     .diet-stack { display: grid; gap: 8px; }
+    .pot-portions { padding: 10px 12px; border-radius: 10px; background: var(--t-surface-2); }
+    .pot-portions strong { font-size: .89rem; text-wrap: balance; }
+    .pot-weights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px; }
+    .pot-weights label { display: grid; gap: 4px; min-width: 0; }
     .diet-section { display: grid; gap: 10px; }
     .diet-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 12px; }
     #diet-pending, #diet-results { grid-template-columns: minmax(0, 1fr); }
@@ -2007,6 +2011,10 @@ const pageLock = (() => {
       batch_not_yet_received: '這批在該餐日還沒入庫。',
       batch_expired_or_undated: '這批已到期或缺有效期限。',
       insufficient_stock: '帳上不夠，請核對用量或改選批次。',
+      pot_confirmation_required: '這餐的原料有分裝，請重新整理並連同整鍋和各盒重量一起確認。',
+      pot_box_in_use: '有盒子已經吃過，請保留原盒與重量，先核對取用那盒的餐次。',
+      pot_weight_mismatch: '這餐和各盒加起來不等於整鍋，請核對每份的克數。',
+      pot_already_linked: '這鍋已經連到剩菜盒，請重新整理查看原紀錄，不用再登記。',
     };
     const mealStates = { confirmed: '已確認', pending: '待確認', none: '還沒紀錄', skipped: '沒吃' };
     const chicagoTime = new Intl.DateTimeFormat('zh-TW', {
@@ -2738,6 +2746,81 @@ const pageLock = (() => {
       });
     }
 
+    // 舊更正若縮小或少列已取用的盒，不能送也不能續送。
+    const cutsUsedBox = (draft, lines) => !!draft?.pot_used_boxes?.some(({ index, g }) => {
+      const box = (lines ?? draft.lines).find(line => line.pot)?.pot.boxes?.[index];
+      return !box || g != null && !(box.g >= g);
+    });
+
+    // 兩種草稿卡共用，編輯時只換掉本地行，保留原草稿供比較、還原和重送。
+    function potEditor(draft, rows, list, changed) {
+      const row = rows.find(r => r.line.pot);
+      if (!draft || !row) return;
+      const spec = row.line.pot;
+      const panel = node('div', null, 'pot-portions diet-stack');
+      const summary = node('strong');
+      const weights = node('div', null, 'pot-weights');
+      const error = node('p', null, 'diet-error');
+      error.setAttribute('role', 'status');
+      panel.append(summary, weights, error);
+      list.before(panel);
+      const used = new Map(draft.pot_used_boxes?.map(b => [b.index, b.g]));
+      if (!Array.isArray(spec.boxes) || spec.boxes.some(box => !box || typeof box !== 'object')) {
+        error.textContent = reasonText('pot_confirmation_required');
+        return { panel, valid: false };
+      }
+      const boxes = spec.boxes;
+      const lockedConflict = [...used].some(([i, g]) => !boxes[i] || g != null && !(boxes[i].g >= g));
+      const fields = [];
+      function add(label, value, min, edit) {
+        const wrap = node('label', label + '（g）', 'diet-meta');
+        const field = numberInput(value, min, label + '（g）');
+        field.required = value != null;
+        fields.push(field);
+        wrap.append(field);
+        weights.append(wrap);
+        field.oninput = () => {
+          const next = field.value === '' ? null : field.valueAsNumber;
+          row.line = { ...row.line, pot: edit(row.line.pot, next) };
+          refresh();
+          changed();
+        };
+      }
+      add('這餐吃', spec.eaten_g, 0, (pot, eaten_g) => ({ ...pot, eaten_g }));
+      boxes.forEach((box, i) => {
+        const label = '第 ' + (i + 1) + ' 盒';
+        if (used.has(i)) {
+          panel.append(node('span', label + '已吃過，保留原重', 'diet-meta'));
+          return;
+        }
+        add(label, box.g, Number.MIN_VALUE, (pot, g) => ({
+          ...pot, boxes: pot.boxes.map((b, j) => j !== i ? b : {
+            ...b, g, ...(b.qty != null && catalog.get(b.item_id)?.unit === 'g' && { qty: g }),
+          }),
+        }));
+      });
+      const grams = g => g == null ? '待秤' : g + ' g';
+      function refresh() {
+        const { cooked_g, eaten_g, boxes } = row.line.pot;
+        const saved = boxes.length === 1 && boxes[0].g != null ? '留 ' + grams(boxes[0].g) + ' 一盒'
+          : boxes.map((b, i) => '第 ' + (i + 1) + ' 盒' + (b.g == null ? '待秤' : '留 ' + grams(b.g))).join('，');
+        summary.textContent = '整鍋 ' + grams(cooked_g) + '：這餐' +
+          (eaten_g == null ? '待秤' : '吃 ' + grams(eaten_g)) + '，' + saved;
+        const parts = [eaten_g, ...boxes.map(b => b.g)];
+        const sum = parts.reduce((s, g) => s + (g ?? 0), 0);
+        const diff = Number((sum - cooked_g).toFixed(9));
+        error.textContent = lockedConflict ? reasonText('pot_box_in_use')
+          : !boxes.length ? reasonText('pot_confirmation_required')
+          : fields.some(f => !f.validity.valid) ? '請填有效克數，這餐可填 0，每盒要大於 0。'
+          : cooked_g != null && (diff > 0 || diff < 0 && parts.every(Number.isFinite))
+            ? '比整鍋' + (diff > 0 ? '多 ' : '少 ') + Math.abs(diff) + ' g，請核對各份重量。'
+          : cooked_g != null && eaten_g >= cooked_g ? '還有分裝盒，這餐吃的重量要小於整鍋。'
+          : '';
+      }
+      refresh();
+      return { panel, get valid() { return !error.textContent; } };
+    }
+
     function batchChanges(container, target) {
       if (!dietData.batch_preview || !target) return;
       const box = node('div', null, 'batch-changes diet-stack');
@@ -2771,7 +2854,13 @@ const pageLock = (() => {
           }
         }, 180);
       }
-      return { refresh, get ready() { return ready; } };
+      function reset() {
+        ++revision;
+        clearTimeout(timer);
+        ready = false;
+        box.replaceChildren();
+      }
+      return { refresh, reset, get ready() { return ready; } };
     }
 
     function makeDraft(initial) {
@@ -2809,7 +2898,19 @@ const pageLock = (() => {
       const stockPreview = batchChanges(controls, !beforeCount && !alreadySkipped &&
         (correction(draft) || ['replace', 'clear', 'skip', 'add'].includes(draft.meal_mode) || draft.log_id)
         ? { draft_id: draft.id } : null);
+      let pot;
+      function drawPot() {
+        pot?.panel.remove();
+        pot = potEditor(draft, rows, lineList, () => {
+          dirty = true;
+          refreshChanges();
+        });
+      }
       function refreshChanges() {
+        if (pot) {
+          actions.querySelector('button.primary').disabled = !pot.valid;
+          if (!pot.valid) return stockPreview?.reset();
+        }
         if (!stockPreview) return;
         const picked = seasoningFields.map(read => read());
         stockPreview.refresh(dirty || picked.some(line => line.seasoning_source) ? rows.map(row => ({
@@ -2833,6 +2934,7 @@ const pageLock = (() => {
         hasFailure = false;
         restore.hidden = limitWarning.hidden = true;
         if (!adjust) topActions.hidden = true;
+        drawPot();
         drawLines();
         (adjust ? topActions : actions).querySelector('button.primary')?.focus();
       });
@@ -3030,7 +3132,8 @@ const pageLock = (() => {
           const editor = node('div', null, 'diet-line-controls');
           const input = adjust ? node('span', null, 'count-input-unit') : field;
           if (adjust) input.append(field, node('span', conversion.unit, 'diet-meta'));
-          editor.append(input, button('刪行', '刪行：' + itemName(info), () => {
+          editor.append(input);
+          if (!line.pot) editor.append(button('刪行', '刪行：' + itemName(info), () => {
             dirty = true;
             rows.splice(index, 1);
             failed = [];
@@ -3135,6 +3238,7 @@ const pageLock = (() => {
       }
 
       function resolveDraft(op, reason, abandon = false) {
+        if (op === 'confirm' && pot && !pot.valid) return;
         if (op === 'confirm' && stockPreview && !stockPreview.ready) return feedback(status, '請先核對庫存預覽。');
         if (adjust && !abandon && countJobBusy(draft.id, draft.meal_date)) {
           return feedback(status, '這張盤點草稿仍在傳送中，請回「對冰箱」續送。');
@@ -3203,6 +3307,9 @@ const pageLock = (() => {
           } else if (fields.lines?.length > 30 && fields.lines.length > confirmLinesMax(await readDraftStock())) {
             return { body: { ok: false, error: 'confirm_lines_limit', count: fields.lines.length } };
           }
+          if (op === 'confirm' && cutsUsedBox(draft, fields.lines)) {
+            return { body: { ok: false, error: 'pot_box_in_use' }, message: reasonText('pot_box_in_use') };
+          }
           if (!payload || dietSignature(payload.lines) !== dietSignature(fields.lines)) payload = newPost(op, fields);
           const outcome = await write(payload);
           if (op === 'confirm' && outcome.body?.ok &&
@@ -3262,19 +3369,28 @@ const pageLock = (() => {
       }
       topActions.append(restore);
       controls.append(actions);
+      drawPot();
       drawLines();
 
       function update(next, prior) {
         const redraw = !dirty && !hasFailure && !controls.inert &&
           dietSignature([draft.lines, draft.preview_lines, draft.line_errors]) !==
           dietSignature([next.lines, next.preview_lines, next.line_errors]);
+        const locksChanged = dietSignature(draft.pot_used_boxes) !== dietSignature(next.pot_used_boxes);
         draft = next;
         if (!controls.inert) seasoningFields = draftSeasonings(draft, seasoningPanel);
         if (redraw) {
           rows = draftRows(next);
           failed = next.line_errors;
+          drawPot();
           drawLines();
-        } else refreshPhotos(next);
+        } else {
+          if (locksChanged) {
+            drawPot();
+            refreshChanges();
+          }
+          refreshPhotos(next);
+        }
         const corrected = correction(next);
         updateDraftHeading(corrected);
         const notice = !corrected && priorNotice(prior);
@@ -3347,7 +3463,7 @@ const pageLock = (() => {
           ['replace', 'add'].includes(draft.meal_mode) || draft.lines.some(line => line.used_g != null))
         ? { draft_id: draft.id } : null);
 
-      const isZero = row => row.value !== '' && Number(row.value) === 0;
+      const isZero = row => !row.line.pot && row.value !== '' && Number(row.value) === 0;
       const included = row => !row.removed && !isZero(row);
       const activeRows = () => rows.filter(included);
       // 使用者指定的批次用完後，不能把看不見的舊批號送出去。讀不到庫存時交給資料庫檢查。
@@ -3361,6 +3477,7 @@ const pageLock = (() => {
       };
       const lines = () => activeRows().map(row => ({
         item_id: row.line.item_id, qty: stockQty(row),
+        ...(row.line.pot && { pot: row.line.pot }),
         ...(row.line.intake_only && { intake_only: true }),
         ...(row.line.intake_only && row.line.item_id == null && {
           name_zh: row.line.name_zh, unit: row.line.unit,
@@ -3373,15 +3490,17 @@ const pageLock = (() => {
       }));
       const unchanged = lines => lines.length === starting.length && lines.every((line, index) =>
         line.item_id === starting[index].item_id && line.qty === Number(starting[index].qty) &&
+        dietSignature(line.pot) === dietSignature(starting[index].pot) &&
         (line.inventory_id ?? null) === (starting[index].inventory_id ?? null) &&
         (line.location ?? null) === (starting[index].location ?? null));
+      const pot = potEditor(draft, rows, list, () => canSend());
       const canSend = () => {
         const active = activeRows();
         const job = mealJob(key);
         const resuming = job && !job.failure;
         const incomplete = active.find(row => !row.field?.validity.valid || !(stockQty(row) > 0));
         primary.disabled = !resuming && (!active.length && !options.editing && !draft?.lines.some(line => line.used_g != null) ||
-          active.length > 30 || !!incomplete);
+          active.length > 30 || !!incomplete || pot && !pot.valid);
         primary.textContent = options.editing && !active.length ? '清空這一餐'
           : correcting ? '確認更正'
           : !options.editing && !draft && slot.plan_id && !job && unchanged(lines()) ? '照菜單吃了' : '確認吃了';
@@ -3391,6 +3510,7 @@ const pageLock = (() => {
           const edited = lines().filter(line => line.qty > 0);
           compare.textContent = changeSummary(draft ?? { kind: 'meal_home', meal_mode: 'replace' }, slot, edited);
           if (preview) {
+            if (pot && (!pot.valid || incomplete)) return preview.reset();
             const picked = options.seasoningFields.map(read => read());
             preview.refresh(draft && unchanged(edited) && !picked.some(line => line.seasoning_source)
               ? undefined : edited.concat(picked));
@@ -3506,7 +3626,7 @@ const pageLock = (() => {
             const whole = Math.trunc(qty);
             adjust(qty - whole === .5 ? whole : whole + .5);
           }));
-          editor.append(remove);
+          if (!row.line.pot) editor.append(remove);
           if (!draft && !options.editing && !info.intake_only && (stock.length > 1 || row.plannedId || missingBatch(row))) {
             const batch = node('select');
             batch.setAttribute('aria-label', name + '批次');
@@ -3831,6 +3951,10 @@ const pageLock = (() => {
       } : slot.outside) : draft?.outside;
       const kind = slot.state ?? (slot.pending_draft_id ? 'pending' : 'none');
       const list = date === dietData.date && slot.meal === 'Breakfast' ? pickStock?.items : null;
+      if (mealJob(id)?.draftId === draft?.id && cutsUsedBox(draft, mealJob(id)?.rows.map(row => row.line))) {
+        saveMealJob(id, null);
+        slotNotices.set(id, reasonText('pot_box_in_use'));
+      }
       const job = mealJob(id);
       const usePicker = Boolean(job?.picker || list && !draft && !slot.pending_draft_id && !job);
       const editing = (slot.state === 'confirmed' || slot.state === 'skipped') && editMeals.has(id);
@@ -3841,7 +3965,7 @@ const pageLock = (() => {
       const planKey = plannedLots?.length && dietSignature([slot.plan_id, plan.map(line =>
         [line.item_id, line.qty, line.inventory_id ?? line.planned_inventory_id])]);
       const signature = dietSignature([slot, plannedLots, draft?.id, draft?.meal_mode, draft?.kind, draft?.actual, draft?.lines,
-        draft?.preview_lines?.filter(line => line.used_g != null),
+        draft?.pot_used_boxes, draft?.preview_lines?.filter(line => line.used_g != null),
         draft?.move_from, draft?.move_lines, draft?.move_base, outside, editing, usePicker ? [list, pickStock?.batches] : null]);
       const previous = meals.get(id);
       const editable = kind === 'none' || kind === 'pending' || editing;
@@ -4100,6 +4224,9 @@ const pageLock = (() => {
             job.draftId = outcome.body.id;
             job.confirm.draft_id = job.draftId;
             saveMealJob(id, job);
+          }
+          if (cutsUsedBox(dietData.pending.find(row => row.id === job.draftId), job.confirm.lines)) {
+            return { body: { ok: false, error: 'pot_box_in_use' }, message: reasonText('pot_box_in_use') };
           }
           return writeMeal(job.confirm);
         }, body => {

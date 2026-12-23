@@ -265,9 +265,11 @@ const pageLock = (() => {
   function renderMini() {
     const remaining = Math.max(0, miniDeadline - performance.now());
     const active = !!miniState?.session_id && remaining > 0;
+    const always = active && miniState.expires_at === 'infinity';
     const available = miniState?.configured === true;
     const info = $('mini-state');
     const label = !miniState ? '現在讀不到轉送狀態，請確認網路。'
+      : always ? '轉送常開中'
       : !available ? '還沒設定 13 mini'
       : active ? `轉送到 ${houstonTime.format(new Date(miniState.expires_at))}（剩 ${Math.ceil(remaining / 60_000)} 分鐘）`
       : '已關閉';
@@ -276,7 +278,7 @@ const pageLock = (() => {
       ? `今天已轉 ${miniState.sent_today} 則${miniState.limit_reached ? '，今天已達轉送上限。' : ''}`
       : '';
     $('mini-duration').hidden = $('mini-start').hidden = !available || active;
-    $('mini-end').hidden = !active;
+    $('mini-end').hidden = !active || always;
     $('mini-test').hidden = !active || !available;
     $('mini-retry').hidden = !!miniState;
     $('mini-start').disabled = miniBusy || !!miniState?.limit_reached;
@@ -326,7 +328,8 @@ const pageLock = (() => {
         if (typeof data.configured !== 'boolean' || !Number.isFinite(Date.parse(data.server_now))) throw new Error();
         miniState = data;
         const remaining = Date.parse(data.expires_at) - Date.parse(data.server_now);
-        miniDeadline = performance.now() + (Number.isFinite(remaining) ? remaining : 0);
+        miniDeadline = data.expires_at === 'infinity' ? Infinity
+          : performance.now() + (Number.isFinite(remaining) ? remaining : 0);
         miniNextRead = performance.now() + 60_000;
         if (action) $('mini-feedback').textContent = '';
       }
