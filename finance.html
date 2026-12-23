@@ -123,6 +123,31 @@
   .category-mark { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%;
     margin-inline-end: .4rem; background: var(--category-color); }
   .category .split > span { text-align: right; overflow-wrap: anywhere; }
+  .category summary { cursor: pointer; list-style: none; padding: .35rem 0; }
+  .category summary::-webkit-details-marker { display: none; }
+  .category summary strong::after, .merchant-more summary .merchant-name::after {
+    content: ''; display: inline-block; width: .42rem; height: .42rem; border: solid var(--accent);
+    border-width: 0 2px 2px 0; margin: 0 .25rem .2rem .65rem; transform: rotate(45deg);
+  }
+  .category details[open] > summary strong::after, .merchant-more[open] summary .merchant-name::after {
+    transform: rotate(225deg); margin-bottom: 0;
+  }
+  .merchant-list { margin: .4rem 0 .9rem; padding: .65rem .85rem .3rem; border-radius: .65rem;
+    background: var(--paper); font-size: .9rem; }
+  .merchant-line, .merchant-head { display: grid; grid-template-columns: minmax(0,1fr) 3.8rem minmax(7.7rem, auto);
+    align-items: baseline; gap: .2rem .5rem; text-align: right; }
+  .merchant-line { padding: .55rem 0; border-top: 1px solid var(--line); }
+  .merchant-line > :first-child, .merchant-head > :first-child { text-align: left; }
+  .merchant-line .merchant-name { overflow-wrap: anywhere; }
+  .merchant-line .amount { font-weight: 650; }
+  .merchant-line:has(.wide-amount) { grid-template-columns: minmax(0,1fr) auto; }
+  .merchant-line .wide-amount { white-space: normal; overflow-wrap: anywhere; grid-column: 1 / -1; }
+  .merchant-line .refund-note { grid-column: 1 / -1; color: var(--accent); font-size: .82rem; }
+  .merchant-list > .subtle { margin-bottom: .4rem; }
+  .merchant-more summary { color: var(--accent); font-weight: 650; padding: .7rem 0; }
+  .merchant-more[open] summary .subtotal { display: none; }
+  .merchant-more[open] summary .merchant-name { grid-column: 1 / -1; }
+  .merchant-list button { margin: .5rem 0; }
   .amount, .date-label { white-space: nowrap; overflow-wrap: normal; }
   .track { height: .32rem; margin-top: .2rem; border-radius: 1rem; background: var(--track); }
   .track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
@@ -583,7 +608,81 @@ const pageLock = (() => {
     return info;
   }
 
-  function renderMonth(month, currency, money, label, previous) {
+  const merchantName = (item) => item.personal_transfer ? '個人轉帳' : item.merchant || '未辨識商家';
+  function merchantLine(item, money, more = false) {
+    const row = element(more ? 'summary' : 'div', null, 'merchant-line');
+    const count = element('span', item.count + ' 筆', 'subtle');
+    const total = amount(money(item.net_minor));
+    row.append(element('span', merchantName(item), 'merchant-name'), count, total);
+    if (item.refund_count) {
+      row.append(element('span', (BigInt(item.net_minor) < 0n ? '淨退款 · ' : '') +
+        '含 ' + item.refund_count + ' 筆退款', 'refund-note'));
+    }
+    if (more) for (const part of [...row.children].slice(1)) part.classList.add('subtotal');
+    return row;
+  }
+
+  function bindMerchants(details, row, currency, money, period, key) {
+    const list = element('div', null, 'merchant-list');
+    list.setAttribute('aria-live', 'polite');
+    details.append(list);
+    let loaded = false;
+    async function show() {
+      if (loaded || !details.open) return;
+      loaded = true;
+      if (!row.count && !row.refund_count) {
+        list.textContent = '所選期間沒有交易。';
+        return;
+      }
+      list.textContent = '正在讀取商家…';
+      const url = new URL(API);
+      url.search = new URLSearchParams({ from: period.start, to: period.through,
+        merchants: row.category, currency });
+      const rows = [];
+      const signal = AbortSignal.any([pending.signal, AbortSignal.timeout(20000)]);
+      try {
+        while (details.isConnected) {
+          url.searchParams.set('offset', rows.length);
+          const response = await fetch(url, { headers: { 'x-nw2-dash': key }, cache: 'no-store',
+            credentials: 'omit', signal });
+          if (!response.ok) throw new Error();
+          const { items, more } = await response.json();
+          if (!details.isConnected) return;
+          if (!Array.isArray(items) || !items.length || typeof more !== 'boolean' ||
+              rows.length + items.length > row.count + row.refund_count) throw new Error();
+          rows.push(...items);
+          if (!more) break;
+        }
+        // 跨頁遇到同步換批時，不把不同版本的金額拼在一起。
+        const sum = (items) => items.reduce((a, b) => ({
+          net_minor: a.net_minor + BigInt(b.net_minor), count: a.count + b.count,
+          refund_count: a.refund_count + b.refund_count,
+        }), { net_minor: 0n, count: 0, refund_count: 0 });
+        const total = sum(rows);
+        if (total.count !== row.count + row.refund_count || total.refund_count !== row.refund_count ||
+            total.net_minor !== BigInt(row.spent_minor) + BigInt(row.refund_minor)) throw new Error();
+        const headings = element('div', null, 'merchant-head subtle');
+        for (const text of ['商家', '筆數', '淨支出']) headings.append(element('span', text));
+        list.replaceChildren(headings);
+        for (const entry of rows.slice(0, 10)) list.append(merchantLine(entry, money));
+        if (rows.length > 10) {
+          const more = element('details', null, 'merchant-more');
+          const rest = rows.slice(10);
+          more.append(merchantLine({ merchant: '其他 ' + rest.length + ' 家', ...sum(rest) }, money, true));
+          for (const entry of rest) more.append(merchantLine(entry, money));
+          list.append(more);
+        }
+      } catch {
+        loaded = false;
+        const retry = element('button', '重試', 'button');
+        retry.onclick = show;
+        list.replaceChildren(element('p', '商家資料未能與總覽核對，請重試或更新總覽。'), retry);
+      }
+    }
+    details.ontoggle = show;
+  }
+
+  function renderMonth(month, currency, money, label, previous, period, key) {
     const current = month.currencies[currency];
     const delta = BigInt(current.net_minor) - BigInt(current.previous_net_minor);
     const metrics = element('div', null, 'metrics num');
@@ -644,21 +743,27 @@ const pageLock = (() => {
         name.prepend(mark);
       }
       heading.append(name, amounts);
-      item.append(heading);
+      const details = element('details');
+      const summary = element('summary');
+      name.title = '展開商家明細';
+      summary.append(heading);
+      details.append(summary);
+      item.append(details);
       for (const [minor, style] of [[row.spent_minor, 'track'], [row.previous_spent_minor, 'track prior']]) {
         const track = element('div', null, style);
         const bar = element('i');
         bar.style.width = (Number(minor) / max * 100) + '%';
         track.setAttribute('aria-hidden', 'true');
         track.append(bar);
-        item.append(track);
+        summary.append(track);
       }
       if (row.refund_count || row.previous_refund_count) {
         const refunds = element('p', null, 'subtle');
         refunds.append('退款 ', amount(money(row.refund_minor)), ' · ' + row.refund_count + ' 筆／' + previous + ' ',
           amount(money(row.previous_refund_minor)), ' · ' + row.previous_refund_count + ' 筆');
-        item.append(refunds);
+        summary.append(refunds);
       }
+      bindMerchants(details, row, currency, money, period, key);
       categories.append(item);
     }
     $('month').append(legend, categories);
@@ -743,7 +848,7 @@ const pageLock = (() => {
       const time = element('time', item.spent_on);
       time.dateTime = item.spent_on;
       row.insertCell().append(time);
-      row.insertCell().append(element('div', category(item.category)), element('div', item.merchant ?? '商家未提供', 'subtle'));
+      row.insertCell().append(element('div', category(item.category)), element('div', merchantName(item), 'subtle'));
       const total = row.insertCell();
       total.className = 'nw2-number';
       total.textContent = money(item.amount_minor);
@@ -1008,7 +1113,7 @@ const pageLock = (() => {
       select.onchange = () => {
         selectedCurrency = select.value;
         const money = formatter(selectedCurrency);
-        renderMonth(data.month, selectedCurrency, money, label, previous);
+        renderMonth(data.month, selectedCurrency, money, label, previous, period, key);
         renderTrend(data.trend, selectedCurrency, money);
         renderDaily(data.daily, selectedCurrency, money);
         renderTop(data.top[selectedCurrency] ?? [], data.top_stats[selectedCurrency], money, label);
