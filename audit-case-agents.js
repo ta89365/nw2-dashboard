@@ -2,6 +2,8 @@
   const activeStatuses = new Set(["Open", "Waiting", "Final"]);
   const archivePending = new Set(["requested", "notified"]);
   const sessionUrl = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
+  // claude.ai/code/session_… 會開到 Claude Code；cowork/cse_… 會自己轉到同一個一般對話（Ben 12/21、12/22）。
+  const chatURL = (url) => url.replace(/^https:\/\/claude\.ai\/code\/session_([A-Za-z0-9]+)$/, "https://claude.ai/cowork/cse_$1");
   const isActive = (thread) => thread.archive_state === "active" && activeStatuses.has(thread.status);
   const isArchived = (thread) => thread.archive_state === "archived" || thread.status === "Closed";
 
@@ -63,7 +65,7 @@
         link.className = "nw2-target";
         link.textContent = `開啟現任案件 agent · V${version.version}`;
         link.setAttribute("aria-label", `${link.textContent}（${caseId}）`);
-        link.href = version.url;
+        link.href = chatURL(version.url);
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         card.append(link);

@@ -266,6 +266,9 @@ function button(label, enabled = true) {
   return node;
 }
 
+// claude.ai/code/session_… 會開到 Claude Code；cowork/cse_… 會自己轉到同一個一般對話（Ben 12/21、12/22）。
+const chatURL = (url) => url.replace(/^https:\/\/claude\.ai\/code\/session_([A-Za-z0-9]+)$/, "https://claude.ai/cowork/cse_$1");
+
 function link(label, url, className = "") {
   const node = element("a", label, className);
   node.href = url;
@@ -283,7 +286,7 @@ function versionsList(versions = []) {
     const dates = [dateText(houstonDay, version.started_at), dateText(houstonDay, version.retired_at)].filter(Boolean);
     const row = element("li", [`V${version.version}`, dates.join("–")].filter(Boolean).join(" · "));
     if (typeof version.url === "string" && /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/.test(version.url)) {
-      row.append(" · ", link("開啟", version.url, "nw2-target"));
+      row.append(" · ", link("開啟", chatURL(version.url), "nw2-target"));
     }
     list.append(row);
   }
@@ -316,7 +319,7 @@ function threadCard(thread, readOnly) {
   const actions = element("div", "", "actions");
   if (thread.area?.trim() !== "CASE") {
     if (thread.claude_url?.startsWith("https://claude.ai/")) {
-      actions.append(link("開啟現任對話", thread.claude_url, "button"));
+      actions.append(link("開啟現任對話", chatURL(thread.claude_url), "button"));
     } else if (!readOnly) {
       actions.append(button("開啟現任對話", false));
     }

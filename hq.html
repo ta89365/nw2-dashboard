@@ -529,10 +529,13 @@ function historyDates(row) {
   return `${start || "起日未登記"} – ${end || "訖日未登記"}`;
 }
 
+// claude.ai/code/session_… 會開到 Claude Code；cowork/cse_… 會自己轉到同一個一般對話（Ben 12/21、12/22）。
+const chatURL = (url) => url.replace(/^https:\/\/claude\.ai\/code\/session_([A-Za-z0-9]+)$/, "https://claude.ai/cowork/cse_$1");
+
 function historyLink(row) {
   if (row.url && /^https:\/\//i.test(row.url)) {
     const link = makeElement("a", "開啟", "history-link nw2-target");
-    link.href = row.url;
+    link.href = chatURL(row.url);
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.setAttribute("aria-label", `開啟 ${row.chat_name}`);

@@ -431,6 +431,8 @@ const PBC = [
 const fileRoles = { workpapers: '底稿', pbc_inbox: '收件區', staff_area: '工作區' };
 const fileKinds = { added: '新增', modified: '修改', moved: '疑似搬移', deleted: '移除', recent: '近期底稿' };
 const inactiveCases = new Set(['ange', 'hourloop']);
+// claude.ai/code/session_… 會開到 Claude Code；cowork/cse_… 會自己轉到同一個一般對話（Ben 12/21、12/22）。
+const chatURL = url => url.replace(/^https:\/\/claude\.ai\/code\/session_([A-Za-z0-9]+)$/, 'https://claude.ai/cowork/cse_$1');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clip = (v, n) => {
   const chars = Array.from(String(v ?? ''));
@@ -696,7 +698,7 @@ function threadBox(t, unique) {
   const log = bounded(rows(t.events), e => `<div class="log-entry"><time>${when(e.at)}</time>${clipped(unique(e.text, '討論線'), 36)}</div>`,
     3, '再看', '筆');
   const link = typeof t.claude_url === 'string' && t.claude_url.startsWith('https://claude.ai/')
-    ? `<a class="open-chat nw2-target" href="${esc(t.claude_url)}" target="_blank" rel="noopener noreferrer">開對話</a>` : '';
+    ? `<a class="open-chat nw2-target" href="${esc(chatURL(t.claude_url))}" target="_blank" rel="noopener noreferrer">開對話</a>` : '';
   return `<div class="thread">
     <div class="thread-top"><i class="lamp" data-s="${t.waiting_on}"></i><b>${esc(t.label || t.code)}</b>
       <span class="chip" data-w="${t.waiting_on}">${WAIT[t.waiting_on]}${t.waiting_text ? `：${esc(clip(t.waiting_text, 12))}` : ''}</span></div>
