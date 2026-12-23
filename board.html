@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d50.6 · Evening weather card: on a dry day the chance-of-rain strip is short (14px instead of 52px) and sits closer to the "No rain expected" line, so there is no big empty gap (Ben 12/23「雨量預測和文字之間再縮小一點距離 現在太高了」) -->
 <!-- dash-d50.5 · The big clock sits 18px lower, so the date line can wrap to two rows on the Surface (its Windows fonts are wider) without running into the clock (Ben 12/22 15:0x「時間拉下面一點 太擠了 下面明明還有空間」) -->
 <!-- dash-d50.4 · AI Usage page (0812): each card says when it was last read (Claude: read once a day at 17:37, Houston time) and the Codex card adds its 5-hour limit (Ben 12/22「部署 0812」) -->
 <!-- dash-d50.3 · The Taipei chip in the header shows Taipei's date too: "Taipei 11:45 · 12/2 星期三", in the same form as the Houston date beside it (Ben 12/21 13:2x「台北时间的那一小块，加一个台北时间的日期」) -->
@@ -37,7 +38,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d50.5-2026-12-22">
+<meta name="nw2-board" content="dash-d50.6-2026-12-23">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -940,6 +941,9 @@ body.night .dense .aqi{color:var(--ink)}
 .dense .wx-full .umbpill{padding:6px 11px}
 .dense .wx-full .rainx{font-size:12px}
 .dense .wx-full .bars{height:52px}
+/* dash-d50.6 (Ben 12/23): under 20% the bars are all 3px stubs with no label, so 52px of strip was empty space under the text */
+.dense .wx-full .chart.dry{margin-top:-4px}
+.dense .wx-full .chart.dry .bars{height:14px}
 .page-cols.dense{gap:var(--gap)}
 .page-cols.dense.tasks-grid>.stack>.card{flex:1 1 auto;min-height:0}
 .page-cols.dense .col.today .row{padding:4px}
@@ -1576,7 +1580,7 @@ Object.assign(BLOCKS, {
       <div class="wx-top">${wxIcon(kind, o.dense ? 27 : 54)}<div class="tmp">${temperature}°</div>
         ${o.dense ? `<div class="lbl" title="${fullForecast}">${forecast}<span class="wx-summary-full">${full}</span><span class="wx-summary-short">${concise}</span></div>` : `<div style="min-width:0;margin-left:4px"><div class="lbl">${forecast}</div><div class="hl">${o.day === 1 ? `${shortDay(v.tomorrow)} · ` : ''}H ${hi}° · L ${lo}°</div>${sun}</div>`}</div>
       <div class="wx-row">${rainNote}${o.dense ? '' : aqi}</div>
-      ${showRain ? `<div class="chart"><div class="bars">${bars}</div><div class="rainx"><span>${hh(ahead[0].h)}</span><span>Chance of rain</span><span>${hh(ahead.at(-1).h)}</span></div></div>` : ''}${o.dense ? aqi : ''}</section>`;
+      ${showRain ? `<div class="chart${o.full && peak.p < 20 ? ' dry' : ''}"><div class="bars">${bars}</div><div class="rainx"><span>${hh(ahead[0].h)}</span><span>Chance of rain</span><span>${hh(ahead.at(-1).h)}</span></div></div>` : ''}${o.dense ? aqi : ''}</section>`;
   },
   // Header stats: Overdue · To-Do Today · Meetings (next one) · Done Today
   stats: (v) => {
