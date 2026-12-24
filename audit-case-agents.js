@@ -74,5 +74,5 @@
     }
   }
 
-  window.nw2CaseAgents = { clear, render };
+  window.nw2CaseAgents = { clear, render, select };
 })();

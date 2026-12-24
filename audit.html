@@ -21,55 +21,55 @@
   body { margin:0; padding:20px var(--nw2-gutter, 16px) 40px; font:16px/1.45 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; color:var(--fg); background:var(--bg); overflow-wrap:anywhere; }
   header, main { max-width:960px; margin:0 auto; }
   header { margin-bottom:18px; }
-  nav, .heading, .chat, .actions, .edit-form { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+  nav, .heading, .actions, .edit-form, #filters { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
   nav { gap:8px 16px; margin-bottom:10px; }
   a { color:var(--link); }
   .heading { justify-content:space-between; align-items:baseline; }
   h1 { font-size:22px; margin:0; }
-  h2 { margin:0 0 10px; font-size:17px; color:var(--audit); }
-  h3, h4 { margin:0; }
-  h3 { font-size:16px; }
-  h4 { margin-bottom:6px; font-size:13px; color:var(--muted); }
-  section, #quota { margin-bottom:22px; }
-  .grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
-  .case { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; border:1px solid var(--line); border-radius:14px; padding:12px; }
-  .case + .case { margin-top:12px; }
-  .card { display:flex; flex-direction:column; min-width:0; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
-  .name { font-weight:700; }
+  h2, h3, h4 { margin:0; }
+  h2 { font-size:17px; }
   .meta, .message { font-size:13px; color:var(--muted); }
   .message:empty { display:none; }
-  .meter { display:flex; gap:8px; align-items:center; font-size:28px; font-weight:700; }
-  .meter.stale, .meter.missing { color:var(--muted); }
-  .badge { display:inline-block; padding:2px 7px; border-radius:6px; background:var(--t-surface-2, var(--line)); color:var(--fg); font-size:var(--nw2-meta-size, 12px); font-weight:700; }
-  .badge.rotation { color:var(--spawn); background:var(--spawn-bg); }
+  #quota { display:flex; flex-wrap:wrap; gap:2px 20px; margin-bottom:12px; }
+  #filters { margin-bottom:14px; }
+  .case { margin-bottom:14px; border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; }
+  .row { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 4fr) 240px; gap:4px 16px; align-items:center; padding:10px 14px; }
+  .row + .row, .case > h2 + .row { border-top:1px solid var(--line); }
+  .row.agent { background:var(--t-surface-2, var(--line)); }
+  .row.agent .name { font-size:17px; }
+  .name { font-weight:700; font-size:15px; overflow-wrap:anywhere; }
+  .next { font-size:14px; }
+  .next > .meta { white-space:nowrap; }
+  .row > .actions { justify-content:flex-end; flex-wrap:nowrap; }
+  .badge { display:inline-block; margin-inline-end:6px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--fg); font-size:var(--nw2-meta-size, 12px); font-weight:700; white-space:nowrap; }
+  .badge.ben, .badge.rotation { color:var(--spawn); background:var(--spawn-bg); border-color:var(--t-warn-border, var(--spawn)); }
   .button, input { min-height:44px; padding:8px 12px; border:1px solid var(--t-border-strong, var(--line)); border-radius:8px; background:var(--t-control, var(--card)); color:var(--t-control-text, var(--fg)); font:inherit; font-size:14px; }
-  .button { display:inline-flex; align-items:center; color:var(--link); border-color:var(--link); font-weight:700; cursor:pointer; text-decoration:none; }
+  .button { display:inline-flex; align-items:center; justify-content:center; color:var(--link); font-weight:700; white-space:nowrap; cursor:pointer; text-decoration:none; }
+  .button.primary, .button[aria-pressed="true"] { border-color:var(--link); }
+  .button[aria-pressed="true"] { background:var(--t-accent, var(--link)); color:var(--t-on-accent, #fff); }
+  .button.quiet { color:var(--muted); }
   .button:disabled { color:var(--muted); border-color:var(--line); cursor:default; }
-  .edit-form input { flex:1 1 160px; min-width:0; }
-  summary { min-height:44px; padding:10px 0; color:var(--link); cursor:pointer; }
-  #archive > summary { padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--fg); font-weight:700; }
+  .panel { grid-column:1 / -1; display:grid; gap:10px; padding-top:10px; border-top:1px dashed var(--line); }
+  .panel .button { white-space:normal; }
+  .edit-form input { flex:1 1 220px; min-width:0; }
+  .versions { margin:0; padding-inline-start:20px; font-size:13px; }
+  summary { min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); font-weight:700; cursor:pointer; }
   #archive[open] > summary { margin-bottom:12px; }
-  .versions ul { margin:0; padding-inline-start:20px; }
-  .versions li + li { margin-top:4px; }
+  [hidden] { display:none !important; }
+  @media (width >= 1600px) {
+    #active, #archived { columns:2; column-gap:14px; }
+    #active, #archived { margin-bottom:14px; }
+    .case { break-inside:avoid; }
+  }
   @media (width < 700px) {
     body { padding:14px 12px 32px; }
-    .grid { grid-template-columns:minmax(0, 1fr); }
+    .row { grid-template-columns:minmax(0, 1fr); padding:12px; }
+    .row > .actions { justify-content:flex-start; }
+    .row > .actions .button { flex:0 1 auto; }
   }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
   .nw2-nav .nw2-nav-links { margin-bottom: 0; }
   .nw2-nav .heading { flex: 1 1 auto; }
-  #quota { --nw2-cols-wide: 2; }
-  .case > h3 { grid-column: 1 / -1; }
-  .thread-area { grid-column: span var(--nw2-area-span, 1); }
-  .thread-area:has(article:nth-child(2)) { --nw2-area-span: min(2, var(--nw2-columns)); }
-  .thread-area:has(article:nth-child(3)), #archived .thread-area { --nw2-area-span: var(--nw2-columns); }
-  .thread-area > .grid {
-    --nw2-cols-tablet: var(--nw2-area-span, 1);
-    --nw2-cols-wide: var(--nw2-area-span, 1);
-  }
-  .card .actions > *, .card .edit-form > * { max-inline-size: 100%; }
-  #case-agents a { align-self:start; font-weight:700; }
-  #case-agent-nav[hidden] { display:none; }
 </style>
 <style>
 html.nw2-locked { color-scheme: light dark; }
@@ -103,23 +103,16 @@ html.nw2-locked body > .nw2-lock-form {
 </form>
 <header class="nw2-page nw2-nav">
   <nav class="nw2-nav-links" aria-label="相關頁面">
-    <a href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a><a id="case-agent-nav" href="#case-agents" hidden>案件 agent</a>
+    <a href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a>
   </nav>
   <div class="heading"><h1>審計討論線</h1><div id="updated" class="meta"></div></div>
 </header>
 <main class="nw2-page">
   <div id="notice" class="message" role="status"></div>
   <div id="content" hidden>
-    <div id="quota" class="grid nw2-grid" role="group" aria-label="週用量"></div>
-    <section id="case-agents" aria-labelledby="case-agent-heading" tabindex="-1">
-      <h2 id="case-agent-heading">案件 agent</h2>
-      <div class="message case-agent-status" role="status">目前無法讀取案件 agent，請稍後重新整理。</div>
-      <div class="grid nw2-grid case-agent-list"></div>
-    </section>
-    <section aria-labelledby="active-heading">
-      <h2 id="active-heading">Active · 進行中</h2>
-      <div id="active"></div>
-    </section>
+    <div id="quota" class="meta" role="group" aria-label="週用量"></div>
+    <div id="filters" role="group" aria-label="只看等誰"></div>
+    <section id="active" aria-label="進行中"></section>
     <details id="archive">
       <summary id="archive-summary">Archive · 已結案</summary>
       <div id="archived"></div>
@@ -195,6 +188,9 @@ const API = "https://saqlqwushpkdtwsnebed.supabase.co/functions/v1/audit-threads
 const STORAGE = "nw2.key";
 const PENDING = "結案中（等對話收尾）";
 const ACTIVE_STATES = new Set(["active", "requested", "notified"]);
+const WAITING = { Ben: "等你", staff: "等同事", "客戶": "等客戶", Codex: "Codex 在做" };
+const AREAS = { "1000_General": "1000 一般", "2000_TB": "2000 TB", "3000_Report": "3000 報告", "4000-7000_WP": "4000–7000 底稿", "8000_Perm": "8000 永久" };
+const AUDIENCES = { Client: "客戶", Partner: "合夥人" };
 const THREAD_STATUS = { Open: "進行中", Waiting: "等待中", Final: "已定稿", Closed: "已結案" };
 const dateOptions = { timeZone: "America/Chicago", month: "2-digit", day: "2-digit" };
 const houstonDay = new Intl.DateTimeFormat("en-US", dateOptions);
@@ -206,11 +202,13 @@ const notice = byId("notice");
 const keyForm = byId("key-form");
 const keyInput = byId("key-in");
 const content = byId("content");
-const caseAgentSection = byId("case-agents");
 const edits = new Map();
 let key = null;
 try { key = localStorage.getItem(STORAGE); } catch {}
 let feedRequest = 0;
+let activeThreads = [];
+let filter = "";
+let clientNames = new Map();
 let proof;
 
 function element(tag, text = "", className = "") {
@@ -232,8 +230,9 @@ function askKey(message = 'Wrong password. Try again.') {
   ++feedRequest;
   edits.clear();
   content.hidden = true;
-  byId("case-agent-nav").hidden = true;
-  window.nw2CaseAgents?.clear(caseAgentSection);
+  activeThreads = [];
+  filter = "";
+  byId("filters").replaceChildren();
   byId("active").replaceChildren();
   byId("archived").replaceChildren();
   byId("quota").replaceChildren();
@@ -242,19 +241,12 @@ function askKey(message = 'Wrong password. Try again.') {
   notice.textContent = "";
 }
 
-function quotaCard(label, quota) {
-  const card = element("div", "", "card");
+function quotaText(label, quota) {
   const used = quota?.used_pct;
-  const value = element("div", used == null ? "無讀數" : `${used}%`, "meter");
-  if (used == null) value.classList.add("missing");
-  if (quota?.stale) {
-    value.classList.add("stale");
-    value.append(element("span", "過期", "badge"));
-  }
   const resets = dateText(houstonTime, quota?.resets_at);
-  card.append(element("div", label, "name"), value);
-  if (resets) card.append(element("div", `休士頓 ${resets} 重置`, "meta"));
-  return card;
+  const text = [`${label} 週用量 ${used == null ? "無讀數" : `${used}%`}`, quota?.stale ? "讀數過期" : "",
+    resets ? `${resets} 重置` : ""].filter(Boolean).join(" · ");
+  return element("span", text);
 }
 
 const validGptLink = (url) => typeof url === "string" && /^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(url);
@@ -280,8 +272,8 @@ function link(label, url, className = "") {
 function versionsList(versions = []) {
   const previous = versions.filter((version) => version.status !== "Current");
   if (!previous.length) return null;
-  const details = element("details", "", "versions");
-  const list = element("ul");
+  const block = element("div");
+  const list = element("ul", "", "versions");
   for (const version of previous) {
     const dates = [dateText(houstonDay, version.started_at), dateText(houstonDay, version.retired_at)].filter(Boolean);
     const row = element("li", [`V${version.version}`, dates.join("–")].filter(Boolean).join(" · "));
@@ -290,8 +282,8 @@ function versionsList(versions = []) {
     }
     list.append(row);
   }
-  details.append(element("summary", "舊版對話"), list);
-  return details;
+  block.append(element("div", "舊版對話", "meta"), list);
+  return block;
 }
 
 async function post(payload, fallback) {
@@ -307,41 +299,94 @@ async function post(payload, fallback) {
   return body;
 }
 
-function threadCard(thread, readOnly) {
-  const card = element("article", "", "card");
-  const title = element("div", "", "name");
-  title.append(element("span", thread.title), " ", element("span", `文件 ${thread.current_version ?? "—"}`, "badge"));
-  const chat = element("div", "", "meta chat");
-  chat.append(element("span", thread.chat_version == null ? "尚無對話版次" : `對話 V${thread.chat_version}`, "badge"));
-  if (thread.chat_name) chat.append(element("span", thread.chat_name));
-  if (thread.rotation_due) chat.append(element("span", "該換代", "badge rotation"), element("span", thread.rotation_due));
+const isCase = (thread) => thread.area?.trim() === "CASE";
+const clientOf = (caseId) => caseId?.trim().split("_")[0] || "";
+const pending = (thread) => (edits.get(thread.code)?.archiveState ?? thread.archive_state) !== "active";
 
-  const actions = element("div", "", "actions");
-  if (thread.area?.trim() !== "CASE") {
-    if (thread.claude_url?.startsWith("https://claude.ai/")) {
-      actions.append(link("開啟現任對話", chatURL(thread.claude_url), "button"));
-    } else if (!readOnly) {
-      actions.append(button("開啟現任對話", false));
-    }
-  }
-  if (validGptLink(thread.gpt_url)) {
-    actions.append(link("開 GPT", thread.gpt_url, "button"));
-  } else if (!readOnly) {
-    actions.append(button("開 GPT", false));
-  }
-
-  const status = THREAD_STATUS[thread.status] ?? thread.status;
-  card.append(title, element("div", thread.code, "meta"),
-    element("div", `${status} · ${thread.version_by ?? "—"}`, "meta"), chat, actions);
-  const previous = versionsList(thread.versions);
-  if (previous) card.append(previous);
-  if (!readOnly) addThreadControls(thread, card, actions);
-  return card;
+// 登記的長名稱是「代碼｜客戶 年度｜主題｜交付物｜對象」。頁面已經分客戶，只留主題與交付物。
+function describe(thread) {
+  const parts = String(thread.title ?? "").split(/\s*[|｜]\s*/).filter(Boolean);
+  const full = parts.length >= 4 && parts[0] === thread.code;
+  const year = /-FY(\d{2})-/.exec(thread.code)?.[1];
+  const area = thread.area?.trim();
+  const audience = full && parts.at(-1) !== "Self" ? `給${AUDIENCES[parts.at(-1)] ?? ` ${parts.at(-1)}`}` : "";
+  return {
+    name: full ? parts.slice(2, -1).join(" · ") : thread.title,
+    meta: [year && `FY${year}`, AREAS[area] ?? area, thread.current_version, audience].filter(Boolean).join(" · "),
+  };
 }
 
-function addThreadControls(thread, card, actions) {
+function nextStep(thread, readOnly) {
+  const box = element("div", "", "next");
+  if (readOnly) return box;
+  if (pending(thread)) box.append(element("span", PENDING, "badge"));
+  else if (thread.status === "Final") box.append(element("span", THREAD_STATUS.Final, "badge"));
+  else {
+    const waiting = WAITING[thread.waiting_on];
+    if (waiting) box.append(element("span", waiting, thread.waiting_on === "Ben" ? "badge ben" : "badge"));
+    if (thread.rotation_due) {
+      const badge = element("span", "該換代", "badge rotation");
+      badge.title = thread.rotation_due;
+      box.append(badge);
+    }
+  }
+  box.append(element("span", thread.next_step || "還沒登記下一步", thread.next_step ? "" : "meta"));
+  const day = dateText(houstonDay, thread.updated_at);
+  if (day) box.append(" ", element("span", `${day} 更新`, "meta"));
+  return box;
+}
+
+function threadRow(thread, readOnly, agent) {
+  const row = element("article", "", agent ? "row agent" : "row");
+  row.dataset.code = thread.code;
+  const { name, meta } = describe(thread);
+  const label = element("div");
+  label.append(element(agent ? "h2" : "h3", agent ? agent.client : name, "name"),
+    element("div", agent ? "案件 agent · 整案進度與缺件問這裡" : meta, "meta"));
+
+  const actions = element("div", "", "actions");
+  if (agent) {
+    if (agent.version) {
+      const open = link("開啟案件對話", chatURL(agent.version.url), "button primary");
+      open.setAttribute("aria-label", `開啟現任案件 agent · V${agent.version.version}（${agent.client}）`);
+      actions.append(open);
+    } else actions.append(element("span", agent.message, "meta"));
+  } else if (thread.claude_url?.startsWith("https://claude.ai/")) {
+    actions.append(link("開啟對話", chatURL(thread.claude_url), "button primary"));
+  }
+  if (validGptLink(thread.gpt_url)) actions.append(link("開 GPT", thread.gpt_url, "button"));
+  if (!actions.childElementCount) actions.append(element("span", "還沒開對話", "meta"));
+
+  const panel = element("div", "", "panel");
+  panel.id = `more-${thread.code}`;
+  const chat = thread.chat_version == null ? "尚無對話版次" : `對話 V${thread.chat_version}`;
+  panel.append(element("div", [thread.code, THREAD_STATUS[thread.status] ?? thread.status, chat,
+    thread.version_by && `文件由 ${thread.version_by} 出`, thread.rotation_due].filter(Boolean).join(" · "), "meta"));
+  if (!readOnly) addThreadControls(thread, panel);
+  const previous = versionsList(thread.versions);
+  if (previous) panel.append(previous);
+
+  const edit = edits.get(thread.code);
+  const more = button("更多");
+  more.classList.add("quiet");
+  more.setAttribute("aria-controls", panel.id);
+  const show = (open) => {
+    panel.hidden = !open;
+    more.setAttribute("aria-expanded", String(open));
+    more.textContent = open ? "收起" : "更多";
+    if (edit) edit.open = open;
+  };
+  more.addEventListener("click", () => show(panel.hidden));
+  show(Boolean(edit?.open));
+  actions.append(more);
+  row.append(label, nextStep(thread, readOnly), actions, panel);
+  return row;
+}
+
+function addThreadControls(thread, panel) {
   const edit = edits.get(thread.code) ?? { busy: false, feedback: "" };
   edits.set(thread.code, edit);
+  if (thread.archive_state !== "active") delete edit.archiveState;
   const feedback = element("div", "", "message");
   feedback.setAttribute("role", "status");
   const state = element("div", "", "message");
@@ -351,16 +396,19 @@ function addThreadControls(thread, card, actions) {
     edit.render();
   };
 
-  const notebook = button(`複製「接續 ${thread.code}」`, thread.notebook_seeded);
-  const starter = button("複製 Codex 啟動句", Boolean(thread.codex_starter));
-  const copy = async (text) => {
-    try { await navigator.clipboard.writeText(text); show("已複製"); }
-    catch { show("複製失敗"); }
+  const copies = element("div", "", "actions");
+  const copy = (label, text) => {
+    const node = button(label);
+    node.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(text); show("已複製"); }
+      catch { show("複製失敗"); }
+    });
+    copies.append(node);
   };
-  notebook.addEventListener("click", () => void copy(`接續 ${thread.code}`));
-  starter.addEventListener("click", () => void copy(thread.codex_starter));
+  if (thread.notebook_seeded) copy(`複製「接續 ${thread.code}」`, `接續 ${thread.code}`);
+  if (thread.codex_starter) copy("複製 Codex 啟動句", thread.codex_starter);
   const archive = button("結案 Archive");
-  actions.append(notebook, starter, archive);
+  copies.append(archive);
 
   const form = element("form", "", "edit-form");
   const input = element("input");
@@ -373,7 +421,7 @@ function addThreadControls(thread, card, actions) {
   save.type = "submit";
   form.noValidate = true;
   form.append(input, save);
-  card.append(state, form, feedback);
+  panel.append(copies, form, state, feedback);
 
   edit.render = () => {
     const archiveState = edit.archiveState ?? thread.archive_state;
@@ -422,44 +470,69 @@ function addThreadControls(thread, card, actions) {
     void submit({ action: "archive" }, "送出結案請求中…", "結案請求失敗，請稍後再試。", ({ state }) => {
       edit.archiveState = state === "already_closed" ? "archived" : "requested";
       show("");
-      if (thread.area?.trim() === "CASE" || state === "already_closed") void load(true);
+      if (isCase(thread) || state === "already_closed") void load(true);
     });
   });
 }
 
-function groups(threads, readOnly = false) {
-  const cases = new Map();
+// 一個客戶一張卡：第一列是案件 agent，下面一條線一列，等你的排前面。
+function clients(threads, readOnly = false) {
+  const byClient = new Map();
   for (const thread of threads) {
-    const caseId = thread.case_id?.trim() || "";
-    const area = readOnly ? "" : thread.area?.trim() || "";
-    if (!cases.has(caseId)) cases.set(caseId, new Map());
-    const areas = cases.get(caseId);
-    if (!areas.has(area)) areas.set(area, []);
-    areas.get(area).push(thread);
+    const client = clientOf(thread.case_id);
+    if (!byClient.has(client)) byClient.set(client, []);
+    byClient.get(client).push(thread);
   }
-  return Array.from(cases, ([caseId, areas]) => {
-    const group = element("div", "", "case nw2-grid");
-    group.append(element("h3", caseId || "未分案件"));
-    for (const [area, members] of areas) {
-      const grid = element("div", "", "grid nw2-grid");
-      for (const thread of members) {
-        const edit = edits.get(thread.code);
-        if (edit && thread.archive_state !== "active") delete edit.archiveState;
-        grid.append(threadCard(thread, readOnly));
-      }
-      const areaGroup = element("div", "", "thread-area");
-      if (!readOnly) areaGroup.append(element("h4", area || "未分區"));
-      areaGroup.append(grid);
-      group.append(areaGroup);
+  const agents = readOnly ? [] : window.nw2CaseAgents?.select(threads) ?? [];
+  const rank = (thread) => pending(thread) || thread.status === "Final" ? 2 : thread.waiting_on === "Ben" ? 0 : 1;
+  const order = (a, b) => rank(a) - rank(b) || a.code.localeCompare(b.code);
+  return [...byClient].sort(([a], [b]) => !a - !b || a.localeCompare(b, "zh-Hant", { numeric: true })).map(([client, members]) => {
+    const cases = readOnly ? [] : members.filter(isCase);
+    const name = clientNames.get(client) || client || "未分案件";
+    const card = element("section", "", "case");
+    card.setAttribute("aria-label", name);
+    if (!cases.length) {
+      const heading = element("h2", name, "row");
+      card.append(heading);
     }
-    return group;
+    for (const thread of cases) {
+      const entry = agents.find(({ caseId }) => caseId === thread.case_id?.trim());
+      card.append(threadRow(thread, readOnly, { client: name, message: "尚無可用的現任連結", ...entry }));
+    }
+    for (const thread of members.filter((item) => readOnly || !isCase(item)).sort(order)) {
+      card.append(threadRow(thread, readOnly));
+    }
+    return card;
   });
+}
+
+// 案件 agent 的長名稱第二段是「客戶 FY年度」，拿來當客戶名稱。
+function readClientNames(threads) {
+  clientNames = new Map();
+  for (const thread of threads.filter(isCase)) {
+    const parts = String(thread.title ?? "").split(/\s*[|｜]\s*/);
+    if (parts.length >= 4) clientNames.set(clientOf(thread.case_id), parts[1].replace(/\s*FY\d{4}.*$/, ""));
+  }
+}
+
+function renderActive() {
+  const kinds = Object.keys(WAITING).map((kind) => [kind, activeThreads.filter((thread) =>
+    thread.waiting_on === kind && !pending(thread) && thread.status !== "Final").length]).filter(([, count]) => count);
+  if (filter && !kinds.some(([kind]) => kind === filter)) filter = "";
+  byId("filters").replaceChildren(...[["", activeThreads.length], ...kinds].map(([kind, count]) => {
+    const node = button(`${kind ? WAITING[kind] : "全部"} ${count}`);
+    node.setAttribute("aria-pressed", String(kind === filter));
+    node.addEventListener("click", () => { filter = kind; renderActive(); });
+    return node;
+  }));
+  const shown = filter ? activeThreads.filter((thread) => thread.waiting_on === filter && !pending(thread) && thread.status !== "Final")
+    : activeThreads;
+  byId("active").replaceChildren(...(shown.length ? clients(shown) : [element("div", "目前沒有進行中的討論線", "meta")]));
 }
 
 async function load(refresh = false) {
   if (!key) return;
   const request = ++feedRequest;
-  if (refresh) window.nw2CaseAgents?.clear(caseAgentSection, "正在讀取案件 agent…");
   const candidate = await pageLock.begin(key);
   if (request !== feedRequest) return;
   proof = candidate;
@@ -474,7 +547,6 @@ async function load(refresh = false) {
       return;
     }
     if (response.status === 404) {
-      window.nw2CaseAgents?.clear(caseAgentSection, "案件 agent 尚未啟用。");
       if (pageLock.recover(proof)) notice.textContent = "尚未啟用";
       return;
     }
@@ -483,22 +555,20 @@ async function load(refresh = false) {
     if (request !== feedRequest) return;
     const active = threads.filter((thread) => ACTIVE_STATES.has(thread.archive_state));
     const archived = threads.filter((thread) => thread.archive_state === "archived");
-    window.nw2CaseAgents?.render(caseAgentSection, threads);
-    byId("quota").replaceChildren(quotaCard("Claude Max 週用量", quota?.claude_max_week),
-      quotaCard("Codex 週用量", quota?.codex_week));
-    byId("active").replaceChildren(...(active.length ? groups(active) : [element("div", "目前沒有進行中的討論線", "meta")]));
-    byId("archived").replaceChildren(...(archived.length ? groups(archived, true) : [element("div", "目前沒有已結案的討論線", "meta")]));
+    byId("quota").replaceChildren(quotaText("Claude", quota?.claude_max_week), quotaText("Codex", quota?.codex_week));
+    activeThreads = active;
+    readClientNames(threads);
+    renderActive();
+    byId("archived").replaceChildren(...(archived.length ? clients(archived, true) : [element("div", "目前沒有已結案的討論線", "meta")]));
     byId("archive-summary").textContent = `Archive · 已結案 · ${archived.length} 條`;
     const updated = dateText(houstonTime, generated_at);
     byId("updated").textContent = updated ? `休士頓 ${updated} 更新` : "";
     content.hidden = false;
-    byId("case-agent-nav").hidden = false;
     notice.textContent = "";
     try { localStorage.setItem(STORAGE, key); } catch {}
     pageLock.accept(proof);
   } catch {
     if (request !== feedRequest) return;
-    window.nw2CaseAgents?.clear(caseAgentSection, "目前無法讀取案件 agent，請稍後重新整理。");
     if (pageLock.recover(proof)) notice.textContent = "讀不到討論線，請稍後再試";
   }
 }
