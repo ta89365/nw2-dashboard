@@ -27,7 +27,9 @@
       v12（NW2-Build V64 2026-12-15，Ben：「现在是把最上面的对话拿掉，但下面没有动，所以右边多了一个空白，为什么不要直接调整好？」）：
          入口與對話區都改成「整組並排」：每組是一塊、寬度照卡片數，同一列放得下就並排，每一列都排滿、不留空格；
          手機兩欄時單數的最後一張占滿一列；對話區超過 4 張的組（NW2）自己一整列，電腦 4 欄、平板 2 欄、手機 1 欄。
-      v13（0916）：Inbox 下方集中臨時對話與臨時角色，結束後可就地復原，近七天紀錄在頁尾。 -->
+      v13（0916）：Inbox 下方集中臨時對話與臨時角色，結束後可就地復原，近七天紀錄在頁尾。
+      v14（NW2-Board V8 2026-12-24，Ben：「它现在设计的版面有一点大」）：
+         臨時區一個 agent 一小格：名稱、用途、「開啟」、「更多」。GPT、複製連結、歷代、建立日期、結束收進「更多」。每一列都排滿。 -->
 <style>
   :root {
     color-scheme: var(--t-color-scheme, light dark);
@@ -86,25 +88,26 @@
   .retired-history { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
   .retired-history > summary { font-size:14px; font-weight:700; }
   .retired-history > .history-panel:not(:empty) { margin-top:8px; }
-  #temp-grid { --nw2-cols-phone:1; --nw2-cols-tablet:min(var(--n), 2); --nw2-cols-wide:var(--n); --nw2-cols-max:var(--n); }
+  /* flex 讓每一列自己排滿，張數不同也不留空格。 */
+  #temp-grid { display:flex; flex-wrap:wrap; gap:10px 12px; }
+  #temp-grid > * { flex:1 1 min(300px, 100%); }
+  #temp-grid:has([aria-expanded="true"]) { align-items:flex-start; }
   #temp-grid > *, .temp-line { min-width:0; overflow-wrap:anywhere; }
-  #temp-grid:not(.paired) > .card:not(.temp-role) { align-self:start; }
+  .temp-card { padding:10px 10px 10px 14px; justify-content:center; }
+  .temp-row { display:flex; align-items:center; gap:8px; }
+  .temp-row > div { flex:1; min-width:0; }
+  .temp-row .open { margin:0; padding:8px 14px; justify-content:center; }
+  .temp-card .name { font-size:16px; gap:2px 8px; }
+  .temp-row > :is(a, button) { flex:none; }
+  .temp-panel { display:grid; gap:8px; padding-top:8px; border-top:1px dashed var(--line); }
+  .temp-panel[hidden] { display:none; }
   .temp-actions, .temp-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-  .temp-actions { margin-top:auto; justify-content:space-between; }
-  .temp-line { align-self:start; padding-block:6px; font-size:14px; }
+  .temp-actions { justify-content:space-between; }
+  .temp-line { padding-block:6px; font-size:14px; }
   .temp-line button { margin-left:auto; }
-  .temp-line + .temp-line { border-top:1px solid var(--line); }
+  #recent-temp .temp-line + .temp-line { border-top:1px solid var(--line); }
   #temp-undo:not(:empty) { margin-bottom:18px; }
   .temp-error { flex-basis:100%; color:var(--spawn); }
-  @media (700px <= width < 1200px) {
-    #temp-grid > :last-child:nth-child(3) { grid-column:1 / -1; }
-  }
-  /* 一張角色卡約等高於兩張一般卡，寬螢幕並排時讓它跨兩列。 */
-  @media (min-width:1200px) {
-    #temp-grid.paired { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-    #temp-grid.paired > .temp-role { grid-area:1 / 2 / 3 / 3; }
-    #temp-grid.paired > .temp-role:first-child { grid-column:1; }
-  }
   .history-list { list-style:none; margin:0; padding:0; font-size:13px; }
   .history-list li { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; justify-content:space-between; padding:6px 0; }
   .history-list li + li { border-top:1px solid var(--line); }
@@ -223,7 +226,7 @@ html.nw2-locked body > .nw2-lock-form {
   <a id="inbox-claude" class="gpt-action nw2-target" aria-label="NW2-Inbox：開啟 Claude" hidden>開啟 Claude</a>
   <section id="temp-agents" aria-labelledby="temp-heading" hidden>
     <h2 id="temp-heading"><span class="dot" style="background:var(--audit)"></span>臨時</h2>
-    <div class="grid nw2-grid" id="temp-grid"></div>
+    <div id="temp-grid"></div>
   </section>
   <div id="temp-undo" role="status"></div>
   <section id="history-date-results" aria-labelledby="history-date-heading" hidden>
@@ -447,33 +450,44 @@ function gptOnlyCard({ role, has_gpt }, cls) {
   </div>`;
 }
 
-function card(r, cls, current, claudeRemaining, temp = null) {
-  const spawning = r.status !== "Current";
-  const ver = r.version ?? (r.chat_name || "").split(" V").pop();
+// 一般角色卡與臨時區共用：GPT 控制、複製連結、歷代。
+function roleTools(r, current, claudeRemaining) {
   const link = esc(r.link);
   const gptDefault = r.default_engine === "gpt";
-  const entry = gptDefault ? `<a class="open nw2-target" href="${link}">開啟 GPT 版</a>` : current?.has_url === true
-    ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟現任 " : "開啟 "}${esc(current.chat_name)}</a>`
-    : '<div class="role">現任連結未登記。可先複製固定入口，登記後即可使用。</div>';
   const claudeEntry = gptDefault && current?.has_url === true
     ? `<a class="gpt-action nw2-target" href="${esc(claudeURL(r.role))}">開啟 Claude（${esc(current.chat_name)}）</a>` : "";
   const quota = Number.isFinite(claudeRemaining) && claudeRemaining >= 0 && claudeRemaining <= 100
     ? `（Claude 週額度剩 ${claudeRemaining}%）` : "";
-  return `<div class="card ${spawning ? "spawning" : ""}${temp ? " temp-role" : ""}">
-    <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
-    <div class="role">${esc(temp?.purpose ?? (Object.hasOwn(DESC, r.role) ? DESC[r.role] : "對話入口"))}</div>
-    ${entry}
-    <div class="gpt-controls">${claudeEntry}${spawning && current ? "" : gptActions(r.role, r.has_gpt)}
-      <span class="hint">${gptDefault ? "預設 GPT" + quota : "預設引擎 Claude"}</span>
-    </div>
-    <div class="meta"><span>${spawning ? "接班人出生中，開始於 " + esc(fmt(r.spawned_local)) : "這一版從 " + esc(fmt(r.started_local)) + " 起"}</span>
-      <button type="button" class="copy" data-link="${link}">複製連結</button></div>
-    <label class="role copy-manual" hidden>請手動複製固定連結<input type="text" readonly value="${link}"></label>
+  return {
+    controls: `${claudeEntry}${r.status !== "Current" && current ? "" : gptActions(r.role, r.has_gpt)}
+      <span class="hint">${gptDefault ? "預設 GPT" + quota : "預設引擎 Claude"}</span>`,
+    copy: `<button type="button" class="copy" data-link="${link}">複製連結</button>`,
+    history: `<label class="role copy-manual" hidden>請手動複製固定連結<input type="text" readonly value="${link}"></label>
     <details class="history" data-role="${esc(r.role)}">
       <summary>歷代</summary>
       <div class="history-panel"></div>
-    </details>
-    ${temp ? tempActions(temp) : ""}
+    </details>`,
+  };
+}
+
+const versionOf = (r) => r.version ?? (r.chat_name || "").split(" V").pop();
+
+function card(r, cls, current, claudeRemaining) {
+  const spawning = r.status !== "Current";
+  const link = esc(r.link);
+  const entry = r.default_engine === "gpt" ? `<a class="open nw2-target" href="${link}">開啟 GPT 版</a>` : current?.has_url === true
+    ? `<a class="open nw2-target" href="${link}">${spawning ? "開啟現任 " : "開啟 "}${esc(current.chat_name)}</a>`
+    : '<div class="role">現任連結未登記。可先複製固定入口，登記後即可使用。</div>';
+  const tools = roleTools(r, current, claudeRemaining);
+  return `<div class="card ${spawning ? "spawning" : ""}">
+    <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(versionOf(r))}</span></div>
+    <div class="role">${esc(Object.hasOwn(DESC, r.role) ? DESC[r.role] : "對話入口")}</div>
+    ${entry}
+    <div class="gpt-controls">${tools.controls}
+    </div>
+    <div class="meta"><span>${spawning ? "接班人出生中，開始於 " + esc(fmt(r.spawned_local)) : "這一版從 " + esc(fmt(r.started_local)) + " 起"}</span>
+      ${tools.copy}</div>
+    ${tools.history}
   </div>`;
 }
 
@@ -862,6 +876,27 @@ const justEnded = new Set();
 const changingTemp = new Set();
 let roster;
 
+// 平常只露出名稱、用途和「開啟」，其餘收在「更多」。
+function tempCard(t, r, claudeRemaining) {
+  const tools = r && roleTools(r, r, claudeRemaining);
+  const gptDefault = r?.default_engine === "gpt";
+  const name = esc(r?.chat_name || t.name);
+  const open = r && !gptDefault && r.has_url !== true ? '<span class="hint">連結未登記</span>'
+    : `<a class="open nw2-target" href="${esc(r ? r.link : t.link)}"${r ? "" : ' target="_blank" rel="noopener noreferrer"'} aria-label="${gptDefault ? "開啟 GPT 版" : "開啟"} ${name}">${gptDefault ? "開啟 GPT" : "開啟"}</a>`;
+  return `<div class="card temp-card${r ? " temp-role" : ""}">
+    <div class="temp-row">
+      <div><div class="name"><span>${esc(t.name)}</span>${r ? `<span class="ver">V${esc(versionOf(r))}</span>` : ""}</div>
+        <div class="role">${esc(t.purpose)}</div></div>
+      ${open}
+      <button type="button" class="copy" data-temp-more aria-expanded="false" aria-controls="temp-panel-${esc(t.id)}">更多</button>
+    </div>
+    <div class="temp-panel" id="temp-panel-${esc(t.id)}" hidden>
+      ${r ? `<div class="gpt-controls">${tools.controls}${tools.copy}</div>${tools.history}` : ""}
+      ${tempActions(t)}
+    </div>
+  </div>`;
+}
+
 function tempActions(t) {
   return `<div class="temp-actions" data-temp-id="${esc(t.id)}">
     <span class="hint">建立於 ${esc(t.created_local.slice(0, 10))}</span>
@@ -890,30 +925,31 @@ function renderTemps(agents, currents, quota) {
     if (t.role) {
       const row = currents.get(t.role);
       if (!row || moved.has(t.role)) continue;
-      const group = GROUPS.find((g) => g.test(row));
-      slots.push(card(row, group.cls, row, quota, t));
+      slots.push(tempCard(t, row, quota));
       moved.add(t.role);
     } else {
       if (!/^https:\/\/claude\.ai\/(cowork\/cse_[A-Za-z0-9]+|chat\/[0-9a-f-]{36})$/i.test(t.link)) continue;
-      slots.push(`<div class="card">
-        <div class="name">${esc(t.name)}</div>
-        <div class="role">${esc(t.purpose)}</div>
-        <a class="open nw2-target" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">開啟</a>
-        ${tempActions(t)}
-      </div>`);
+      slots.push(tempCard(t));
     }
     active++;
   }
   tempSection.hidden = !active;
-  tempGrid.style.setProperty("--n", Math.min(4, slots.length));
   tempGrid.innerHTML = active ? slots.join("") : "";
-  tempGrid.classList.toggle("paired", slots.length === 3 && tempGrid.querySelectorAll(".temp-role").length === 1);
   tempUndo.innerHTML = active ? "" : slots.join("");
   recentTemp.hidden = !recent.length;
   recentTemp.querySelector(".history-panel").innerHTML = recent
     .sort((a, b) => b.ended_local.localeCompare(a.ended_local)).map((t) => tempLine(t, false)).join("");
   return { moved, active };
 }
+
+tempGrid.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-temp-more]");
+  if (!button) return;
+  const open = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(open));
+  button.textContent = open ? "收起" : "更多";
+  button.closest(".card").querySelector(".temp-panel").hidden = !open;
+});
 
 launchpad.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-temp]");

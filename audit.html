@@ -51,8 +51,11 @@
   .button:disabled { color:var(--muted); border-color:var(--line); cursor:default; }
   .panel { grid-column:1 / -1; display:grid; gap:10px; padding-top:10px; border-top:1px dashed var(--line); }
   .panel .button { white-space:normal; }
+  .panel > .actions:empty { display:none; }
   .edit-form input { flex:1 1 220px; min-width:0; }
-  .versions { margin:0; padding-inline-start:20px; font-size:13px; }
+  .versions { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+  .versions .button { font-size:13px; }
+  .versions .meta { display:inline-flex; align-items:center; min-height:44px; padding:0 4px; }
   summary { min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); font-weight:700; cursor:pointer; }
   #archive[open] > summary { margin-bottom:12px; }
   [hidden] { display:none !important; }
@@ -269,21 +272,34 @@ function link(label, url, className = "") {
   return node;
 }
 
-function versionsList(versions = []) {
-  const previous = versions.filter((version) => version.status !== "Current");
+// 舊版對話平常只留一個按鈕，按了才列出來，一版一格橫著排。
+function oldVersions(thread) {
+  const previous = (thread.versions ?? []).filter((version) => version.status !== "Current");
   if (!previous.length) return null;
-  const block = element("div");
   const list = element("ul", "", "versions");
+  list.id = `old-${thread.code}`;
   for (const version of previous) {
     const dates = [dateText(houstonDay, version.started_at), dateText(houstonDay, version.retired_at)].filter(Boolean);
-    const row = element("li", [`V${version.version}`, dates.join("–")].filter(Boolean).join(" · "));
+    const label = [`V${version.version}`, dates.join("–")].filter(Boolean).join(" · ");
+    const row = element("li");
     if (typeof version.url === "string" && /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/.test(version.url)) {
-      row.append(" · ", link("開啟", chatURL(version.url), "nw2-target"));
-    }
+      const open = link(label, chatURL(version.url), "button");
+      open.setAttribute("aria-label", `開啟舊版 ${label}`);
+      row.append(open);
+    } else row.append(element("span", label, "meta"));
     list.append(row);
   }
-  block.append(element("div", "舊版對話", "meta"), list);
-  return block;
+  const toggle = button("");
+  toggle.classList.add("quiet");
+  toggle.setAttribute("aria-controls", list.id);
+  const show = (open) => {
+    list.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.textContent = open ? "收起舊版" : `舊版對話 ${previous.length}`;
+  };
+  toggle.addEventListener("click", () => show(list.hidden));
+  show(false);
+  return { toggle, list, fold: () => show(false) };
 }
 
 async function post(payload, fallback) {
@@ -362,9 +378,12 @@ function threadRow(thread, readOnly, agent) {
   const chat = thread.chat_version == null ? "尚無對話版次" : `對話 V${thread.chat_version}`;
   panel.append(element("div", [thread.code, THREAD_STATUS[thread.status] ?? thread.status, chat,
     thread.version_by && `文件由 ${thread.version_by} 出`, thread.rotation_due].filter(Boolean).join(" · "), "meta"));
-  if (!readOnly) addThreadControls(thread, panel);
-  const previous = versionsList(thread.versions);
-  if (previous) panel.append(previous);
+  const old = oldVersions(thread);
+  const controls = element("div", "", "actions");
+  panel.append(controls);
+  if (old) panel.append(old.list);
+  if (!readOnly) addThreadControls(thread, panel, controls);
+  if (old) controls.append(old.toggle);
 
   const edit = edits.get(thread.code);
   const more = button("更多");
@@ -372,6 +391,7 @@ function threadRow(thread, readOnly, agent) {
   more.setAttribute("aria-controls", panel.id);
   const show = (open) => {
     panel.hidden = !open;
+    if (!open) old?.fold();
     more.setAttribute("aria-expanded", String(open));
     more.textContent = open ? "收起" : "更多";
     if (edit) edit.open = open;
@@ -383,7 +403,7 @@ function threadRow(thread, readOnly, agent) {
   return row;
 }
 
-function addThreadControls(thread, panel) {
+function addThreadControls(thread, panel, copies) {
   const edit = edits.get(thread.code) ?? { busy: false, feedback: "" };
   edits.set(thread.code, edit);
   if (thread.archive_state !== "active") delete edit.archiveState;
@@ -396,7 +416,6 @@ function addThreadControls(thread, panel) {
     edit.render();
   };
 
-  const copies = element("div", "", "actions");
   const copy = (label, text) => {
     const node = button(label);
     node.addEventListener("click", async () => {
@@ -421,7 +440,7 @@ function addThreadControls(thread, panel) {
   save.type = "submit";
   form.noValidate = true;
   form.append(input, save);
-  panel.append(copies, form, state, feedback);
+  panel.append(form, state, feedback);
 
   edit.render = () => {
     const archiveState = edit.archiveState ?? thread.archive_state;
