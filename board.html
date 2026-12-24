@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d53 · AI Usage 頁的 Claude 週卡（0859）：HP 有送 Token Monitor 的即時讀數就顯示它和讀取時間，過期或缺讀時退回每天 17:37 那筆並寫明。 -->
 <!-- dash-d52 · Meals 卡與細看頁顯示 Pantry 巡檢警示和本週盤差，實際顯示後於下次主 GET 回報業務日。 -->
 <!-- dash-d51 · 頁首綠燈後顯示等 Ben 的待辦，逾期亮琥珀色，點開看原題，回覆請到 NW2-Ask。AI Usage 頁不再重複顯示 Anthropic API 月花費（跟上面的 API monthly 是同一個數字，0838）。手機版頁首三排（工具鈕、兩排 chip）之間留 6px，不再黏在一起。 -->
 <!-- dash-d50.6 · Evening weather card: on a dry day the chance-of-rain strip is short (14px instead of 52px) and sits closer to the "No rain expected" line, so there is no big empty gap (Ben 12/23「雨量預測和文字之間再縮小一點距離 現在太高了」) -->
@@ -40,7 +41,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d52-2026-12-23">
+<meta name="nw2-board" content="dash-d53-2026-12-24">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -3560,10 +3561,11 @@ function usageCard([id, , title], meter, budget, days, shortWindow) {
     ? `<span class="usage-reset" data-reset="${resetAt}">${usageResetCountdown(resetAt)}</span>`
     : id === 'api_month' && Number.isFinite(budget?.days_left) ? `<span>${plural(budget.days_left, 'day')} left</span>` : '<span>Reset unknown</span>';
   const daily = (meter?.daily || []).slice(0, 7).reverse();
-  const readAt = Number.isFinite(captured) && !(meter?.source === 'claude_statusline' && meter.used_pct === null)
+  const claudeLive = meter?.source === 'claude_statusline' || meter?.source === 'claude_hub';
+  const readAt = Number.isFinite(captured) && !(claudeLive && meter.used_pct === null)
     ? usageTime(captured) : '—';
-  const readLabel = id === 'claude_max_week' && meter?.source !== 'claude_statusline'
-    ? `每天 17:37 讀一次，上次 ${readAt}（休士頓時間）`
+  const readLabel = id === 'claude_max_week' && !claudeLive
+    ? `${meter?.live_stale ? '即時資料過期或缺讀 · ' : ''}每天 17:37 讀一次，上次 ${readAt}（休士頓時間）`
     : id === 'api_month' ? `Last read ${readAt}` : `上次讀到 ${readAt}（休士頓時間）`;
   const extra = id === 'api_month' ? usageAPI(meter, budget, days) : id === 'codex_week'
     ? `<div class="usage-breakdown"><h3>Daily tokens · last 7 days</h3>${usageTokens(daily)}</div>` : '';
