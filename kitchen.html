@@ -325,6 +325,8 @@
     .ingredient-stock { display: block; }
 
     #count-groups { gap: 16px; padding-bottom: var(--count-bottom-height, 0px); }
+    #count-groups.weekly-only :is(.count-row, .count-raw-pack):not(.weekly-pick) { display: none !important; }
+    .weekly-reason { color: var(--t-accent-text); font-weight: 600; margin: 4px 0; }
     #count-groups > section > h2 {
       position: sticky; top: 0; z-index: 2; background: #f6f3e9; padding-block: 6px;
       border-bottom: 1px solid #d4d9c7;
@@ -797,6 +799,10 @@ html.nw2-locked body > .nw2-lock-form {
       <h1 id="count-title">對冰箱</h1>
       <p class="diet-note">多出來的東西請回伙房，用輸入框打一句</p>
       <div id="count-carry" class="diet-stack" aria-live="polite" hidden></div>
+      <div id="count-week" class="diet-panel" hidden>
+        <p id="count-week-note" aria-live="polite"></p>
+        <label class="count-filter"><input id="count-week-only" type="checkbox">只看本週核對</label>
+      </div>
       <div id="count-top" class="diet-panel count-bar">
         <strong id="count-progress" aria-live="polite"></strong>
         <label class="count-filter"><input id="count-filter" type="checkbox">只看還沒對的</label>
@@ -5577,7 +5583,7 @@ const pageLock = (() => {
             const currentSession = session;
             const currentDate = stockDate;
             let data;
-            try { data = await read('diet-stock'); } catch {}
+            try { data = await readCountStock(); } catch {}
             if (!counting || stockDate !== currentDate || session !== currentSession || countSending) return;
             if (!validStock(data)) return feedback($('count-status'), outdated);
             countSnapshot = data;
@@ -5749,8 +5755,10 @@ const pageLock = (() => {
     }
 
     function updateCountProgress() {
-      const total = countRows.size;
-      const done = Object.values(countState.rows).filter(row => row.done).length;
+      const weekly = $('count-week-only').checked;
+      const ids = Array.from(countRows.keys()).filter(id => !weekly || countRows.get(id).card.classList.contains('weekly-pick'));
+      const total = ids.length;
+      const done = ids.filter(id => countState.rows[id]?.done).length;
       $('count-progress').textContent = '已對 ' + done + '／共 ' + total + ' 行';
       const pending = countPending();
       $('count-send').textContent = '送出 ' + pending + ' 筆改動';
@@ -5798,7 +5806,8 @@ const pageLock = (() => {
       for (const card of group.querySelectorAll('.count-raw-pack')) {
         card.hidden = !Array.from(card.querySelectorAll('.count-row')).some(row => !row.hidden);
       }
-      group.hidden = !Array.from(group.querySelectorAll('.count-row')).some(card => !card.hidden);
+      const selector = $('count-week-only').checked ? '.count-row.weekly-pick' : '.count-row';
+      group.hidden = !Array.from(group.querySelectorAll(selector)).some(card => !card.hidden);
     }
 
     function countNumber(value, label, blank = false) {
@@ -6614,6 +6623,46 @@ const pageLock = (() => {
       }
     }
 
+    // 週核對沿用原有卡片、草稿及核對按鈕。切換範圍不重建表單，也不丟棄暫存。
+    function drawWeeklyCheck(week) {
+      const toggle = $('count-week-only');
+      const panel = $('count-week');
+      panel.hidden = !week;
+      toggle.checked = false;
+      if (week?.unavailable) {
+        toggle.parentElement.hidden = true;
+        $('count-week-note').textContent = '週核對清單暫時無法讀取。仍可逐批盤點，重開「對冰箱」可再試。';
+      } else if (week) {
+        const marked = new Map();
+        for (const item of week.items) {
+          for (const id of item.batch_ids) {
+            const entry = countRows.get(id);
+            if (!entry || entry.batch.item_id !== item.item_id) continue;
+            const card = entry.card;
+            card.classList.add('weekly-pick');
+            card.closest('.count-raw-pack')?.classList.add('weekly-pick');
+            if (!marked.has(card)) marked.set(card, new Set());
+            marked.get(card).add(item.kind === 'weekly_freezer' ? '冷凍 · ' + item.reason : item.reason);
+          }
+        }
+        for (const [card, labels] of marked) {
+          card.querySelector('.food-heading > div')?.append(node('p', [...labels].join('／'), 'weekly-reason'));
+        }
+        toggle.parentElement.hidden = !marked.size;
+        toggle.checked = marked.size > 0 && !countPending() && !countState.job;
+        $('count-week-note').textContent = week.period_date + ' 週五起 · ' +
+          (!week.needs_finish ? '本週沒有待核對項目。' : !week.items.length ? '請按「結束盤點」登記本週核對。'
+            : marked.size ? '本週核對只需看標記的品項。' : '待核對的批次已不在清單，保留給教練查核。');
+      }
+      filterWeeklyCheck();
+    }
+
+    function filterWeeklyCheck() {
+      $('count-groups').classList.toggle('weekly-only', $('count-week-only').checked);
+      for (const group of stockGroups.values()) redrawCountGroup(group);
+      updateCountProgress();
+    }
+
     function drawCount(data, date = data.date) {
       if (stockDate !== date) {
         countMayRetry = false;
@@ -6674,6 +6723,7 @@ const pageLock = (() => {
         stockGroups.set(location, group);
         redrawCountGroup(group);
       }
+      drawWeeklyCheck(stockDate === data.date ? data.week : null);
       const changedGroups = new Set(Object.entries(countState.rows).filter(([id, row]) =>
         row.group && !job?.ids.includes(Number(id)) && !stockCountGroupMatches(Number(id), row)).map(([, row]) => row.group));
       if (changedGroups.size) {
@@ -6697,6 +6747,18 @@ const pageLock = (() => {
       return members.length === row.packSourceIds.length && members.every(lot => row.packSourceIds.includes(lot.batch.inventory_id));
     }
 
+    async function readCountStock() {
+      const data = await read('diet-stock&weekly=1');
+      if (!validStock(data) || !data.weekly_check) return data;
+      const result = await write(newPost('stock_check', {}));
+      const week = result.body;
+      if (result.expired) return null;
+      data.week = week?.ok && datestr(week.period_date) && typeof week.needs_finish === 'boolean' &&
+          Array.isArray(week.items) && week.items.every(item => Array.isArray(item?.batch_ids))
+        ? week : { unavailable: true };
+      return data;
+    }
+
     async function openCount(resume, status) {
       if (!dietData || stockLoading || counting) return;
       stockLoading = true;
@@ -6704,7 +6766,7 @@ const pageLock = (() => {
       showText('count-version', '');
       const current = session;
       let data;
-      try { data = await read('diet-stock'); } catch {}
+      try { data = await readCountStock(); } catch {}
       if (current !== session) return;
       stockLoading = false;
       $('count-open').disabled = false;
@@ -6830,6 +6892,7 @@ const pageLock = (() => {
       }
       if (!entries.length && !countState.job && !countState.finishing) {
         if (finishing) {
+          if (countSnapshot.week?.needs_finish && stockDate === countSnapshot.date) return void sendCount(true);
           countSummaryView(true);
           $('count-summary').focus();
         }
@@ -7098,6 +7161,21 @@ const pageLock = (() => {
         }
       } while (!result.finished && !result.message);
 
+      let weekNote = '';
+      if (result.finished && countState.finishing && stockDate === countSnapshot.date && countSnapshot.week?.needs_finish) {
+        const receipt = await write(newPost('stock_check', { period_date: countSnapshot.week.period_date }));
+        if (receipt.expired || current !== session) return;
+        if (receipt.body?.error === 'stale') {
+          weekNote = '已跨週，請回伙房重開本週清單。';
+        } else if (!receipt.body?.ok || receipt.body.period_date !== countSnapshot.week.period_date ||
+            typeof receipt.body.needs_finish !== 'boolean') {
+          result = { retry: true, message: '改動已確認，週核對回條尚未確認，請重試。' };
+        } else {
+          countSnapshot.week = receipt.body;
+          weekNote = receipt.body.needs_finish ? '本週仍有未核對批次，已保留進度。' : '本週核對已登記。';
+        }
+        if (weekNote) $('count-week-note').textContent = weekNote;
+      }
       countSending = false;
       const ended = result.finished && countState.finishing;
       if (ended) {
@@ -7112,7 +7190,7 @@ const pageLock = (() => {
       updateCountProgress();
       if (ended || (result.finished && packageStockSupported(countSnapshot) && countState.history.length)) countSummaryView(true);
       drawCountCarry();
-      feedback($('count-status'), ended ? '盤點已結束，已確認改動與核對紀錄。' : result.finished ? '盤點改動已確認。' : result.message,
+      feedback($('count-status'), ended ? (weekNote || '盤點已結束，已確認改動與核對紀錄。') : result.finished ? '盤點改動已確認。' : result.message,
         result.retry ? () => sendCount() : null);
     }
 
@@ -7153,6 +7231,7 @@ const pageLock = (() => {
       }
     };
     $('count-finish').onclick = () => countPreview(true);
+    $('count-week-only').onchange = filterWeeklyCheck;
     $('count-filter').onchange = () => {
       for (const id of countRows.keys()) redrawCountRow(id);
       for (const group of stockGroups.values()) redrawCountGroup(group);
