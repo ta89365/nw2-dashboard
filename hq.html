@@ -26,7 +26,8 @@
          教練合併後 Pantry-Kitchen、Pantry-Shop 已退休（沒有現任版本，入口卡因此顯示「建置中」）：拿掉這兩張入口卡，說明改「已併入教練（12/14）」。
       v12（NW2-Build V64 2026-12-15，Ben：「现在是把最上面的对话拿掉，但下面没有动，所以右边多了一个空白，为什么不要直接调整好？」）：
          入口與對話區都改成「整組並排」：每組是一塊、寬度照卡片數，同一列放得下就並排，每一列都排滿、不留空格；
-         手機兩欄時單數的最後一張占滿一列；對話區超過 4 張的組（NW2）自己一整列，電腦 4 欄、平板 2 欄、手機 1 欄。 -->
+         手機兩欄時單數的最後一張占滿一列；對話區超過 4 張的組（NW2）自己一整列，電腦 4 欄、平板 2 欄、手機 1 欄。
+      v13（0916）：Inbox 下方集中臨時對話與臨時角色，結束後可就地復原，近七天紀錄在頁尾。 -->
 <style>
   :root {
     color-scheme: var(--t-color-scheme, light dark);
@@ -85,6 +86,24 @@
   .retired-history { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
   .retired-history > summary { font-size:14px; font-weight:700; }
   .retired-history > .history-panel:not(:empty) { margin-top:8px; }
+  #temp-grid { --nw2-cols-phone:1; --nw2-cols-tablet:min(var(--n), 2); --nw2-cols-wide:var(--n); --nw2-cols-max:var(--n); }
+  #temp-grid > *, .temp-line { min-width:0; overflow-wrap:anywhere; }
+  .temp-actions, .temp-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .temp-actions { margin-top:auto; justify-content:space-between; }
+  .temp-line { align-self:start; padding-block:6px; font-size:14px; }
+  .temp-line button { margin-left:auto; }
+  .temp-line + .temp-line { border-top:1px solid var(--line); }
+  #temp-undo:not(:empty) { margin-bottom:18px; }
+  .temp-error { flex-basis:100%; color:var(--spawn); }
+  @media (700px <= width < 1200px) {
+    #temp-grid > :last-child:nth-child(3) { grid-column:1 / -1; }
+  }
+  /* 一張角色卡約等高於兩張一般卡，寬螢幕並排時讓它跨兩列。 */
+  @media (min-width:1200px) {
+    #temp-grid.paired { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    #temp-grid.paired > .temp-role { grid-area:1 / 2 / 3 / 3; }
+    #temp-grid.paired > .temp-role:first-child { grid-column:1; }
+  }
   .history-list { list-style:none; margin:0; padding:0; font-size:13px; }
   .history-list li { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; justify-content:space-between; padding:6px 0; }
   .history-list li + li { border-top:1px solid var(--line); }
@@ -201,6 +220,11 @@ html.nw2-locked body > .nw2-lock-form {
       <span class="pin-sub">要做的事、提醒、記事、想法——點一下直接開預設對話</span></span>
   </a>
   <a id="inbox-claude" class="gpt-action nw2-target" aria-label="NW2-Inbox：開啟 Claude" hidden>開啟 Claude</a>
+  <section id="temp-agents" aria-labelledby="temp-heading" hidden>
+    <h2 id="temp-heading"><span class="dot" style="background:var(--audit)"></span>臨時</h2>
+    <div class="grid nw2-grid" id="temp-grid"></div>
+  </section>
+  <div id="temp-undo" role="status"></div>
   <section id="history-date-results" aria-labelledby="history-date-heading" hidden>
     <h2 id="history-date-heading"></h2>
     <div id="history-date-rows"></div>
@@ -238,6 +262,12 @@ html.nw2-locked body > .nw2-lock-form {
     <div class="grid nw2-grid case-agent-list"></div>
   </section>
   <div id="main"><div class="empty">讀取中…</div></div>
+  <section id="recent-temp" hidden>
+    <details class="retired-history">
+      <summary>最近結束的臨時 agent</summary>
+      <div class="history-panel"></div>
+    </details>
+  </section>
   <section id="retired-roles">
     <details class="retired-history">
       <summary>已退休的角色</summary>
@@ -416,7 +446,7 @@ function gptOnlyCard({ role, has_gpt }, cls) {
   </div>`;
 }
 
-function card(r, cls, current, claudeRemaining) {
+function card(r, cls, current, claudeRemaining, temp = null) {
   const spawning = r.status !== "Current";
   const ver = r.version ?? (r.chat_name || "").split(" V").pop();
   const link = esc(r.link);
@@ -428,9 +458,9 @@ function card(r, cls, current, claudeRemaining) {
     ? `<a class="gpt-action nw2-target" href="${esc(claudeURL(r.role))}">開啟 Claude（${esc(current.chat_name)}）</a>` : "";
   const quota = Number.isFinite(claudeRemaining) && claudeRemaining >= 0 && claudeRemaining <= 100
     ? `（Claude 週額度剩 ${claudeRemaining}%）` : "";
-  return `<div class="card ${spawning ? "spawning" : ""}">
+  return `<div class="card ${spawning ? "spawning" : ""}${temp ? " temp-role" : ""}">
     <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(ver)}</span></div>
-    <div class="role">${esc(Object.hasOwn(DESC, r.role) ? DESC[r.role] : "對話入口")}</div>
+    <div class="role">${esc(temp?.purpose ?? (Object.hasOwn(DESC, r.role) ? DESC[r.role] : "對話入口"))}</div>
     ${entry}
     <div class="gpt-controls">${claudeEntry}${spawning && current ? "" : gptActions(r.role, r.has_gpt)}
       <span class="hint">${gptDefault ? "預設 GPT" + quota : "預設引擎 Claude"}</span>
@@ -442,6 +472,7 @@ function card(r, cls, current, claudeRemaining) {
       <summary>歷代</summary>
       <div class="history-panel"></div>
     </details>
+    ${temp ? tempActions(temp) : ""}
   </div>`;
 }
 
@@ -605,7 +636,8 @@ function showGptCount(count) {
   gptCount.textContent = visible ? `GPT 區待整理 ${count} 筆` : "";
 }
 
-currentList.addEventListener("click", (event) => {
+const launchpad = currentList.parentElement;
+launchpad.addEventListener("click", (event) => {
   const button = event.target.closest(".gpt-edit");
   if (!button) return;
   const role = button.dataset.gptRole;
@@ -646,7 +678,7 @@ gptForm.addEventListener("submit", async (event) => {
     }
     gptDialog.close();
     await load();
-    currentList.querySelector(`.gpt-edit[data-gpt-role="${CSS.escape(role)}"]`)?.focus();
+    launchpad.querySelector(`.gpt-edit[data-gpt-role="${CSS.escape(role)}"]`)?.focus();
   } catch {
     gptStatus.textContent = "無法儲存網址，請稍後再試。";
   } finally {
@@ -654,7 +686,7 @@ gptForm.addEventListener("submit", async (event) => {
   }
 });
 
-currentList.addEventListener("toggle", (event) => {
+launchpad.addEventListener("toggle", (event) => {
   const details = event.target;
   if (!details.matches(".history[open]")) return;
   const panel = details.querySelector(".history-panel");
@@ -821,6 +853,170 @@ async function loadCaseAgents(dash, read) {
   }
 }
 
+const tempSection = document.getElementById("temp-agents");
+const tempGrid = document.getElementById("temp-grid");
+const tempUndo = document.getElementById("temp-undo");
+const recentTemp = document.getElementById("recent-temp");
+const justEnded = new Set();
+const changingTemp = new Set();
+let roster;
+
+function tempActions(t) {
+  return `<div class="temp-actions" data-temp-id="${esc(t.id)}">
+    <span class="hint">建立於 ${esc(t.created_local.slice(0, 10))}</span>
+    <button class="copy nw2-target" type="button" data-temp="ask">結束</button>
+  </div>`;
+}
+
+function tempLine(t, inline) {
+  return `<div class="temp-line${t.role ? " temp-role" : ""}" data-temp-id="${esc(t.id)}">
+    <span>${inline ? "已結束：" : ""}${esc(t.name)}</span>
+    ${inline ? "" : `<span class="hint">${esc(t.ended_local.slice(0, 10))} 結束</span>`}
+    <button type="button" class="gpt-action nw2-target" data-temp="reopen_temp">復原</button>
+  </div>`;
+}
+
+function renderTemps(agents, currents, quota) {
+  const moved = new Set();
+  const slots = [], recent = [];
+  let active = 0;
+  for (const t of agents) {
+    if (t.ended_local) {
+      recent.push(t);
+      if (justEnded.has(t.id)) slots.push(tempLine(t, true));
+      continue;
+    }
+    if (t.role) {
+      const row = currents.get(t.role);
+      if (!row || moved.has(t.role)) continue;
+      const group = GROUPS.find((g) => g.test(row));
+      slots.push(card(row, group.cls, row, quota, t));
+      moved.add(t.role);
+    } else {
+      if (!/^https:\/\/claude\.ai\/(cowork\/cse_[A-Za-z0-9]+|chat\/[0-9a-f-]{36})$/i.test(t.link)) continue;
+      slots.push(`<div class="card">
+        <div class="name">${esc(t.name)}</div>
+        <div class="role">${esc(t.purpose)}</div>
+        <a class="open nw2-target" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">開啟</a>
+        ${tempActions(t)}
+      </div>`);
+    }
+    active++;
+  }
+  tempSection.hidden = !active;
+  tempGrid.style.setProperty("--n", Math.min(4, slots.length));
+  tempGrid.innerHTML = active ? slots.join("") : "";
+  tempGrid.classList.toggle("paired", slots.length === 3 && tempGrid.querySelectorAll(".temp-role").length === 1);
+  tempUndo.innerHTML = active ? "" : slots.join("");
+  recentTemp.hidden = !recent.length;
+  recentTemp.querySelector(".history-panel").innerHTML = recent
+    .sort((a, b) => b.ended_local.localeCompare(a.ended_local)).map((t) => tempLine(t, false)).join("");
+  return { moved, active };
+}
+
+launchpad.addEventListener("click", async (event) => {
+  const button = event.target.closest("button[data-temp]");
+  if (!button) return;
+  const box = button.closest("[data-temp-id]");
+  const id = box.dataset.tempId;
+  const agent = roster?.temp_agents.find((t) => t.id === id);
+  if (!agent || changingTemp.has(id)) return;
+  const action = button.dataset.temp;
+  if (action === "ask") {
+    box.innerHTML = `<button type="button" class="gpt-action nw2-target" data-temp="end_temp">確定結束？</button>
+      <button type="button" class="copy nw2-target" data-temp="cancel">取消</button>`;
+    box.querySelector("button").focus();
+    return;
+  }
+  if (action === "cancel") {
+    const parent = box.parentElement;
+    box.outerHTML = tempActions(agent);
+    parent.querySelector("[data-temp=ask]").focus();
+    return;
+  }
+  const dash = key;
+  changingTemp.add(id);
+  box.querySelector(".temp-error")?.remove();
+  box.querySelectorAll("button").forEach((b) => b.disabled = true);
+  try {
+    const res = await fetch(API, {
+      method: "POST", headers: { "x-nw2-dash": dash, "content-type": "application/json" },
+      body: JSON.stringify({ action, id }), signal: globalThis.AbortSignal?.timeout?.(15_000),
+    });
+    if (dash !== key) return;
+    if (res.status === 401) return rejectDashboard(dash, await pageLock.begin(dash));
+    if (!res.ok) throw res.status;
+    const current = roster?.temp_agents.find((t) => t.id === id);
+    if (!current) return;
+    if (action === "end_temp") {
+      current.ended_local = new Date().toLocaleString("sv-SE", { timeZone: "America/Chicago" }).replace(" ", "T");
+      justEnded.add(id);
+    } else {
+      current.ended_local = null;
+      justEnded.delete(id);
+    }
+    renderRoster(roster);
+  } catch (status) {
+    const message = status === 409 ? "已有同名對話使用中，無法復原。" :
+      status === 404 ? "找不到這筆登記，請重新整理。" : "操作失敗，請稍後再試。";
+    const error = makeElement("span", message, "hint temp-error");
+    error.setAttribute("role", "alert");
+    box.append(error);
+  } finally {
+    changingTemp.delete(id);
+    box.querySelectorAll("button").forEach((b) => b.disabled = false);
+  }
+});
+
+function renderRoster(j) {
+  showGptCount(j.gpt_pending_count);
+  const rows = j.rows.filter(({ role }) => !RETIRED_PANTRY_ROLES.has(role)).sort((a, b) => {
+    const ia = ORDER.indexOf(a.role), ib = ORDER.indexOf(b.role);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.role.localeCompare(b.role) || (a.version ?? 0) - (b.version ?? 0);
+  });
+  const main = document.getElementById("main");
+  const currentByRole = new Map(rows.filter((r) => r.status === "Current").map((r) => [r.role, r]));
+  const rosterRoles = new Set(rows.map((r) => r.role));
+  // 只把未設定的 GPT 專用卡移到各區末尾，保留同一狀態內的名單順序。
+  const gptOnly = (j.gpt_only_roles ?? [])
+    .filter(({ role }) => !rosterRoles.has(role) && !RETIRED_PANTRY_ROLES.has(role))
+    .sort((a, b) => Number(b.has_gpt === true) - Number(a.has_gpt === true));
+  const { moved, active } = renderTemps(j.temp_agents, currentByRole, j.claude_week_remaining_pct);
+  const grouped = rows.filter((r) => !moved.has(r.role));
+  const total = grouped.length + gptOnly.length + active;
+  const availableRoles = new Set(rows.filter((r) => (r.status === "Current" && r.has_url === true) || r.default_engine === "gpt").map((r) => r.role));
+  const claudeRoles = new Set(rows.filter((r) => r.default_engine === "gpt" &&
+    currentByRole.get(r.role)?.has_url === true).map((r) => r.role));
+  showRoleAccess(availableRoles, "現任連結尚未登記。", "建置中", claudeRoles);
+  if (!total) {
+    main.innerHTML = '<div class="empty">目前沒有登記的對話</div>';
+    document.getElementById("updated").textContent = "";
+  } else {
+    const used = new Set(); let html = "";
+    for (const g of GROUPS) {
+      const mine = grouped.filter((r) => !used.has(r) && g.test(r));
+      const extras = gptOnly.filter((r) => !used.has(r) && g.test(r));
+      const size = mine.length + extras.length;
+      if (!size) continue;
+      mine.forEach((r) => used.add(r));
+      extras.forEach((r) => used.add(r));
+      // v12：組的寬度照卡片數並排；超過 4 張的組自己一整列，欄數 電腦 4／平板 2／手機 1（8 張剛好排滿）。
+      const n = Math.min(size, 4);
+      const cols = `--nw2-cols-phone:1;--nw2-cols-tablet:${Math.min(n, 2)};--nw2-cols-wide:${n};--nw2-cols-max:${n}`;
+      const cards = [...mine.map((r) => card(r, g.cls, currentByRole.get(r.role), j.claude_week_remaining_pct)),
+        ...extras.map((r) => gptOnlyCard(r, g.cls))].join("");
+      html += `<section class="${size >= 4 ? "role-block-full" : ""}" style="--n:${n}"><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${size}</span></h2><div class="grid nw2-grid" style="${cols}">${cards}</div></section>`;
+    }
+    main.innerHTML = html;
+    const now = new Date();
+    document.getElementById("updated").textContent = `${total} 個對話 · ${now.toLocaleTimeString("zh-Hant", { hour: "2-digit", minute: "2-digit" })} 更新`;
+    if (!main.dataset.bound) main.dataset.bound = "1", main.parentElement.addEventListener("click", (e) => {
+      const button = e.target.closest(".copy[data-link]");
+      if (button) void copyRoleLink(button);
+    });
+  }
+}
+
 async function load() {
   const dash = key;
   if (!dash) return;
@@ -838,50 +1034,10 @@ async function load() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = await res.json();
     if (!Array.isArray(j.rows)) throw new Error("Invalid list");
-    showGptCount(j.gpt_pending_count);
-    const rows = j.rows.filter(({ role }) => !RETIRED_PANTRY_ROLES.has(role)).sort((a, b) => {
-      const ia = ORDER.indexOf(a.role), ib = ORDER.indexOf(b.role);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.role.localeCompare(b.role) || (a.version ?? 0) - (b.version ?? 0);
-    });
-    const main = document.getElementById("main");
-    const currentByRole = new Map(rows.filter((r) => r.status === "Current").map((r) => [r.role, r]));
-    const rosterRoles = new Set(rows.map((r) => r.role));
-    // 只把未設定的 GPT 專用卡移到各區末尾，保留同一狀態內的名單順序。
-    const gptOnly = (j.gpt_only_roles ?? [])
-      .filter(({ role }) => !rosterRoles.has(role) && !RETIRED_PANTRY_ROLES.has(role))
-      .sort((a, b) => Number(b.has_gpt === true) - Number(a.has_gpt === true));
-    const total = rows.length + gptOnly.length;
-    const availableRoles = new Set(rows.filter((r) => (r.status === "Current" && r.has_url === true) || r.default_engine === "gpt").map((r) => r.role));
-    const claudeRoles = new Set(rows.filter((r) => r.default_engine === "gpt" &&
-      currentByRole.get(r.role)?.has_url === true).map((r) => r.role));
-    showRoleAccess(availableRoles, "現任連結尚未登記。", "建置中", claudeRoles);
-    if (!total) {
-      main.innerHTML = '<div class="empty">目前沒有登記的對話</div>';
-      document.getElementById("updated").textContent = "";
-    } else {
-      const used = new Set(); let html = "";
-      for (const g of GROUPS) {
-        const mine = rows.filter((r) => !used.has(r) && g.test(r));
-        const extras = gptOnly.filter((r) => !used.has(r) && g.test(r));
-        const size = mine.length + extras.length;
-        if (!size) continue;
-        mine.forEach((r) => used.add(r));
-        extras.forEach((r) => used.add(r));
-        // v12：組的寬度照卡片數並排；超過 4 張的組自己一整列，欄數 電腦 4／平板 2／手機 1（8 張剛好排滿）。
-        const n = Math.min(size, 4);
-        const cols = `--nw2-cols-phone:1;--nw2-cols-tablet:${Math.min(n, 2)};--nw2-cols-wide:${n};--nw2-cols-max:${n}`;
-        const cards = [...mine.map((r) => card(r, g.cls, currentByRole.get(r.role), j.claude_week_remaining_pct)),
-          ...extras.map((r) => gptOnlyCard(r, g.cls))].join("");
-        html += `<section class="${size >= 4 ? "role-block-full" : ""}" style="--n:${n}"><h2><span class="dot" style="background:var(--${g.cls})"></span>${esc(g.label)} <span style="font-weight:500">${size}</span></h2><div class="grid nw2-grid" style="${cols}">${cards}</div></section>`;
-      }
-      main.innerHTML = html;
-      const now = new Date();
-      document.getElementById("updated").textContent = `${total} 個對話 · ${now.toLocaleTimeString("zh-Hant", { hour: "2-digit", minute: "2-digit" })} 更新`;
-      if (!main.dataset.bound) main.dataset.bound = "1", main.parentElement.addEventListener("click", (e) => {
-        const button = e.target.closest(".copy[data-link]");
-        if (button) void copyRoleLink(button);
-      });
-    }
+    j.temp_agents = Array.isArray(j.temp_agents) ? j.temp_agents.filter((t) => t && typeof t.id === "string" &&
+      typeof t.created_local === "string" && (t.ended_local == null || typeof t.ended_local === "string")) : [];
+    roster = j;
+    renderRoster(j);
     try { localStorage.setItem(STORAGE, dash); } catch {}
     pageLock.accept(proof);
     checkPageCards();
@@ -891,6 +1047,8 @@ async function load() {
     if (caseRead === caseAgentRead) {
       window.nw2CaseAgents?.clear(caseAgentSection, "目前無法讀取案件 agent，請稍後重新整理。");
     }
+    roster = null;
+    renderTemps([]);
     showGptCount(null);
     checkPageCards();
     showRoleAccess(null, "目前無法確認現任連結，請稍後重新整理。");
@@ -902,6 +1060,9 @@ async function load() {
 function rejectDashboard(dash, proof) {
   try { if (localStorage.getItem(STORAGE) === dash) localStorage.removeItem(STORAGE); } catch {}
   key = "";
+  roster = null;
+  justEnded.clear();
+  renderTemps([]);
   ++caseAgentRead;
   showRoleAccess(null, "請先輸入看板密碼。");
   window.nw2CaseAgents?.clear(caseAgentSection);
