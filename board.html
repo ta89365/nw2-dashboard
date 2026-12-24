@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d54 · 黑畫面每 15 分鐘單獨回報電量，插拔電即時回報（0914）。行事曆讀不到時寫 Calendar unavailable，不再顯示成沒有會議（工作單 3c08696e）。 -->
 <!-- dash-d53 · AI Usage 頁的 Claude 週卡（0859）：HP 有送 Token Monitor 的即時讀數就顯示它和讀取時間，過期或缺讀時退回每天 17:37 那筆並寫明。 -->
 <!-- dash-d52 · Meals 卡與細看頁顯示 Pantry 巡檢警示和本週盤差，實際顯示後於下次主 GET 回報業務日。 -->
 <!-- dash-d51 · 頁首綠燈後顯示等 Ben 的待辦，逾期亮琥珀色，點開看原題，回覆請到 NW2-Ask。AI Usage 頁不再重複顯示 Anthropic API 月花費（跟上面的 API monthly 是同一個數字，0838）。手機版頁首三排（工具鈕、兩排 chip）之間留 6px，不再黏在一起。 -->
@@ -41,7 +42,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d53-2026-12-24">
+<meta name="nw2-board" content="dash-d54-2026-12-24">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -1466,6 +1467,8 @@ const boardDay = (date) => { const c = chi(date); const d = new Date(Date.UTC(c.
 const nowMin = () => { const c = chi(); return (c.h < dayStart() ? c.h + 24 : c.h) * 60 + c.m; };
 function deriveNotices(d) {
   const n = d.notices || {};
+  // The server sends null when the calendar read failed and [] when there really are no meetings.
+  const calDown = n.meetings === null;
   const now = nowMin();
   const meets = (n.meetings || []).filter((m) => m.date === d.today).map((m) => ({ kind: 'meet', start: m.start, end: m.end, all_day: m.all_day,
     title: m.subject, sub: [m.place, m.online].filter(Boolean).join(' · ') }));
@@ -1483,10 +1486,11 @@ function deriveNotices(d) {
     ...d.tomorrow_list.filter((t) => t.time).map((t) => ({ kind: 'task', start: t.time, end: null, title: t.title, sub: t.project ? t.project.split(' - ')[0] : '' }))]
     .sort((a, b) => (b.all_day ? 1 : 0) - (a.all_day ? 1 : 0) || (a.start || '').localeCompare(b.start || ''));
   const fy = n.fyi || [];
-  return { sched, tmrMeet, tmrSched, tmrTasks: d.tomorrow_list.filter((t) => !t.time), fyi: fy,
+  return { calDown, sched, tmrMeet, tmrSched, tmrTasks: d.tomorrow_list.filter((t) => !t.time), fyi: fy,
     fyiTmr: fy.filter((f) => f.due_date === d.tomorrow), fyiLater: fy.filter((f) => f.due_date && f.due_date > d.tomorrow),
     todayPlain: d.today_list.filter((t) => !timed.has(t.page_id)) };
 }
+const CAL_DOWN = 'Calendar unavailable';
 const FYG = { today: 'Today', new: 'New', upcoming: 'Coming Up' };
 const fyiAttrs = (f) => `role="button" tabindex="0" aria-haspopup="dialog" data-fyi="${esc(fKey(f))}"${f.id ? ` data-id="${esc(f.id)}"` : ''}`;
 const taskTapAttrs = (t, swipe = false) => t.page_id
@@ -1612,13 +1616,13 @@ Object.assign(BLOCKS, {
       return `<${el} class="stat ${cls}${val === 0 && !cls.includes('bad') ? ' zero' : ''}"${id ? ` id="${id}" type="button"` : ''}><div class="v">${val}</div><div class="l">${label}</div><div class="s">${sub}</div></${el}>`; };
     return tile(overdue, 'Overdue', overdue ? 'bad' : '', '', overdue ? 'odbtn' : '')
       + tile(v.counts.today, 'To-Do Today', '', esc(workloadSub(v.counts.workload)))
-      + tile(meets.length, meets.length === 1 ? 'Meeting' : 'Meetings', '', nextMeet ? (nextMeet.state === 'live' ? `Till ${nextMeet.end}` : `Next ${nextMeet.start}`) : (meets.length ? 'All done' : ''))
+      + (v.calDown ? tile('—', 'Meetings', 'zero', 'No data') : tile(meets.length, meets.length === 1 ? 'Meeting' : 'Meetings', '', nextMeet ? (nextMeet.state === 'live' ? `Till ${nextMeet.end}` : `Next ${nextMeet.start}`) : (meets.length ? 'All done' : '')))
       + (done === undefined ? '' : tile(done, 'Done Today', done ? 'good' : ''));
   },
   // Today's schedule: meetings + timed Task Hub reminders by time; red "Now" line; finished meetings fade
   timeline: (v, o = {}) => {
     const un = upNextLines(v, o.dense);
-    if (o.hideEmpty && !v.sched.length && !un.length) return '';
+    if (o.hideEmpty && !v.sched.length && !un.length && !v.calDown) return '';
     const rows = []; let lined = false; const c = chi();
     const nowLine = `<div class="nowline">Now ${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}</div>`;
     for (const s of v.sched) {
@@ -1631,12 +1635,12 @@ Object.assign(BLOCKS, {
     }
     if (!lined) rows.push(nowLine);
     const tmr = un.length ? `<div class="tmr unf">${un.join('')}</div>` : '';
-    return `<section class="card auto"><h2>Schedule <span class="n">${v.sched.length}</span></h2><div class="list">${v.sched.length ? rows.join('') : o.hideEmpty ? '' : '<div class="empty">No meetings or timed reminders today</div>'}</div>${tmr}</section>`;
+    return `<section class="card auto"><h2>Schedule <span class="n">${v.sched.length}</span></h2><div class="list">${v.calDown ? `<div class="empty">${CAL_DOWN}</div>` : ''}${v.sched.length ? rows.join('') : o.hideEmpty || v.calDown ? '' : '<div class="empty">No meetings or timed reminders today</div>'}</div>${tmr}</section>`;
   },
   // Work mode: today's schedule as a column (meetings + timed tasks, red Now line; finished ones fade)
   colSched: (v, { dense = false } = {}) => {
     const un = upNextLines(v, dense);
-    if (dense && !v.sched.length && !un.length) return '';
+    if (dense && !v.sched.length && !un.length && !v.calDown) return '';
     const rows = []; let lined = false; const c = chi();
     const nowLine = `<div class="nowline">Now ${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}</div>`;
     for (const s of v.sched) {
@@ -1648,19 +1652,20 @@ Object.assign(BLOCKS, {
     }
     if (!lined) rows.push(nowLine);
     const tmr = un.length ? `<div class="tmr unf">${un.join('')}</div>` : '';
-    const schedule = v.sched.length ? rows.join('') : dense ? '' : '<div class="empty">No meetings today</div>';
+    const schedule = (v.calDown ? `<div class="empty">${CAL_DOWN}</div>` : '') + (v.sched.length ? rows.join('') : dense || v.calDown ? '' : '<div class="empty">No meetings today</div>');
     return `<section class="col auto"><h2>Schedule<span class="num">${v.sched.length}</span></h2>${schedule ? `<div class="list">${schedule}</div>` : ''}${tmr}</section>`;
   },
   // Evening: tomorrow at a glance — schedule (meetings + timed tasks), the other tasks, heads-ups dated tomorrow
   tmrPlan: (v, o = {}) => {
     const moves = o.dense ? moveLine(v.notices?.pantry) : '';
-    if (o.hideEmpty && !v.tmrSched.length && !v.tmrTasks.length && !v.fyiTmr.length && !moves) return '';
+    if (o.hideEmpty && !v.tmrSched.length && !v.tmrTasks.length && !v.fyiTmr.length && !moves && !v.calDown) return '';
     const sec = (title, n, body) => `<div class="fy-g">${title}${n ? ` · ${n}` : ''}</div>${body}`;
     const sched = v.tmrSched.map((s) => `<div class="tl ${s.kind}"><div class="tl-time">${schedTime(s)}${s.end ? `<span class="e">${s.end}</span>` : ''}</div><div class="tl-bar"></div>
       <div style="min-width:0;flex:1"><div class="t">${esc(s.title)}</div>${s.sub ? `<div class="m">${esc(s.sub)}</div>` : ''}</div></div>`).join('');
     const tasks = v.tmrTasks.map((t) => `<div class="prow"${taskTapAttrs(t)}>${t.state === 'Waiting' ? '<span class="badge">Follow up</span>' : '<span class="badge">To-Do</span>'}<div style="min-width:0"><div class="t">${o.dense ? esc(t.title) : cleanTitle(t.title)}</div>${meta(t, o)}</div></div>`).join('');
     const heads = v.fyiTmr.map((f) => `<div class="fy" ${fyiAttrs(f)}>${fyBadge(f)}<div style="min-width:0"><div class="t c1">${esc(f.title)}</div><div class="m c1">${esc(f.detail)}</div></div></div>`).join('');
-    const body = (v.tmrSched.length ? sec('Schedule', v.tmrSched.length, sched) : o.hideEmpty ? '' : sec('Schedule', 0, '<div class="empty" style="padding:4px 0 8px">No meetings</div>'))
+    const calNote = v.calDown ? `<div class="empty" style="padding:4px 0 8px">${CAL_DOWN}</div>` : '';
+    const body = (v.tmrSched.length ? sec('Schedule', v.tmrSched.length, calNote + sched) : v.calDown ? sec('Schedule', 0, calNote) : o.hideEmpty ? '' : sec('Schedule', 0, '<div class="empty" style="padding:4px 0 8px">No meetings</div>'))
       + (v.tmrTasks.length ? sec('To-Do', v.tmrTasks.length, tasks) : '') + (v.fyiTmr.length ? sec('Heads-up', v.fyiTmr.length, heads) : '');
     return `<section class="card${o.dense ? ' tomorrow-plan' : ''}"><h2>Tomorrow · ${shortDay(v.tomorrow)} <span class="n">${v.tmrSched.length + v.tmrTasks.length}</span></h2><div class="list">${body}</div>${moves}</section>`;
   },
@@ -1815,13 +1820,13 @@ function columnWeights(mode, v, keptColumns) {
         return rows ? rows + Number(Boolean(ny.body)) + Number(Boolean(ny.finance)) : 0;
       }
       case 'timeline':
-      case 'colSched': return schedule + moves + Number(Boolean(v.tmrSched?.length)) + breakfast;
+      case 'colSched': return schedule + moves + Number(Boolean(v.tmrSched?.length)) + breakfast + Number(Boolean(v.calDown));
       case 'countdowns': return Math.min(3, count(v.notices?.countdowns));
       case 'caseGlance': return count(v.case_summary);
       case 'fyi': return 1.4 * Math.min(node.max ?? 99, count(v.fyi));
       case 'headsUp': return 1.4 * Math.min(5, count(v.fyiTmr) + count(v.fyiLater));
       case 'groups': return 1.2 * Math.min(GROUPS_STYLE[mode] === 'b' ? 4 : 5, count(v.group_digest?.groups));
-      case 'tmrPlan': return count(v.tmrSched) + count(v.tmrTasks) + 1.4 * count(v.fyiTmr) + moves;
+      case 'tmrPlan': return count(v.tmrSched) + count(v.tmrTasks) + 1.4 * count(v.fyiTmr) + moves + Number(Boolean(v.calDown));
       case 'coming': return count(v.upcoming) + count(v.later);
       default: return 0;
     }
@@ -2506,7 +2511,20 @@ setInterval(() => { if (screenOff) return; tick(); const m = curMode(); if (m !=
 
 // ── Battery (dash-d8): the Battery Status API on the Surface. Sent with each fetch (?bat=&ac=) so the health panel and the
 // other NW2 chats can see it. A desktop with no battery reports 100% / charging / never discharging → treated as none.
-let batt = null;
+const deviceId = (() => {
+  const saved = store.get('nw2.device.id');
+  if (/^[a-z0-9]{8}$/.test(saved)) return saved;
+  const id = Math.floor(Math.random() * 36 ** 8).toString(36).padStart(8, '0');
+  store.set('nw2.device.id', id);
+  return id;
+})();
+function deviceKind(nav, display) {
+  const { width, height } = display || {};
+  return /Windows/.test(nav.userAgent) && nav.maxTouchPoints > 0 &&
+    Math.max(width, height) === 1368 && Math.min(width, height) === 912 ? 'surface' : 'other';
+}
+const batteryQuery = b => `bat=${b.pct}&ac=${b.ac ? 1 : 0}&dev=${deviceId}&dkind=${deviceKind(navigator, globalThis.screen)}`;
+let batt = null, restPowerTimer = null;
 const battInfo = () => {
   if (!batt) return null;
   if (batt.level === 1 && batt.charging && batt.chargingTime === 0 && batt.dischargingTime === Infinity) return null;
@@ -2527,7 +2545,29 @@ function renderBatt() {
   el.className = 'hchip bchip' + (b.ac ? (charging ? ' charging' : '') : b.pct < 25 ? ' on-bat low' : ' on-bat');
   el.style.display = '';
 }
-try { navigator.getBattery?.().then((b) => { batt = b; const on = () => { renderBatt(); load(true); }; b.addEventListener('chargingchange', on); b.addEventListener('levelchange', renderBatt); on(); }).catch(() => {}); } catch {}
+async function reportRestPower() {
+  if (!screenOff || boardLocked() || !key) return;
+  const b = battInfo();
+  if (!b) return;
+  try {
+    await fetch(`${API}?ping=power&${batteryQuery(b)}`, {
+      headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000),
+    });
+  } catch {} // Wait for the next report. Never refresh or repaint the resting board.
+}
+function syncRestPowerTimer() {
+  if (restPowerTimer !== null) clearInterval(restPowerTimer);
+  restPowerTimer = screenOff ? setInterval(reportRestPower, 15 * 60_000) : null;
+}
+try {
+  navigator.getBattery?.().then((b) => {
+    batt = b;
+    const live = () => { renderBatt(); load(true); };
+    b.addEventListener('chargingchange', () => screenOff ? reportRestPower() : live());
+    b.addEventListener('levelchange', () => { if (!screenOff) renderBatt(); });
+    if (!screenOff) live();
+  }).catch(() => {});
+} catch {}
 // The feed day and the 03:00 receipt window are independent. A stale day
 // seen again after the boundary needs a new receipt even if yesterday's was delivered.
 const pantryQueue = 'nw2.pantry.pending', pantryDone = 'nw2.pantry.delivered';
@@ -2606,7 +2646,7 @@ async function loadSnapshot(sequence, controller, credential) {
   const cancelled = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true }));
   try {
     const b = battInfo();
-    let url = b ? `${API}?bat=${b.pct}&ac=${b.ac ? 1 : 0}` : API;
+    let url = b ? `${API}?${batteryQuery(b)}` : API;
     const sent = pendingPantry()[0];
     if (sent) {
       const pver = document.querySelector('meta[name="nw2-board"]').content;
@@ -2981,7 +3021,7 @@ function renderRitual() {
   if (k === 'morning') {
     const meets = v.sched.filter((x) => x.kind === 'meet');
     $('rKick').textContent = 'PLAN MY DAY'; $('rTitle').textContent = `Good morning · ${dateLine}`;
-    $('rBody').innerHTML = `<div class="rsum">${wxLine(0)}<span><b>${plural(meets.length, 'meeting')}</b>${meets[0] ? ` · first at ${schedTime(meets[0])}` : ''}</span><span><b>${v.overdue.length} overdue</b></span></div>
+    $('rBody').innerHTML = `<div class="rsum">${wxLine(0)}<span><b>${v.calDown ? CAL_DOWN : plural(meets.length, 'meeting')}</b>${meets[0] ? ` · first at ${schedTime(meets[0])}` : ''}</span><span><b>${v.overdue.length} overdue</b></span></div>
       <div class="rhint">Anything you won't get to today? Send it to tomorrow. Already done? Mark it. Everything else stays.</div>
       <div class="fy-g">Today · ${v.today_list.length}</div>${v.today_list.length ? hintBar() : ''}${list(v.today_list, ROWS.both, 'Nothing scheduled — enjoy the open day', {})}
       ${v.follow_today.length ? `<div class="fy-g">Follow-ups · ${v.follow_today.length}</div>${v.follow_today.map((t) => ROWS.who(t, {})).join('')}` : ''}`;
@@ -2993,7 +3033,7 @@ function renderRitual() {
       <div class="rhint">Clear what's left: done, or push it to tomorrow.</div>
       ${v.today_list.length ? hintBar() : ''}${list(v.today_list, ROWS.both, 'Everything is wrapped up', {})}
       <div class="fy-g" style="padding-top:16px">Tomorrow first</div>
-      <div class="rsum">${first ? `<span><b>${first.start ? `${first.start} ` : ''}${esc(first.title)}</b></span>` : '<span>Nothing scheduled yet</span>'}${wxLine(1)}</div>`;
+      <div class="rsum">${first ? `<span><b>${first.start ? `${first.start} ` : ''}${esc(first.title)}</b></span>` : `<span>${v.calDown ? CAL_DOWN : 'Nothing scheduled yet'}</span>`}${wxLine(1)}</div>`;
     $('rDone').textContent = 'All set';
   }
 }
@@ -3003,7 +3043,7 @@ function armRitual() { if (!ritual) return; clearInterval(ritual.ticker); ritual
 function openRitual(kind) { if (!data) return; if (ritual) closeRitual(false); ritual = { kind, until: 0, ticker: null }; store.set(`nw2.ritual.${kind}`, data.today); renderRitual(); showBoardOverlay('ritual'); armRitual(); }
 function closeRitual(done) {
   if (!ritual) return; const k = ritual.kind; clearInterval(ritual.ticker); ritual = null; $('ritual').style.display = 'none';
-  if (done) { const v = derive(data); toast(k === 'morning' ? `Planned · ${plural(v.today_list.length, 'task')} · ${plural(v.sched.filter((x) => x.kind === 'meet').length, 'meeting')}` : `Wrapped up · ${v.counts.done_today ?? 0} done today`, 3500); }
+  if (done) { const v = derive(data); toast(k === 'morning' ? `Planned · ${plural(v.today_list.length, 'task')}${v.calDown ? '' : ` · ${plural(v.sched.filter((x) => x.kind === 'meet').length, 'meeting')}`}` : `Wrapped up · ${v.counts.done_today ?? 0} done today`, 3500); }
 }
 function maybeRitual() {
   if (!data || ritual || screenOff || mode !== 'auto' || document.visibilityState !== 'visible') return;
@@ -3800,6 +3840,8 @@ function setScreenOff(on) {
   screenOff = on; store.set('nw2.screenoff', on ? '1' : '0'); if (on) store.set('nw2.screenoff.at', String(Date.now()));
   const el = $('off'); el.style.display = on ? 'block' : 'none';
   document.body.classList.toggle('resting', on);
+  syncRestPowerTimer();
+  if (!on) renderBatt();
   if (on) {
     loadSequence++;
     loadController?.abort();
@@ -3863,7 +3905,8 @@ document.addEventListener('keydown', (e) => {
   toggleFs().then(() => { if (fsOn()) firstTap = false; });
 }, { capture: true });
 if (screenOff) { $('off').style.display = 'block'; document.body.classList.add('resting'); }
-// While the screen is off nothing is fetched; waking catches up at once (setScreenOff(false)).
+// Restore only the battery timer on a reload under the black overlay.
+if (screenOff) syncRestPowerTimer();
 let wxAt = 0;
 function loadWxNow() { if (!screenOff && !boardLocked()) { wxAt = Date.now(); loadWx(); } }
 wake(); tick(); render(); load(); fsLabel(); setInterval(load, POLL_MS);
