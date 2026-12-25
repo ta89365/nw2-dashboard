@@ -235,6 +235,11 @@
     }
     .seasoning-correction { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; cursor: pointer; }
     .seasoning-date { display: flex; align-items: center; gap: 8px; }
+    #seasoning-batches, #seasoning-batches label { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); }
+    #seasoning-batches label { display: grid; gap: 4px; flex: 1 1 18rem; }
+    #seasoning-batches select { inline-size: 100%; min-inline-size: 0; }
+    #seasoning-batches .diet-row { min-inline-size: 0; align-items: end; }
+    #seasoning-batches [aria-live]:empty { display: none; }
     .seasoning-rows { overflow: auto; max-block-size: min(53dvh, 34rem); margin: 0; }
     .seasoning-rows:has(#seasoning-transfer:not([hidden])) { max-block-size: none; overflow: visible; }
     .seasoning-row { padding: 8px 2px; border-block-start: 1px solid var(--t-border); }
@@ -703,6 +708,7 @@ html.nw2-locked body > .nw2-lock-form {
         <label class="seasoning-date">日期<select id="seasoning-date"></select></label>
         <label id="seasoning-earlier-label" class="seasoning-date" hidden>更早日期<input id="seasoning-earlier" type="date"></label>
         <p id="seasoning-date-hint" class="diet-note" aria-live="polite" hidden></p>
+        <div id="seasoning-batches" class="diet-stack" hidden></div>
         <ul id="seasoning-rows" class="diet-lines seasoning-rows">
           <li id="seasoning-transfer" class="diet-stack" hidden></li>
         </ul>
@@ -2200,20 +2206,51 @@ const pageLock = (() => {
     }
 
     const itemBatches = id => mealBatches?.filter(b => b.item_id === id && b.qty > 0) ?? [];
+    // 只說明份量。批次不明時不指定某一袋，也不把一個袋子當作一份。
+    function portionHint(line, inventoryId = line.inventory_id, shownUnit, showBags = true) {
+      const lots = itemBatches(line.item_id);
+      const lot = inventoryId != null ? lots.find(b => b.inventory_id === inventoryId)
+        : lots.length === 1 ? lots[0] : null;
+      const item = { ...lot, ...itemFor(line), ...line };
+      const containers = Array.isArray(lot?.containers) ? lot.containers.filter(c => c && c.active !== false) : [];
+      const details = [];
+      if (isServing(item.unit) && hasWeight(item.pack_size) &&
+          (!shownUnit || isServing(shownUnit) || containers.length)) {
+        if (hasWeight(item.net_g)) details.push('1 份約 ' + grams(item.net_g / item.pack_size));
+        else if (item.pack_label && (!shownUnit || isServing(shownUnit))) {
+          details.push('1 ' + item.pack_label + '＝' + formatQty.format(item.pack_size) + ' 份');
+        }
+      }
+      const portions = new Set(containers.filter(c => c.kind === 'portion' && hasWeight(c.portion_qty))
+        .map(c => c.portion_qty));
+      if (portions.size === 1) {
+        const [size] = portions;
+        const count = amount(size, item);
+        details.push(!isServing(item.unit) && size === item.serving_size
+          ? '1 份＝1 小包＝' + count : '1 小包＝' + count);
+      }
+      const bags = containers.filter(c => c.kind === 'bag' && c.label).map(c => c.label);
+      // 份、克不能當袋數。只有明載每袋單位數時才可換算。
+      const bagCount = ['bag', '袋'].includes(lot?.unit) ? lot.qty
+        : lot?.pack_label === '袋' && hasWeight(lot.pack_size) ? lot.qty / lot.pack_size : null;
+      if (showBags && bags.length && bagCount === bags.length) details.push('分裝在' + bags.join('、'));
+      return details.length ? '（' + details.join('，') + '）' : '';
+    }
     const packageStockText = batch => {
+      if (['bag', '袋'].includes(batch.unit)) return amount(batch.qty, batch);
       const ratio = batch.qty / batch.pack_size;
       if (batch.state !== 'Opened' || !(ratio > 0 && ratio < 1)) return mealText(amount(batch.qty, batch));
       return ratio >= .45 && ratio <= .55 ? '約半' + (batch.pack_label || '袋') : estimatedRemainderText(ratio);
     };
     const sortCatalog = (a, b) => Number(!itemBatches(a.item.id).length) - Number(!itemBatches(b.item.id).length) ||
       a.rank - b.rank;
-    const summarize = rows => (rows ?? []).map(line => itemName(line) + ' ' + (line.used_g != null
+    const summarize = (rows, showBags = true) => (rows ?? []).map(line => itemName(line) + ' ' + (line.used_g != null
       ? seasoningGrams(line.used_g) : mealText(amount(line.qty ?? line.net_qty,
-      { ...itemFor(line), ...line })))).join('、');
+      { ...itemFor(line), ...line })) + portionHint(line, line.inventory_id, undefined, showBags))).join('、');
 
     function clearNotice(meal, result) {
       const returned = summarize(result?.stock_events?.filter(event => event.delta > 0)
-        .map(event => ({ ...event, qty: event.delta })));
+        .map(event => ({ ...event, qty: event.delta })), false);
       return '已清空' + mealNames[meal] + (returned ? '，已加回庫存：' + returned + '。' : '。');
     }
 
@@ -2303,11 +2340,11 @@ const pageLock = (() => {
     function mealComparison(draft, slot, edited) {
       const before = slot?.booked_lines ? mealLines(slot) : draft.move_base ?? draft.prior_net_used ?? slot?.prior_net_used ?? [];
       const previous = slot?.state === 'skipped' ? '沒吃' : slot?.outside?.vendor ? vendorName(slot.outside.vendor)
-        : slot?.actual && !before.length ? slot.actual : summarize(before) || '還沒紀錄';
+        : slot?.actual && !before.length ? slot.actual : summarize(before, false) || '還沒紀錄';
       const after = draft.kind === 'meal_out' ? (draft.outside?.text || vendorName(draft.outside?.vendor))
         : draft.meal_mode === 'skip' || draft.actual === '沒吃' ? '沒吃'
         : draft.meal_mode === 'clear' ? '還沒紀錄'
-        : [draft.meal_mode === 'add' && summarize(before), summarize(edited ?? draft.lines)].filter(Boolean).join('、') || '還沒紀錄';
+        : [draft.meal_mode === 'add' && summarize(before, false), summarize(edited ?? draft.lines)].filter(Boolean).join('、') || '還沒紀錄';
       return '這一餐現在：' + previous + ' → 確認後：' + after;
     }
 
@@ -2684,7 +2721,8 @@ const pageLock = (() => {
         }
       } else {
         for (const line of result.stock_events ?? []) {
-          const used = draft.meal ? mealAmount(line.delta, { ...itemFor(line), ...line }) : quantity(line.delta, line);
+          const used = draft.meal ? mealAmount(line.delta, { ...itemFor(line), ...line }) +
+            portionHint(line, line.inventory_id, null, false) : quantity(line.delta, line);
           lines.append(node('li', [itemName(line), used.trim(), batchLabel(line)].filter(Boolean).join(' · ')));
         }
         for (const line of result.seasonings ?? []) {
@@ -3017,7 +3055,8 @@ const pageLock = (() => {
           const conversion = adjust && adjustmentEditor(info, line);
           const describeCount = adjust && !gramUnit(info);
           const showAmount = (qty, batch = info) => describeCount ? adjustmentQuantity(qty, batch)
-            : adjust && gramUnit(batch) ? formatQty.format(qty) + ' g' : quantity(qty, batch);
+            : adjust && gramUnit(batch) ? formatQty.format(qty) + ' g' : quantity(qty, batch) +
+              (draft.meal && !adjust && batch === info ? portionHint(info) : '');
           const item = node('li', null, 'diet-line');
           const error = node('p', null, 'diet-error');
           const amountKey = adjust ? 'counted_qty' : 'qty';
@@ -3554,13 +3593,17 @@ const pageLock = (() => {
           const item = node('li', null, 'diet-line meal-ingredient');
           item.dataset.itemId = row.line.item_id;
           const title = node('div');
-          const gramsPerServing = isServing(info.unit) && info.pack_size > 0 && info.net_g > 0 ? info.net_g / info.pack_size : null;
-          title.append(node('strong', name), node('span', ' · ' + measure.unit +
-            (gramsPerServing ? '（1 份約 ' + grams(gramsPerServing) + '）' : ''), 'diet-meta'));
+          const unitNote = node('span', null, 'diet-meta');
+          const stockNote = node('small', null, 'diet-meta ingredient-stock');
+          row.refreshUnit = () => {
+            unitNote.textContent = ' · ' + measure.unit + portionHint(row.line, row.line.inventory_id, measure.unit);
+            const lots = info.intake_only ? [] : itemBatches(row.line.item_id);
+            stockNote.textContent = info.intake_only ? intakeLabel(info) : lots.length ? '帳上 ' + lots.map(batch =>
+              [places[batch.location], states[batch.state], packageStockText(batch)].filter(Boolean).join(' · ')).join('、')
+              : mealBatches ? '帳上沒有' : '目前讀不到帳存';
+          };
+          title.append(node('strong', name), unitNote, stockNote);
           const stock = info.intake_only ? [] : itemBatches(row.line.item_id);
-          title.append(node('small', info.intake_only ? intakeLabel(info) : stock.length ? '帳上 ' + stock.map(batch =>
-            [places[batch.location], states[batch.state], packageStockText(batch)].filter(Boolean).join(' · ')).join('、')
-            : mealBatches ? '帳上沒有' : '目前讀不到帳存', 'diet-meta ingredient-stock'));
           if (['serving', 'default'].includes(info.source)) title.append(node('span', ' · 估計', 'diet-meta'));
           const edited = node('span', null, 'diet-status');
           title.append(edited);
@@ -3605,6 +3648,7 @@ const pageLock = (() => {
           let refreshBatch;
           const update = () => {
             refreshBatch?.();
+            row.refreshUnit();
             const removed = row.removed || false;
             item.classList.toggle('removed', removed);
             editor.hidden = removed;
@@ -3721,6 +3765,7 @@ const pageLock = (() => {
       canSend();
       return {
         panel, showErrors, updatePhotos, lines, unchanged, preview, refreshPreview: canSend,
+        refreshUnits: () => rows.forEach(row => row.refreshUnit()),
         staleBatch: () => {
           const row = activeRows().find(missingBatch);
           if (row) draw();
@@ -3800,8 +3845,8 @@ const pageLock = (() => {
         title.append(node('strong', name));
         if (row.suggested) title.append(node('span', '建議', 'diet-status'));
         const checked = node('span', null, 'diet-status');
-        title.append(checked, node('p', '帳上 ' + formatQty.format(row.available / row.measure.factor) +
-          ' ' + row.measure.unit, 'diet-meta'));
+        const availableNote = node('p', null, 'diet-meta');
+        title.append(checked, availableNote);
         const field = row.field = numberInput(row.value, 0, name + '數量（' + row.measure.unit + '）');
         field.step = '0.001';
         field.max = String(Math.min(maxQuantity, maxQuantity / row.measure.factor));
@@ -3814,6 +3859,8 @@ const pageLock = (() => {
             batch.value = row.batchId ?? '';
             note.textContent = choice.issue ?? '';
           }
+          availableNote.textContent = '帳上 ' + formatQty.format(row.available / row.measure.factor) +
+            ' ' + row.measure.unit + portionHint(row.line, row.batchId, row.measure.unit);
           item.dataset.selected = String(row.selected);
           checked.textContent = row.selected ? '✓ 已選' : '';
           row.error.textContent = row.selected && !canUse(row) ? '請核對數量，並選擇仍有庫存的批次。' : '';
@@ -3979,6 +4026,7 @@ const pageLock = (() => {
         previous.controls.inert && !previous.finished)) {
         previous.card.toggleAttribute('data-today', date === dietData.date);
         previous.editor?.updatePhotos(draft?.lines ?? slot.planned_used);
+        previous.editor?.refreshUnits?.();
         return previous;
       }
       const card = node('article', null, 'diet-card');
@@ -4014,7 +4062,9 @@ const pageLock = (() => {
         if (slot.confirmed_lines.length) {
           const list = node('ul', null, 'diet-lines');
           for (const line of slot.confirmed_lines) {
-            list.append(node('li', itemName(line) + ' ' + mealAmount(line.qty, { ...itemFor(line), ...line }, dietData.meal_fixes)));
+            const info = { ...itemFor(line), ...line };
+            list.append(node('li', itemName(line) + ' ' + mealAmount(line.qty, info, dietData.meal_fixes) +
+              portionHint(line, line.inventory_id, mealMeasure(info).unit, false)));
           }
           controls.append(node('h4', '實際扣了', 'meal-deducted-label'), list);
         }
@@ -4446,6 +4496,7 @@ const pageLock = (() => {
       $('seasoning-date').disabled = seasoningSending;
       $('seasoning-earlier').disabled = seasoningSending;
       $('seasoning-transfer').inert = seasoningSending;
+      $('seasoning-batches').inert = seasoningSending || seasoningTransferBatch !== null;
       $('seasoning-recent').inert = seasoningSending;
       const waiting = [...seasoningRows.values()].filter(row => row.awaiting === 'choice').length;
       const blockedBatches = new Set([...seasoningRows.values()]
@@ -4600,6 +4651,7 @@ const pageLock = (() => {
         seasoningTransferBatch = null;
       }
       showSeasoningRecent(dayEnabled ? stock.recent_seasonings : null);
+      showContainerChoices(stock.container_choices ?? []);
       const choices = stock.seasoning_choices ?? [];
       $('seasoning-source-choices').hidden = !choices.length;
       $('seasoning-source-rows').replaceChildren(...choices.map(choice => {
@@ -4609,6 +4661,44 @@ const pageLock = (() => {
         return row;
       }));
       seasoningTarget();
+    }
+
+    function showContainerChoices(choices) {
+      const panel = $('seasoning-batches');
+      panel.hidden = !choices.length;
+      panel.replaceChildren();
+      for (const batch of new Set(choices.map(c => c.from_batch))) {
+        const options = choices.filter(c => c.from_batch === batch);
+        const first = options[0];
+        const label = node('label', first.name_zh + ' · ' + readable(places, first.location, first.location) + ' · 換瓶了嗎？');
+        const select = node('select');
+        select.append(new Option('留在原批 #' + batch, ''));
+        for (const c of options) {
+          const place = c.to_location && c.to_location !== c.location ? ' · ' + readable(places, c.to_location, c.to_location) : '';
+          select.add(new Option('改用 #' + c.to_batch + place + (c.opened_on ? ' · ' + c.opened_on + ' 開封' : '') +
+            ' · 帳上約 ' + seasoningGrams(c.book_g), c.to_batch));
+        }
+        label.append(select);
+        const actions = node('div', null, 'diet-row');
+        const status = node('div');
+        status.setAttribute('aria-live', 'polite');
+        const save = button('確認換瓶', null, () => {
+          if (!select.value || seasoningSending || seasoningTransferBatch !== null) return;
+          if ([...seasoningRows.values()].some(row => row.reading.inventory_id === batch && (hasSeasoningInput(row) || row.awaiting))) {
+            feedback(status, '請先完成或清空原批的秤重。', null, true);
+            return;
+          }
+          const payload = newPost('container_batch', { from_batch: batch, to_batch: Number(select.value) });
+          perform(actions, status, () => write(payload), body => {
+            feedback(status, body.ok ? '已換瓶，正在重讀秤重起點。' : '批次已變動，請重新選擇。', null, !body.ok);
+            void load();
+          });
+        });
+        save.disabled = true;
+        select.onchange = () => { save.disabled = !select.value; };
+        actions.append(label, save);
+        panel.append(actions, status);
+      }
     }
 
     function seasoningPickButtons(choice) {
@@ -7272,6 +7362,7 @@ const pageLock = (() => {
         seasoningRows.clear();
         draftSeasoningChoices.clear();
         $('seasoning-source-rows').replaceChildren();
+        $('seasoning-batches').replaceChildren();
         seasoningDate = undefined;
         seasoningDayEnabled = false;
         seasoningSending = false;
