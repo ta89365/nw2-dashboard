@@ -2120,6 +2120,8 @@ const pageLock = (() => {
       return reasonText(reason ?? body.error);
     };
     const isMeal = draft => ['meal_home', 'meal_out'].includes(draft.kind) && !!draft.meal;
+    const skipDraft = draft => draft?.meal_mode === 'skip' || draft?.actual === '沒吃';
+    const skipHeading = draft => [draft.meal_date, mealNames[draft.meal], '沒吃'].filter(Boolean).join(' · ');
     const pendingMealCode = body => body?.reason ?? body?.error;
     const isPendingMealError = body => ['pending_draft', 'meal_move_pending'].includes(pendingMealCode(body));
     const mealLabel = (date, meal) => Number(date.slice(5, 7)) + '/' + Number(date.slice(8, 10)) + ' ' + mealNames[meal];
@@ -2342,7 +2344,7 @@ const pageLock = (() => {
       const previous = slot?.state === 'skipped' ? '沒吃' : slot?.outside?.vendor ? vendorName(slot.outside.vendor)
         : slot?.actual && !before.length ? slot.actual : summarize(before, false) || '還沒紀錄';
       const after = draft.kind === 'meal_out' ? (draft.outside?.text || vendorName(draft.outside?.vendor))
-        : draft.meal_mode === 'skip' || draft.actual === '沒吃' ? '沒吃'
+        : skipDraft(draft) ? '沒吃'
         : draft.meal_mode === 'clear' ? '還沒紀錄'
         : [draft.meal_mode === 'add' && summarize(before, false), summarize(edited ?? draft.lines)].filter(Boolean).join('、') || '還沒紀錄';
       return '這一餐現在：' + previous + ' → 確認後：' + after;
@@ -3000,12 +3002,14 @@ const pageLock = (() => {
 
       function updateDraftHeading(corrected) {
         const source = readable(sourceLabels, draft.source, draft.source || '來源未記錄');
-        title.textContent = corrected?.title ?? source;
+        const skipped = skipDraft(draft);
+        title.textContent = skipped ? skipHeading(draft) : corrected?.title ?? source;
         effect.textContent = corrected?.effect ?? '';
         effect.hidden = !effect.textContent;
         meta.textContent = [draft.meal_date, mealNames[draft.meal], adjust ? '盤點' : '', corrected && source]
           .filter(Boolean).join(' · ');
-        original.textContent = (corrected ? corrected.text : draft.text) || draft.actual || '';
+        if (skipped) meta.textContent = source;
+        original.textContent = (corrected && !skipped ? corrected.text : draft.text) || draft.actual || '';
         original.hidden = !original.textContent;
         difference.hidden = !isMeal(draft);
         difference.textContent = dietData?.meal_fixes ? changeSummary(draft) : '確認後會自動補差額';
@@ -3999,6 +4003,7 @@ const pageLock = (() => {
     function renderSlot(slot, date) {
       const id = mealKey(date, slot.meal);
       const draft = dietData.pending.find(row => row.id === slot.pending_draft_id);
+      const skipped = skipDraft(draft);
       const outside = slot.state === 'confirmed' ? (slot.vendor ? {
         ...slot.outside, vendor: slot.vendor, text: slot.outside_text,
       } : slot.outside) : draft?.outside;
@@ -4018,7 +4023,7 @@ const pageLock = (() => {
       const planKey = plannedLots?.length && dietSignature([slot.plan_id, plan.map(line =>
         [line.item_id, line.qty, line.inventory_id ?? line.planned_inventory_id])]);
       const signature = dietSignature([slot, plannedLots, draft?.id, draft?.meal_mode, draft?.kind, draft?.actual, draft?.lines,
-        draft?.pot_used_boxes, draft?.preview_lines?.filter(line => line.used_g != null),
+        skipped && draft.text, draft?.pot_used_boxes, draft?.preview_lines?.filter(line => line.used_g != null),
         draft?.move_from, draft?.move_lines, draft?.move_base, outside, editing, usePicker ? [list, pickStock?.batches] : null]);
       const previous = meals.get(id);
       const editable = kind === 'none' || kind === 'pending' || editing;
@@ -4040,7 +4045,7 @@ const pageLock = (() => {
       card.addEventListener('input', () => clearMealReceipts(id));
       if (usePicker && editable) card.classList.add('meal-pick-card');
       const head = node('header');
-      head.append(node('h3', mealNames[slot.meal]), node('span', mealStates[kind], 'diet-status'));
+      head.append(node('h3', skipped ? skipHeading(draft) : mealNames[slot.meal]), node('span', mealStates[kind], 'diet-status'));
       card.append(head);
       const controls = node('div', null, 'diet-stack');
       const status = node('div', null, 'diet-stack');
@@ -4049,7 +4054,10 @@ const pageLock = (() => {
       const entry = { card, controls, signature, planKey };
       meals.set(id, entry);
 
-      if (slot.meal === 'Breakfast' && slot.plan_description) controls.append(node('p',
+      if (skipped) {
+        if (draft.text) controls.append(node('p', draft.text));
+        if (slot.plan_description) controls.append(node('p', '原本排：' + mealText(slot.plan_description), 'diet-note'));
+      } else if (slot.meal === 'Breakfast' && slot.plan_description) controls.append(node('p',
           '菜單建議 · ' + mealText(slot.plan_description), 'diet-note'));
       if (kind === 'confirmed') {
         const timestamp = slot.confirmed_at && new Date(slot.confirmed_at);
@@ -4072,7 +4080,7 @@ const pageLock = (() => {
           node('p', summarize(slot.intake_lines)));
       } else if (kind === 'skipped') {
         controls.append(node('p', '沒吃'));
-      } else if (slot.meal !== 'Breakfast' && slot.plan_description) {
+      } else if (!skipped && slot.meal !== 'Breakfast' && slot.plan_description) {
         controls.append(node('p', mealText(slot.plan_description), 'diet-note'));
       }
       const outsidePanel = node('div', null, 'diet-stack');
@@ -4309,7 +4317,7 @@ const pageLock = (() => {
       }
 
       const hasSeasoningDraft = draft?.lines.some(line => line.used_g != null);
-      const historicalFallback = date !== dietData.date && !Array.isArray(slot.planned_used) &&
+      const historicalFallback = !skipped && date !== dietData.date && !Array.isArray(slot.planned_used) &&
         !(draft && (dietData.meal_fixes || hasSeasoningDraft));
       const pendingUnavailable = !!slot.pending_draft_id && !draft && !mealJob(id);
       const fixedChange = draft && (draft.move_lines != null || ['clear', 'skip'].includes(draft.meal_mode));
@@ -5069,7 +5077,8 @@ const pageLock = (() => {
         const { key, date: day, meal, slot, drafts, content } = group;
         const first = drafts[0];
         const meta = day + ' · ' + (mealNames[meal] ?? (first?.kind === 'adjust' ? '盤點' : '菜單外'));
-        const title = slot?.actual || first?.outside?.text ||
+        const pending = drafts.find(draft => draft.id === slot?.pending_draft_id) ?? first;
+        const title = skipDraft(pending) ? '沒吃' : slot?.actual || first?.outside?.text ||
           slot?.plan_description || first?.title || first?.actual || first?.text ||
           first?.preview_lines.map(itemName).slice(0, 3).join('、') || (first?.outside && vendorName(first.outside.vendor)) ||
           (meal === 'Dinner' && day === date ? dinnerTitle() : '') ||
@@ -5093,6 +5102,7 @@ const pageLock = (() => {
         line.append(node('span', meta, 'diet-meta'), node('span', status.join(' · '),
           'diet-meta' + (status.length > 1 ? ' pending-warning' : '')));
         entry.button.replaceChildren(line, node('strong', title));
+        if (skipDraft(pending) && pending.text) entry.button.append(node('span', pending.text, 'diet-meta'));
         reconcile(entry.detail, content);
         newEntries.set(key, entry);
         const label = day === date ? '今天' : day === yesterday ? '昨天' : '更早';
