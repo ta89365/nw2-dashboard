@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d57 · Cases 頁一案一張卡，底下列出這一案的討論線：等誰、下一步（Ben 12/24 選版面 3）；讀案件登記，不再用每日盤點。頁首只列在等你的案件名稱，主頁小卡寫等你的下一步，沒有就不顯示（原本的「to decide」看不懂）。頁首第二排和模式切換之間留出間隔。 -->
 <!-- dash-d55 · 看板跟著這台裝置走（Ben 12/24「離開休士頓的時候就是顯示當地」）：在外地時，時鐘、日期、換日、行程、提醒、天氣、早晚模式全部用當地時間。大時鐘上面寫所在城市，下面是休士頓和台北（在休士頓只剩台北，在台北只剩休士頓）。時間用裝置時區，城市用網路位置，兩者時區不同（VPN）就不採用。廚房、量測、系統檢查仍照休士頓日子 -->
 <!-- dash-d54 · 黑畫面每 15 分鐘單獨回報電量，插拔電即時回報（0914）。行事曆讀不到時寫 Calendar unavailable，不再顯示成沒有會議（工作單 3c08696e）。 -->
 <!-- dash-d53 · AI Usage 頁的 Claude 週卡（0859）：HP 有送 Token Monitor 的即時讀數就顯示它和讀取時間，過期或缺讀時退回每天 17:37 那筆並寫明。 -->
@@ -43,7 +44,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d55-2026-12-24">
+<meta name="nw2-board" content="dash-d57-2026-12-24">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -569,7 +570,7 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .hC .usage-chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--usage-color)}
 .hC .usage-chip[data-service]{white-space:normal;overflow-wrap:anywhere;text-align:left}
 .usage-chip::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
-.case-chip.needs-decision{color:var(--bad);font-weight:700}
+.case-chip{color:var(--warn);font-weight:700}
 #app:has(.usage-content){gap:16px}
 body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-content){gap:8px}
 .usage-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:4px}
@@ -644,6 +645,12 @@ body:is([data-layout="narrow"],[data-layout="tall"]) :is(.usage-grid,.usage-note
 .hC .seg{display:inline-flex;gap:0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
 .hC .seg .tab{height:44px;min-width:44px;border:none;background:transparent;padding:0 12px;border-radius:999px;font-size:14px}
 .hC .seg .tab.on{background:var(--ink);color:var(--bg)}
+/* dash-d57: the chip row above ends at 120px; without this a long row touches the switch (Ben 12/23: always leave a gap). */
+body:not([data-layout="narrow"],[data-layout="tall"]) .hC .seg{padding:0 3px;position:relative;top:6px}
+@media (min-width:760px){
+  body:is([data-layout="narrow"],[data-layout="tall"]) .hC .hmain{margin-top:3px}
+  body:is([data-layout="narrow"],[data-layout="tall"]) #casesChip{font-size:12.5px;padding-inline:7px} /* case names are longer than a count; stay on the second row */
+}
 /* Keep the 24px gesture strip and the handle inside the app's right gutter. */
 #nav-edge{position:fixed;inset:0 0 0 auto;width:24px;z-index:1;touch-action:pan-y}
 #nav-handle{position:fixed;right:0;top:50%;transform:translateY(-50%);width:48px;height:140px;z-index:2;
@@ -716,11 +723,13 @@ body[data-layout="desk"] #app{padding-inline:40px}
 .dense .cdt .cdn{font-size:24px}
 .dense .cdt.now .cdn{font-size:19px}
 .case-glance{gap:0}
-.case-glance h2{margin-bottom:4px;font-size:18px}
+.case-glance h2{margin-bottom:4px;font-size:18px;display:flex;justify-content:space-between}
+.case-glance h2 span{color:var(--warn)}
+.case-glance button b{white-space:nowrap}
+.case-glance p{margin:0;padding:7px 0 2px;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
 .case-glance button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:4px 0;border:0;border-top:1px solid var(--line);
   color:var(--ink);background:transparent;font-size:15px;text-align:left}
-.case-glance button span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.case-glance .decision{white-space:nowrap;color:var(--bad);font-size:12.5px;font-weight:700}
+.case-glance button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .check.sm{width:44px;height:44px}
 [data-act="tomorrow"]{min-width:44px;min-height:44px}
 .next-meal{min-height:50px;min-width:0;text-align:left;border:1px solid var(--line);padding:10px 14px;color:var(--ink);font-size:15px;justify-content:center}
@@ -804,55 +813,30 @@ body.night .pantry-alert{color:var(--amber)}
 .codex-plot-note{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0;color:var(--sub);font-size:12.5px}
 .codex-plot-note span::before{display:inline-block;content:'';width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--plot)}
 .codex-plot-note span+span::before{background:var(--plot-secondary)}
-.cases-page{gap:8px}
-.case-tabs{display:flex;gap:8px;touch-action:pan-y}
-.case-tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:5px 20px;font:inherit;font-size:16px;font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
-.case-tabs [aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.case-overview{display:grid;grid-template-columns:1.65fr 1fr 1.05fr 1.35fr;gap:12px;padding:10px 16px;background:var(--card);border-radius:14px;min-width:0;overflow-wrap:anywhere}
-.case-overview h2{font-size:23px;line-height:1.15;margin:0 0 4px}
-.case-overview h3{font-size:14px;margin:0 0 2px}
-.case-overview>div{min-width:0}
-.case-facts{display:flex;gap:6px 14px;flex-wrap:wrap;margin:0 0 4px;font-size:14px}
-.case-facts div{min-width:0}
-.case-facts dt{font-size:12px;color:var(--sub)}
-.case-facts dd{margin:0;font-weight:700}
-.case-muted,.case-stale{color:var(--sub)}
-.case-stale{font-weight:700}
-.case-time{font-size:12px;line-height:1.35}
-.case-head-list{max-height:86px;overflow:auto;scrollbar-width:thin}
-.case-head-list .case-row summary{min-height:27px;line-height:1.15;padding:3px 14px 3px 0}
-.case-head-list .case-preview{margin-top:2px}
-.case-cutoffs{margin-top:1px}
-.case-cutoffs summary{cursor:pointer;min-height:25px;padding:4px 0}
-.case-cutoffs[open]>div{max-height:55px;overflow:auto}
-.case-decision.lv-warn{color:var(--warn)}
-.case-decision.lv-bad{color:var(--bad)}
-.case-columns{display:grid;flex:1;min-height:0;grid-template-columns:1.2fr 1.15fr 1fr 1fr;gap:10px}
-.case-columns .card{padding:12px 14px;border-radius:14px}
-.case-columns h2{font-size:19px;margin:0 0 4px}
-.case-columns .list{overscroll-behavior:contain}
-.case-group{font-size:12px;color:var(--sub);margin:8px 0 3px;font-weight:700}
-.case-group:first-child{margin-top:2px}
-.case-group.lv-bad{color:var(--bad)}
-.case-row{min-width:0;border-top:1px solid var(--line);font-size:14px}
-.case-row summary{cursor:pointer;position:relative;display:block;min-height:48px;padding:6px 13px 6px 0;line-height:1.23}
-.case-row summary::-webkit-details-marker{display:none}
-.case-row summary::after{content:'›';position:absolute;right:1px;top:5px;color:var(--sub);font-size:16px}
-.case-row[open] summary::after{transform:rotate(90deg)}
-.case-line{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.case-row[open] .case-line{white-space:normal;overflow-wrap:anywhere}
-.case-preview{font-size:12px;color:var(--sub);margin-top:3px}
-.case-row-body{padding:0 10px 7px 0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
-.case-row-body p{margin:3px 0}
-.case-evidence{font-size:12px;color:var(--sub);margin:4px 0 0;padding-left:16px}
-.case-state{font-size:13px}
-.cases-page :is(button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-body:is([data-layout="narrow"],[data-layout="tall"]) .case-tabs{gap:4px}
-body:is([data-layout="narrow"],[data-layout="tall"]) .case-tabs button{padding:5px 2px;font-size:13px}
-body[data-layout="narrow"] .case-tabs [data-case="suchness"]{flex:1.25}
-body:is([data-layout="narrow"],[data-layout="tall"]) .case-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns{grid-template-columns:minmax(0,1fr)}
-body:is([data-layout="narrow"],[data-layout="tall"]) .case-columns .list{max-height:350px}
+/* Cases (dash-d57, Ben 12/24「版面3」): one card per case, its open threads listed inside; cards fill 3 / 2 / 1 columns */
+.case-cols{flex:1;min-height:0;overflow:auto;display:flex;gap:12px;align-items:flex-start;overscroll-behavior:contain}
+.case-cols>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px}
+.case-card{padding:15px 18px;display:block;overflow-wrap:anywhere}
+.case-card header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.case-card h2{margin:0;font-size:25px;min-width:0}
+.case-wait{flex:none;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap}
+.case-wait.me{background:var(--amberbg);color:var(--warn);border-color:transparent}
+.case-card>p{margin:7px 0 2px;font-size:20px;line-height:1.35}
+.case-card small{color:var(--sub);font-size:13.5px}
+.case-card ul{list-style:none;margin:10px 0 0;padding:0}
+.case-card li{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:16.5px;line-height:1.3;align-items:start}
+.case-card li small{display:block;margin-top:1px}
+.case-card li small b{color:var(--accent)}
+.case-card .case-on{font-size:13px;color:var(--sub);padding-top:3px;font-weight:700}
+.case-card li.me .case-on{color:var(--warn)}
+.case-card .fold{display:block;border-top:1px solid var(--line);margin-top:10px;padding-top:9px}
+.case-card.hold :is(h2,p,.case-wait){color:var(--sub);font-weight:500}
+.case-foot{display:flex;justify-content:flex-end}
+@media (min-width:1000px) and (max-height:860px){ /* iPad on its side: seven threads still fit without scrolling */
+  .case-card{padding:11px 16px}
+  .case-card ul{margin-top:7px}
+  .case-card li{padding:6px 0}
+}
 .page-cols{flex:1;grid-template-rows:minmax(0,1fr)}
 .page-cols .col.today .row{background:var(--card);color:var(--ink);border-radius:12px;padding:11px 13px}
 .daily-grid{gap:var(--gap)}
@@ -990,10 +974,8 @@ body.night .dense .aqi{color:var(--ink)}
   .pantry-grid .meals :is(.mbtns,.mrf){grid-column:1/-1;justify-self:end}
   .pantry-grid .meals .mrf{justify-self:stretch}
 }
-body[data-dense] :is(.case-overview,.case-columns .card,.usage-card,.usage-notes){padding:14px}
-body[data-dense] :is(.case-row,.usage-small,.usage-bar-row,.usage-notes li,.usage-api-spend){font-size:15px}
-body[data-dense] :is(.case-head-list .case-row summary,.case-cutoffs summary){min-height:44px}
-.case-retry{text-align:left;min-height:44px}
+body[data-dense] :is(.usage-card,.usage-notes){padding:14px}
+body[data-dense] :is(.usage-small,.usage-bar-row,.usage-notes li,.usage-api-spend){font-size:15px}
 .pantry-day{min-width:0;overflow:auto}
 .pantry-day h2{font-size:18px;margin:0 0 8px}
 .pantry-day>.move-line{padding:8px 14px}
@@ -1333,12 +1315,10 @@ function usageChip(summary) {
 
 const BLOCKS = {
   caseGlance: (v) => {
-    if (!v.case_summary?.length) return '';
-    const rows = v.case_summary.map(c => {
-      const name = CASE_LABELS.get(c.case_key) || c.name || c.case_key;
-      return `<button type="button" data-page="cases" aria-controls="main" title="${esc(name)}"><span>${esc(name)}</span>${c.needs_ben ? '<span class="decision">· 1 to decide</span>' : ''}</button>`;
-    }).join('');
-    return `<section class="card fixed case-glance"><h2>Case decisions</h2>${rows}</section>`;
+    const mine = (v.case_summary || []).filter(c => c.needs_ben), rest = (v.case_summary || []).filter(c => !c.needs_ben);
+    if (!mine.length) return '';
+    const rows = mine.map(c => `<button type="button" data-page="cases" aria-controls="main"><b>${esc(caseName(c))}</b><span>${esc(c.ask || 'See Cases')}</span></button>`).join('');
+    return `<section class="card fixed case-glance"><h2>Cases need you <span>${mine.length}</span></h2>${rows}${rest.length ? `<p>Nothing for you: ${rest.map(c => esc(caseName(c))).join(', ')}</p>` : ''}</section>`;
   },
   groups: (v) => {
     const digest = v.group_digest;
@@ -1875,7 +1855,7 @@ function columnWeights(mode, v, keptColumns) {
       case 'timeline':
       case 'colSched': return schedule + moves + Number(Boolean(v.tmrSched?.length)) + breakfast + Number(Boolean(v.calDown));
       case 'countdowns': return Math.min(3, count(v.notices?.countdowns));
-      case 'caseGlance': return count(v.case_summary);
+      case 'caseGlance': return count(v.case_summary?.filter(c => c.needs_ben));
       case 'fyi': return 1.4 * Math.min(node.max ?? 99, count(v.fyi));
       case 'headsUp': return 1.4 * Math.min(5, count(v.fyiTmr) + count(v.fyiLater));
       case 'groups': return 1.2 * Math.min(GROUPS_STYLE[mode] === 'b' ? 4 : 5, count(v.group_digest?.groups));
@@ -2009,179 +1989,28 @@ function detectLayout() {
 }
 const denseLayout = (layout = detectLayout()) => ['compact', 'desk', 'tv'].includes(layout);
 
-const CASE_TABS = ['ange', 'hcc', 'iko', 'suchness'];
 const CASE_LABELS = new Map([['ange', 'Ange'], ['hcc', 'HCC'], ['iko', 'IKO'], ['suchness', 'Suchness']]);
-const CASE_REFRESH_MS = 5 * 60_000;
-const CASE_STALE_MS = 30 * 60 * 60_000;
-const caseClock = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Chicago', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
-let casesCache, casesFetchedAt = -Infinity, casesBusy = false, casesFailed = false, casesTimer = null;
-let casesSession, selectedCase, caseSwipe, caseSwipeAt = -Infinity;
-
-function caseDate(value, dateOnly = false) {
-  if (!value || !Number.isFinite(Date.parse(value))) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value.slice(5).replace('-', '/');
-  const parts = Object.fromEntries(caseClock.formatToParts(new Date(value)).map(x => [x.type, x.value]));
-  return `${parts.month}/${parts.day}${dateOnly ? '' : ` ${parts.hour}:${parts.minute}`}`;
-}
-function caseEvidence(sources = []) {
-  if (!sources.length) return '<p class="case-muted">來源依據未提供</p>';
-  return '<ul class="case-evidence">' + sources.map(x =>
-    `<li>${[x.type, x.file, caseDate(x.date), x.ref].filter(Boolean).map(esc).join(' · ')}</li>`).join('') + '</ul>';
-}
-// 檔案變動 (state.file_changes, Audit-Verify 0197; Board V4 12/1, work order bc2aa6a0 必修 1): five cases per docs/lab/case-state-upload.md.
-const FC_ROLE = { workpapers: '底稿', pbc_inbox: '收件區', staff_area: '工作區' };
-const FC_KIND = { added: '新增', modified: '修改', moved: '疑似搬移', deleted: '刪除', recent: '近期底稿' };
-function fileChangesColumn(selected) {
-  const fc = selected.file_changes;
-  if (!fc) return (selected.files || []).map(x => caseRow(x.title, [x.status, caseDate(x.date)].filter(Boolean).join(' · '), [], x.sources)).join('');
-  const capturedDay = caseDate(fc.captured, true);
-  const stale = fc.status === 'stale' || (capturedDay && data?.today && capturedDay !== caseDate(data.today, true));
-  const head = stale ? `檔案變動尚未更新${capturedDay ? ` · 擷取 ${capturedDay}` : ''}`
-    : fc.status === 'baseline' ? '已建立首份目錄基準，下次快照後可比較'
-    : fc.status === 'scope_changed' ? '監看範圍已變更，本次無法比較' : '';
-  const total = (fc.counts || []).reduce((n, c) => n + c.added + c.modified + c.moved + c.deleted, 0);
-  const compare = fc.status === 'ok' || stale ? (fc.counts || []).length
-    ? `<div class="case-muted">比較 ${caseDate(fc.compared_to, true) || '—'} → ${capturedDay || '—'}</div>` +
-      (total ? fc.counts.map(c => `<div>${esc(FC_ROLE[c.role] || c.role)} · +${c.added} ✎${c.modified} ⇄${c.moved} −${c.deleted}</div>`).join('')
-        : '<div class="case-muted">本次比較未偵測到檔案變動</div>')
-    : '' : '';
-  const items = (fc.items || []).filter(x => fc.status === 'ok' || stale || x.kind === 'recent');
-  const rows = items.map(x => caseRow(x.file, [FC_KIND[x.kind] || x.kind, caseDate(x.modified, true)].filter(Boolean).join(' · '),
-    [caseNote('區', FC_ROLE[x.role] || x.role), caseNote('資料夾', x.folder), x.kind === 'moved' ? caseNote('搬到', [FC_ROLE[x.to_role] || x.to_role, x.to_folder].filter(Boolean).join(' / ')) : '',
-      caseNote('修改', caseDate(x.modified)), x.size != null ? caseNote('大小', `${Math.round(x.size / 1024)} KB`) : ''],
-    [{ type: FC_ROLE[x.role] || '檔案', file: x.file, date: x.modified, ref: '' }])).join('');
-  const more = fc.truncated ? `<div class="case-muted">另省略 ${fc.truncated} 筆</div>` : '';
-  const recent14 = fc.workpapers_recent14 != null ? `<div class="case-muted">近 14 天底稿修改 ${fc.workpapers_recent14} 檔</div>` : '';
-  return (head ? `<div class="case-muted case-state">${esc(head)}</div>` : '') + compare + recent14 + rows + more;
-}
-function caseRow(title, preview, notes, sources, cls = '') {
-  return `<details class="case-row ${cls}"><summary><strong class="case-line">${esc(title)}</strong>${preview ? `<span class="case-line case-preview">${esc(preview)}</span>` : ''}</summary>
-    <div class="case-row-body">${notes.filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}${caseEvidence(sources)}</div></details>`;
-}
-const caseNote = (label, value) => value ? `${label} · ${value}` : '';
-
-function casesPage() {
-  if (key && key !== casesSession) return '<div class="card case-muted" role="status">載入案件資料…</div>';
-  if (!casesCache?.length) {
-    if (casesFailed) return '<button class="card page-message error case-retry" type="button" data-cases-retry>Cases unavailable · tap to retry</button>';
-    return `<div class="card case-muted" role="status">${casesCache ? '尚無案件資料' : '載入案件資料…'}</div>`;
+const CASE_WAIT = { Ben: 'Needs you', staff: 'With staff', '客戶': 'With client', Codex: 'Codex working', '無': 'Later' };
+const caseName = c => CASE_LABELS.get(c.case_key) || c.name || c.case_key;
+const caseState = x => x.shelved ? 'On hold' : x.final ? 'Final' : CASE_WAIT[x.waiting_on] || 'Not logged';
+// dash-d57 (Ben 12/24「版面3」): one card per case with its open threads, all from the registry. Cards go to the shortest column, so the order
+// (needs Ben → others → on hold) still reads left to right. A case on hold folds its threads into one line.
+function casesPage(v) {
+  if (!v.case_summary) return '<button class="card page-message error" type="button" data-cases-retry>Cases unavailable · tap to retry</button>';
+  const columns = Array.from({ length: innerWidth >= 1100 ? 3 : innerWidth >= 760 ? 2 : 1 }, () => ({ size: 0, cards: [] }));
+  for (const c of v.case_summary) {
+    const threads = c.threads || [], shown = c.shelved ? [] : threads;
+    const at = new Date(c.updated_at || NaN), day = Number.isFinite(at.valueOf()) ? here(at) : null;
+    const column = columns.reduce((a, b) => b.size < a.size || (b.size && b.size === a.size) ? b : a);
+    const list = shown.map(t => `<li class="${t.needs_ben ? 'me' : ''}"><span class="case-on">${caseState(t)}</span><div>${esc(t.next_step || 'No next step logged')}<small><b>${esc(t.code)}</b> ${esc(t.topic)}</small></div></li>`).join('');
+    column.size += 3 + shown.length;
+    column.cards.push(`<section class="card case-card${c.shelved ? ' hold' : ''}" data-case="${esc(c.case_key)}"><header><h2>${esc(caseName(c))}</h2><span class="case-wait${c.waiting_on === 'Ben' && !c.shelved ? ' me' : ''}">${caseState(c)}</span></header>
+      <p>${esc(c.next_step || 'No next step logged')}</p>${day ? `<small>Updated ${day.mon}/${day.day}</small>` : ''}
+      ${list ? `<ul>${list}</ul>` : ''}${c.shelved && threads.length ? `<small class="fold">${plural(threads.length, 'thread')} on hold</small>` : ''}</section>`);
   }
-  const selected = casesCache.find(x => x.case_key === selectedCase) || casesCache[0];
-  const tabs = `<div class="case-tabs" role="group" aria-label="案件選擇">${casesCache.map(x =>
-    `<button type="button" data-case="${esc(x.case_key)}" aria-pressed="${selected === x}">${esc(CASE_LABELS.get(x.case_key) || x.name)}</button>`).join('')}</div>`;
-  const uploaded = caseDate(selected.uploaded_at);
-  const asOf = caseDate(selected.as_of);
-  const uploadStale = selected.stale || Date.now() - Date.parse(selected.uploaded_at) > CASE_STALE_MS;
-  // Board V4 12/1 (Verify bc2aa6a0 建議 2): an upload that still carries an old as_of is just as stale for Ben.
-  const asOfStale = !!asOf && Date.now() - Date.parse(selected.as_of) > CASE_STALE_MS;
-  const stale = uploadStale || asOfStale;
-  const staleAt = uploadStale ? selected.uploaded_at : selected.as_of;
-  const cutoffRows = selected.source_cutoffs || [];
-  const cutoff = x => `${esc(x.name)} · ${esc(caseDate(x.at))}`;
-  const cutoffs = !cutoffRows.length ? '<div class="case-muted">來源最後擷取 · 未提供</div>' :
-    cutoffRows.length === 1 ? `<div>來源最後擷取 · ${cutoff(cutoffRows[0])}</div>` :
-      `<details class="case-cutoffs"><summary>來源最後擷取 · ${cutoff(cutoffRows[0])}</summary><div>${cutoffRows.slice(1).map(x => `<div>${cutoff(x)}</div>`).join('')}</div></details>`;
-  const fact = (label, value) => `<div><dt>${label}</dt><dd>${esc(value || '未提供')}</dd></div>`;
-  const age = x => x.days != null ? `${x.days} 天`
-    : x.since ? `${Math.max(0, Math.floor((Date.now() - Date.parse(x.since)) / 86_400_000))} 天` : '天數未提供';
-  const ball = (selected.ball || []).map(x =>
-    caseRow(`${x.holder || '持球人未提供'} · ${age(x)}`, x.title, [caseNote('起算', caseDate(x.since)), x.next], x.sources)).join('');
-  const asks = (selected.asks_for_ben || []).map(x => caseRow(x.decision, x.title,
-    [x.detail], x.sources, `case-decision ${x.urgent ? 'lv-bad' : 'lv-warn'}`)).join('');
-  const open = selected.open_requests == null ? '' : `${selected.open_requests}${selected.open_requests_uncertain ? '（已確認）' : ''}`;
-  const overview = `<div class="case-overview">
-    <div><h2>${esc(selected.name)}</h2><dl class="case-facts">${fact('階段', selected.stage)}${selected.period ? fact('期間', selected.period) : ''}
-      ${fact('開放請求', open)}${fact('下一個期限', caseDate(selected.next_due))}</dl></div>
-    <div><h3>球在誰</h3><div class="case-head-list">${ball || '<div class="case-muted">未提供</div>'}</div></div>
-    <div class="case-time"><h3>資料更新</h3>${stale && (uploaded || asOf) ? `<div class="case-stale">資料停在 ${esc(caseDate(staleAt, true))}</div>` : ''}
-      <div>上傳 · ${esc(uploaded || '未提供')}</div>${asOf ? `<div>資料截至 · ${esc(asOf)}</div>` : ''}${cutoffs}</div>
-    <div><h3>要 Ben 決定的事</h3><div class="case-head-list">${asks || `<div class="case-muted">${selected.asks_available ? '目前無待決事項' : '未提供'}</div>`}</div></div>
-  </div>`;
-  const groups = [
-    ['missing', '還缺什麼'], ['partial', '部分收到 · 待補'], ['pending', '待確認／追蹤'],
-    ['received', '已收到／已結案'], ['unknown', '狀態未確認'],
-  ];
-  const group = (label, rows, cls = '') => rows ? `<h3 class="case-group ${cls}">${label}</h3>${rows}` : '';
-  const pbc = groups.map(([kind, label]) => {
-    const items = (selected.pbc || []).filter(x => x.group === kind).map(x => caseRow(x.title,
-      x.missing ? caseNote('待補', x.missing) : caseNote('收到', x.delivery) || x.status,
-      [caseNote('提出', x.requester || '未提供'), caseNote('向', x.requested_from), caseNote('請求日期', x.requested_at),
-        caseNote('客戶給了', x.delivery || '未提供'), caseNote('還缺', x.missing),
-        caseNote('狀態', x.status), caseNote('期限', caseDate(x.due)), x.reason], x.sources)).join('');
-    return group(label, items, kind === 'missing' ? 'lv-bad' : '');
-  }).join('');
-  const areas = (selected.areas || []).map(x => caseRow(x.title, x.status, [x.period, x.detail], x.sources)).join('');
-  const recent = (selected.recent || []).map(x => caseRow(x.file, caseDate(x.date), [], [x])).join('');
-  const findings = (selected.wp_findings || []).map(x =>
-    caseRow(x.title, x.status || x.question, [x.detail, x.status && x.question], x.sources)).join('');
-  const workpapers = group('各區進度', areas) + group('最近修改', recent) + group('底稿發現', findings);
-  const files = fileChangesColumn(selected);
-  const issues = (selected.issues || []).map(x => caseRow(x.title, x.status || x.next, [x.holder, x.status && x.next], x.sources)).join('');
-  const column = (label, items, empty = '尚未提供') => `<section class="card"><h2>${label}</h2><div class="list">${items || `<div class="case-muted">${empty}</div>`}</div></section>`;
-  const status = [casesFailed ? '重新讀取失敗，仍顯示上次資料' : '', selected.truncated ? '部分明細因資料量上限省略' : ''].filter(Boolean).join(' · ');
-  return tabs + overview + (status ? `<div class="case-muted case-state" role="status">${status}</div>` : '') +
-    `<div class="case-columns">${column('PBC', pbc)}${column('底稿', workpapers)}${column('檔案變動', files, '尚未提供（等 Audit-Build）')}${column('議題', issues)}</div>`;
+  return `<div class="case-cols">${columns.filter(x => x.cards.length).map(x => `<div>${x.cards.join('')}</div>`).join('') || '<section class="card page-message">No cases</section>'}</div>
+    <div class="case-foot"><button class="btn" type="button" id="casesAudit">All threads →</button></div>`;
 }
-
-function chooseCase(next, focus = false) {
-  if (!casesCache?.some(x => x.case_key === next) || selectedCase === next) return;
-  selectedCase = next;
-  render();
-  if (focus) $('main').querySelector('.case-tabs [aria-pressed="true"]')?.focus();
-}
-async function refreshCases() {
-  if (!key || screenOff || casesBusy || page !== 'cases') return;
-  if (key !== casesSession) {
-    casesSession = key;
-    casesCache = undefined;
-    casesFetchedAt = -Infinity;
-    casesFailed = false;
-  }
-  const now = Date.now();
-  if (now - casesFetchedAt < CASE_REFRESH_MS) return;
-  casesBusy = true;
-  const requestKey = key;
-  try {
-    const r = await fetch(API + '?section=cases', {
-      headers: { 'x-nw2-dash': requestKey }, cache: 'no-store', signal: AbortSignal.timeout(30_000),
-    });
-    if (key !== requestKey) return;
-    if (r.status === 401) casesCache = undefined;
-    if (!r.ok) throw new Error();
-    const { cases } = await r.json();
-    if (key !== requestKey) return;
-    if (!Array.isArray(cases)) throw new Error();
-    const rank = x => CASE_TABS.includes(x.case_key) ? CASE_TABS.indexOf(x.case_key) : CASE_TABS.length;
-    casesCache = cases.sort((a, b) => rank(a) - rank(b));
-    casesFetchedAt = now;
-    casesFailed = false;
-  } catch {
-    if (key === requestKey) casesFailed = true;
-  } finally {
-    casesBusy = false;
-    if (page === 'cases' && !screenOff) render();
-  }
-}
-
-// Only a touch on the case tabs can switch cases by swiping. The drawer owns the rightmost 24 px.
-$('main').addEventListener('pointerdown', e => {
-  if (e.pointerType === 'touch' && e.isPrimary && e.clientX < innerWidth - 24 && e.target.closest('.case-tabs')) {
-    caseSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
-  }
-});
-$('main').addEventListener('pointercancel', () => { caseSwipe = null; });
-$('main').addEventListener('pointerup', e => {
-  if (e.pointerId !== caseSwipe?.id) return;
-  const dx = e.clientX - caseSwipe.x, dy = e.clientY - caseSwipe.y;
-  caseSwipe = null;
-  if (page !== 'cases' || !casesCache?.length || Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy)) return;
-  caseSwipeAt = Date.now();
-  const current = casesCache.findIndex(x => x.case_key === selectedCase);
-  const next = casesCache[Math.max(0, current) + (dx < 0 ? 1 : -1)];
-  if (next) chooseCase(next.case_key);
-});
 
 function detailPage(v, m, dense = denseLayout()) {
   const tasks = page === 'tasks';
@@ -2195,7 +2024,7 @@ function detailPage(v, m, dense = denseLayout()) {
   } else if (usage) {
     columns = usagePage(usageCache, data.budget, bud3, serviceUsageCache);
   } else if (cases) {
-    columns = casesPage();
+    columns = casesPage(v);
   } else if (checks) {
     columns = checksPage(v.health);
   } else if (tasks) {
@@ -2259,12 +2088,11 @@ function renderHeaderSummaries(v) {
     $('headerUsage').innerHTML = usage;
     renderHeaderSummaries.usage = usage;
   }
-  const cases = v.case_summary;
-  const chip = $('casesChip');
-  const decisions = cases?.filter(item => item.needs_ben).length || 0;
-  chip.hidden = cases == null;
-  chip.textContent = cases == null ? '' : `${plural(cases.length, 'case')} · ${decisions} to decide`;
-  chip.classList.toggle('needs-decision', decisions > 0);
+  // dash-d57 (Ben 12/24 "to decide 是什么意思"): name the cases that wait on him; nothing waiting, no chip.
+  const chip = $('casesChip'), mine = (v.case_summary || []).filter(c => c.needs_ben).map(caseName);
+  chip.hidden = !mine.length;
+  chip.textContent = mine.length ? `Cases · ${mine.slice(0, 2).join(', ')}${mine.length > 2 ? ` +${mine.length - 2}` : ''}` : '';
+  chip.title = mine.length ? `Waiting on you: ${mine.join(', ')}` : '';
 }
 
 const DRAWER_IDLE_MS = 10_000, DRAWER_EDGE = 24, DRAWER_SWIPE = 56;
@@ -2372,10 +2200,6 @@ function setPage(next) {
     clearInterval(checksTimer);
     checksTimer = null;
   }
-  if (page === 'cases') {
-    clearInterval(casesTimer);
-    casesTimer = null;
-  }
   page = next;
   if (next === 'board') mealEdit = null; // Board V4 11/29 (0126 review note 3): leaving the Pantry page closes an open "≠" text box
   clearInterval(pageTicker);
@@ -2393,10 +2217,6 @@ function setPage(next) {
   if (next === 'checks') {
     checksTimer = setInterval(refreshChecks, POLL_MS);
     refreshChecks();
-  }
-  if (next === 'cases') {
-    casesTimer = setInterval(refreshCases, POLL_MS);
-    refreshCases();
   }
 }
 for (const event of ['pointerdown', 'keydown', 'wheel']) {
@@ -3814,8 +3634,6 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.closest('#navbar')) closeDrawer(!b.dataset.panel);
   if (b.dataset.page) { setPage(b.dataset.page); return; }
-  if ('casesRetry' in b.dataset) { refreshCases(); return; }
-  if (b.dataset.case) { if (Date.now() - caseSwipeAt > 350) chooseCase(b.dataset.case, true); return; }
   if (b.dataset.panel) { openHealth(b.dataset.panel); return; }
   if (b.dataset.mode) { mode = b.dataset.mode; store.set('nw2.mode', mode); render(); return; }
   if (b.id === 'fs') { toggleFs(); return; }
@@ -3843,16 +3661,16 @@ document.addEventListener('click', (e) => {
     location.href = 'finance.html?' + q;
     return;
   }
-  if (b.id === 'bodyDetails' || b.id === 'needsBodyPage') {
+  if (b.id === 'bodyDetails' || b.id === 'needsBodyPage' || b.id === 'casesAudit') {
     const q = new URLSearchParams(location.search);
     q.delete('v');
     q.set('from', 'board');
-    location.href = 'body.html?' + q;
+    location.href = (b.id === 'casesAudit' ? 'audit.html?' : 'body.html?') + q;
     return;
   }
   if (b.id === 'healthClose') { closeHealth(); return; }
   if (b.id === 'refresh') { act('refresh'); setTimeout(load, 8000); return; }
-  if (b.id === 'boardRetry') { load(); return; }
+  if (b.id === 'boardRetry' || 'casesRetry' in b.dataset) { load(); return; }
   if (b.id === 'bud3Retry') { loadBud3(); return; }
   if (b.dataset.undo) { undoAct(b.dataset.undo); return; }
   if (b.dataset.act && b.dataset.id) {

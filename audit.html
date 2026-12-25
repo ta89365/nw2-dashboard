@@ -108,7 +108,7 @@ html.nw2-locked body > .nw2-lock-form {
 </form>
 <header class="nw2-page nw2-nav">
   <nav class="nw2-nav-links" aria-label="相關頁面">
-    <a href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a>
+    <a id="back" href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a>
   </nav>
   <div class="heading"><h1>審計討論線</h1><div id="updated" class="meta"></div></div>
 </header>
@@ -599,6 +599,24 @@ async function load(refresh = false) {
     if (request !== feedRequest) return;
     if (pageLock.recover(proof)) notice.textContent = "讀不到討論線，請稍後再試";
   }
+}
+
+// 從看板的 Cases 頁點進來時（?from=board）：左上回看板，三分鐘沒碰自己回去，跟健康總覽頁一樣。
+const query = new URLSearchParams(location.search);
+if (query.get("from") === "board") {
+  query.delete("from");
+  const board = `board.html${query.size ? `?${query}` : ""}`;
+  byId("back").textContent = "← Board";
+  byId("back").href = board;
+  let idle;
+  const resetIdle = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => location.assign(board), 180_000);
+  };
+  for (const type of ["pointerdown", "keydown", "wheel", "touchstart", "scroll"]) {
+    addEventListener(type, resetIdle, { passive: true, capture: true });
+  }
+  resetIdle();
 }
 
 keyForm.addEventListener("submit", (event) => {
