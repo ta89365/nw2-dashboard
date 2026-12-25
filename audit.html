@@ -38,6 +38,8 @@
   .row.agent { background:var(--t-surface-2, var(--line)); }
   .row.agent .name { font-size:17px; }
   .name { font-weight:700; font-size:15px; overflow-wrap:anywhere; }
+  h3.name { display:inline; }
+  .code { margin-inline-end:8px; color:var(--audit); font-size:15px; font-weight:700; white-space:nowrap; }
   .next { font-size:14px; }
   .next > .meta { white-space:nowrap; }
   .row > .actions { justify-content:flex-end; flex-wrap:nowrap; }
@@ -327,6 +329,8 @@ function describe(thread) {
   const area = thread.area?.trim();
   const audience = full && parts.at(-1) !== "Self" ? `給${AUDIENCES[parts.at(-1)] ?? ` ${parts.at(-1)}`}` : "";
   return {
+    // Ben 都用 R 開頭的輪次叫這條線；代碼沒有這一段就整個印出來，不讓它消失。
+    code: /-(R\d+(?:-[A-Z0-9]+)*)$/.exec(thread.code)?.[1] ?? thread.code,
     name: full ? parts.slice(2, -1).join(" · ") : thread.title,
     meta: [year && `FY${year}`, AREAS[area] ?? area, thread.current_version, audience].filter(Boolean).join(" · "),
   };
@@ -355,8 +359,13 @@ function nextStep(thread, readOnly) {
 function threadRow(thread, readOnly, agent) {
   const row = element("article", "", agent ? "row agent" : "row");
   row.dataset.code = thread.code;
-  const { name, meta } = describe(thread);
+  const { code, name, meta } = describe(thread);
   const label = element("div");
+  if (!agent) {
+    const tag = element("span", code, "code");
+    tag.title = thread.code;
+    label.append(tag);
+  }
   label.append(element(agent ? "h2" : "h3", agent ? agent.client : name, "name"),
     element("div", agent ? "案件 agent · 整案進度與缺件問這裡" : meta, "meta"));
 
