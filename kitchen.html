@@ -2011,6 +2011,12 @@ const pageLock = (() => {
       invalid_location: '請選有效的庫存地點和狀態。', invalid_state: '請選有效的庫存地點和狀態。',
       invalid_qty: '請檢查這一行的數量。', invalid_counted_qty: '請檢查這一行的數量。',
       invalid_basis: '請填盤點依據。',
+      invalid_attribution_date: '請核對盤點與歸屬日，日期須在收貨日至今天之間。',
+      invalid_correction_event: '找不到這批的盤差事件。',
+      invalid_correction_target: '每筆盤差只能指定一個改掛目標。',
+      correction_unavailable: '這筆盤差已沖回或改掛。',
+      invalid_correction_meal: '只有盤少才能改掛到已確認的有效餐誌。',
+      stocktake_date_conflict: '歸屬日須晚於引用這筆盤差的補記餐日。',
       invalid_opened: '請核對開封狀態。',
       invalid_split_source: '請重新選擇要拆的來源批。',
       invalid_split_qty: '拆出的數量要大於零。',
@@ -2542,6 +2548,13 @@ const pageLock = (() => {
       return node('p', '這一餐先前已扣 ' + text + '。要加回，可在冰箱庫存選「放回」。', 'diet-note');
     }
 
+    function attributionText(line) {
+      if (!line.correction_event_id) return line.attribution_date ? '歸屬日 ' + line.attribution_date : '';
+      const target = line.target_stocktake_id ? '盤點 #' + line.target_stocktake_id
+        : line.target_meal_log_id ? (mealNames[line.target_meal] ?? '餐誌') + ' #' + line.target_meal_log_id : '';
+      return ['盤差 #' + line.correction_event_id, itemName(line), quantity(line.delta, line),
+        '改掛到', line.target_date ?? line.attribution_date, target].filter(Boolean).join(' ');
+    }
     function adjustmentText(before, after, delta, line, show = quantity) {
       return '盤點前 ' + show(before, line) + ' → 盤點後 ' + show(after, line) + '（' + signed(delta) + '）';
     }
@@ -2698,7 +2711,8 @@ const pageLock = (() => {
       const events = result.stock_events ?? [];
       const onlyReturns = events.length > 0 && events.every(event => event.delta > 0);
       const intake = result.meal_log?.intake_only ?? [];
-      const title = result.pre_stocktake ? '已補入餐誌，盤點已反映用量'
+      const title = result.lines?.[0]?.status === 'reattributed' ? '已改掛盤差，庫存不變'
+        : result.pre_stocktake ? '已補入餐誌，盤點已反映用量'
         : op === 'meal_return' ? '已放回' : op === 'confirm' && !events.length && intake.length ? '已記攝取'
         : op === 'confirm' ? onlyReturns ? '實際加回' : '實際扣了'
         : result.reason === 'not_eaten' ? '已確認沒吃' : '已退回';
@@ -2710,13 +2724,17 @@ const pageLock = (() => {
       const lines = node('ul');
       if (draft.kind === 'adjust') {
         for (const line of result.lines ?? []) {
+          if (line.status === 'reattributed') {
+            lines.append(node('li', attributionText(line)));
+            continue;
+          }
           const preview = draft.preview_lines?.[line.index] ?? {};
           const label = batchLabel({ ...preview, ...line });
           const amount = hasFields(preview, ['pack_size'])
             ? batchCountText(line.before, preview) + ' → ' + batchCountText(line.after,
               { ...preview, state: line.split_state ?? (line.opened ? 'Opened' : preview.state) })
             : adjustmentText(line.before, line.after, line.delta, line);
-          lines.append(node('li', [itemName(line), label, amount,
+          lines.append(node('li', [itemName(line), label, amount, attributionText(line),
             line.status === 'matched' ? '相符' : line.created ? '新建批' : ''].filter(Boolean).join(' · ')));
           for (const batch of line.batches ?? []) {
             lines.append(node('li', batchLabel(batch) + ' · ' + adjustmentText(batch.before, batch.after, batch.delta, line)));
@@ -2940,6 +2958,7 @@ const pageLock = (() => {
       controls.append(history, vendor, lineList, seasoningPanel);
       card.append(controls, status);
       const adjust = draft.kind === 'adjust';
+      const reassign = adjust && draft.lines.some(line => line.correction_event_id);
       const alreadySkipped = isMeal(draft) && draft.actual === '沒吃' && draft.meal_mode !== 'skip';
       const beforeCount = preStocktake(draft);
       const stockPreview = batchChanges(controls, !beforeCount && !alreadySkipped &&
@@ -2965,7 +2984,7 @@ const pageLock = (() => {
         })).concat(picked) : undefined);
       }
       seasoningPanel.addEventListener('change', refreshChanges);
-      const fixedChange = beforeCount || draft.move_lines != null || ['clear', 'skip'].includes(draft.meal_mode);
+      const fixedChange = reassign || beforeCount || draft.move_lines != null || ['clear', 'skip'].includes(draft.meal_mode);
       const lineCount = node('p', null, 'diet-note');
       const interrupted = node('p', '這是上次盤點沒送完的紀錄');
       const resumeActions = node('div', null, 'diet-row');
@@ -2989,7 +3008,7 @@ const pageLock = (() => {
       if (adjust) {
         card.classList.add('diet-adjust');
         card.insertBefore(status, controls);
-        controls.prepend(interrupted, resumeActions, lineCount, limitWarning, topActions);
+        if (!reassign) controls.prepend(interrupted, resumeActions, lineCount, limitWarning, topActions);
       } else {
         topActions.hidden = true;
         controls.prepend(limitWarning, topActions);
@@ -3015,6 +3034,16 @@ const pageLock = (() => {
         difference.hidden = !isMeal(draft);
         difference.textContent = dietData?.meal_fixes ? changeSummary(draft) : '確認後會自動補差額';
         if (!dietData?.meal_fixes) difference.hidden = !(corrected && draft.kind === 'meal_home' && !alreadySkipped);
+        if (reassign) {
+          title.textContent = '改掛盤差';
+          effect.hidden = difference.hidden = false;
+          effect.textContent = '確認後只改歸屬，庫存不變。';
+          difference.textContent = rows.map(({ line, preview }) => attributionText({ ...line, ...preview })).join('、');
+          const errors = draft.line_errors.map(error => reasonText(error.reason));
+          if (errors.length) difference.textContent += '。' + errors.join('、');
+          actions.querySelector('button.primary').disabled = !!errors.length ||
+            rows.some(({ preview }) => !preview.target_date);
+        }
         if (beforeCount) {
           title.textContent = '盤點前補記';
           effect.hidden = difference.hidden = false;
@@ -3084,6 +3113,7 @@ const pageLock = (() => {
           const identity = row.identity = node('div', null, 'food-heading');
           identity.append(heading);
           item.append(identity);
+          if (adjust && line.attribution_date) item.append(node('p', attributionText(line), 'diet-meta'));
           if (conversion?.pack?.custom) item.append(node('p', conversion.pack.description, 'diet-note'));
           if (info.intake_only) item.append(node('p', intakeLabel(info), 'diet-meta'));
           const adjustment = preview.adjustment;
@@ -3303,6 +3333,7 @@ const pageLock = (() => {
         }
         const fields = { draft_id: draft.id };
         if (reason) fields.reason = reason;
+        if (op === 'confirm' && reassign) fields.lines = draft.lines.map(withoutPhoto);
         if (op === 'confirm' && beforeCount) {
           fields.lines = draft.lines.map(line => ({ ...withoutPhoto(line), confirm_pre_stocktake: true }));
         }
@@ -3331,7 +3362,7 @@ const pageLock = (() => {
         let sentRows = rows;
         let stale = [];
         perform(controls, status, async () => {
-          if (adjust && op === 'confirm') {
+          if (adjust && !reassign && op === 'confirm') {
             const stock = await readDraftStock();
             if (!validStock(stock)) {
               return { retry: true, message: '無法重讀帳上數量，這張盤點草稿尚未確認。' };
