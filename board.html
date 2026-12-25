@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d55 · 看板跟著這台裝置走（Ben 12/24「離開休士頓的時候就是顯示當地」）：在外地時，時鐘、日期、換日、行程、提醒、天氣、早晚模式全部用當地時間。大時鐘上面寫所在城市，下面是休士頓和台北（在休士頓只剩台北，在台北只剩休士頓）。時間用裝置時區，城市用網路位置，兩者時區不同（VPN）就不採用。廚房、量測、系統檢查仍照休士頓日子 -->
 <!-- dash-d54 · 黑畫面每 15 分鐘單獨回報電量，插拔電即時回報（0914）。行事曆讀不到時寫 Calendar unavailable，不再顯示成沒有會議（工作單 3c08696e）。 -->
 <!-- dash-d53 · AI Usage 頁的 Claude 週卡（0859）：HP 有送 Token Monitor 的即時讀數就顯示它和讀取時間，過期或缺讀時退回每天 17:37 那筆並寫明。 -->
 <!-- dash-d52 · Meals 卡與細看頁顯示 Pantry 巡檢警示和本週盤差，實際顯示後於下次主 GET 回報業務日。 -->
@@ -42,7 +43,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d54-2026-12-24">
+<meta name="nw2-board" content="dash-d55-2026-12-24">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -516,10 +517,15 @@ body.resting #app *{animation-play-state:paused!important}
    The date and clock occupy the non-interactive launch area. */
 header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--clock-space:300px} /* dash-d50.3: 272→300 so the date line fits the Taipei date too (12/21 星期一 · Taipei 03:20 · 12/22 星期二) */
 .hC .util{display:grid;grid-template-columns:var(--clock-space) minmax(0,1fr)}
-.hC .util-l{display:flex;align-items:baseline;align-content:flex-start;flex-wrap:wrap;gap:4px 6px;color:var(--sub);font-weight:500;white-space:nowrap}
-.hC .util-l:has(.daynote:not([style*="none"])){flex-wrap:nowrap}
-.hC .util-l .date{flex:none}
-.hC .util-l .date{font-size:16px}.hC .util-l .tz{margin:0;font-size:15px}.hC .util-l .tz b{font-size:15px}.hC .util-l .sep{opacity:.5}
+/* dash-d55: one line for where this device is (city + local date) above the big clock; the fixed second city sits under the clock. */
+.hC .util-l{display:flex;align-items:center;align-content:flex-start;gap:7px;height:24px;color:var(--ink);font-size:16px;white-space:nowrap}
+.hC .util-l .place{display:flex;align-items:center;gap:5px;min-width:0;font-weight:700}
+.hC .util-l .place svg{flex:none;width:12px;height:15px;fill:var(--accent,var(--sub))}
+.hC .util-l .place span{overflow:hidden;text-overflow:ellipsis}
+.hC .util-l .date{flex:none;font-size:16px;color:var(--ink);font-weight:500}
+/* city | time | date | weekday in columns, so two lines read as a small table (Ben 12/24). */
+.hC .tz{position:absolute;left:0;top:104px;display:grid;grid-template-columns:repeat(4,auto);align-items:baseline;column-gap:9px;margin:0;font-size:14px;line-height:20px;white-space:nowrap;font-variant-numeric:tabular-nums}.hC .tz>div{display:contents}.hC .tz b{font-size:14px}
+.two-zones .hC .clock{top:22px}.two-zones .hC .tz{top:94px;line-height:18px}
 .hC .util-r{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(48px,auto) minmax(44px,auto);align-items:start;column-gap:10px}
 /* dash-d48 (Ben 12/11 13:2x "空白太多"): the two chip rows are placed straight on the header grid. The first shares its line with the
    tool buttons; the second runs the full width underneath them, so the lamp, AI Usage, Cases and the ritual button normally fit
@@ -534,7 +540,7 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .hC .hchip{height:44px;padding:0 10px;white-space:nowrap}
 .hC .hchip[hidden]{display:none}
 .hC .hchip:focus-visible{outline-offset:-3px}
-.hC .daynote{height:auto;margin-left:0;padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:200px} /* dash-d35.1: must stay on the date line, never wrap over the clock */
+.hC .daynote{height:auto;margin-left:0;padding-block:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:200px} /* dash-d35.1: must stay on the date line, never wrap over the clock */
 .hC .tools{display:flex;gap:6px;grid-column:2;grid-row:1}
 .hC .tools .tab{height:44px;width:44px}
 .hC .tools .tab.ic svg,.hC .tools .tab.mic svg{width:18px;height:18px}
@@ -545,7 +551,7 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 #checksChip.lv-warn{background:var(--amberbg);color:var(--warn)}
 #checksChip.lv-bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 .hC .hmain{display:flex;align-items:center;gap:10px;height:38px;padding-left:var(--clock-space)}
-.hC .clock{position:absolute;left:0;top:56px;font-size:72px;letter-spacing:-2px} /* dash-d50.5: 38→56 so a two-row date line (Surface fonts) clears the clock; (120,110) is still the clock */
+.hC .clock{position:absolute;left:0;top:29px;font-size:72px;letter-spacing:-2px} /* dash-d55: one line above and one below, so 56→29; (120,110) is still the clock */
 /* dash-d49: the second tile (To-Do Today + workload line) is the long one; at 1210px wide four equal tiles cut it to "To-Do To…". */
 .hC .stats{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px;height:100%}
 .hC .stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;column-gap:7px;align-items:center;
@@ -1000,9 +1006,13 @@ body:is([data-layout="narrow"],[data-layout="tall"]) :is(.checks-body,.codex-con
 body:is([data-layout="narrow"],[data-layout="tall"]) .checks-body{grid-template-columns:minmax(0,1fr);grid-template-areas:"summary" "alerts" "hints" "open" "writer"}
 body:is([data-layout="narrow"],[data-layout="tall"]) :is(.codex-top,.codex-bottom){grid-template-columns:minmax(0,1fr)}
 body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util{grid-template-columns:minmax(0,1fr)}
-body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util-l{min-height:122px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .util-l{margin-bottom:98px} /* room for the clock and the second city */
 body:is([data-layout="narrow"],[data-layout="tall"]) .hC .hmain{padding-left:0;height:auto;justify-content:flex-end}
-body:is([data-layout="narrow"],[data-layout="tall"]) .hC .clock{font-size:56px;top:38px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .clock{font-size:56px;top:32px}
+body:is([data-layout="narrow"],[data-layout="tall"]) .hC .tz{top:94px}
+body.two-zones:is([data-layout="narrow"],[data-layout="tall"]) .hC .clock{top:26px}
+body.two-zones:is([data-layout="narrow"],[data-layout="tall"]) .hC .util-l{margin-bottom:106px}
+body.two-zones:is([data-layout="narrow"],[data-layout="tall"]) .hC .tz{top:83px}
 body:is([data-layout="narrow"],[data-layout="tall"]) .hC .stats{display:none}
 /* dash-d50: a portrait tablet (narrow layout, 760px or wider) shows the board in two columns of the compact cards.
    The page scrolls as one, like the rest of the narrow layout: every card takes the height of its content and nothing scrolls inside a card.
@@ -1040,7 +1050,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
 <div id="app">
   <header class="hC">
     <div class="util">
-      <div class="util-l"><span class="date" id="date"></span><span class="sep">·</span><span class="tz" id="tz"></span><span class="hchip daynote" id="dayNote" style="display:none"></span></div>
+      <div class="util-l"><span class="place" id="place"></span><span class="date" id="date"></span><span class="hchip daynote" id="dayNote" style="display:none"></span></div>
       <div class="util-r">
         <div class="chips">
           <div class="chip-row chips-primary">
@@ -1064,6 +1074,7 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
     </div>
     <div class="hmain">
       <div class="clock num" id="clock">--:--</div>
+      <div class="tz" id="tz"></div>
       <div class="stats" id="stats"></div>
       <nav class="tabs seg" aria-label="Mode">
         <button class="tab" data-mode="auto" type="button">Auto</button><button class="tab" data-mode="morning" type="button">Morning</button><button class="tab" data-mode="work" type="button">Work</button><button class="tab" data-mode="evening" type="button">Evening</button>
@@ -1132,11 +1143,16 @@ const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const WDL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const chi = (date = new Date()) => { // Houston wall clock
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',weekday:'short'}).formatToParts(date).map(x=>[x.type,x.value]));
-  return { h: +p.hour % 24, m: +p.minute, y: +p.year, mon: +p.month, day: +p.day, wd: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday) };
+const HOME = 'America/Chicago';
+const wall = (zone, date = new Date()) => { // wall clock in a time zone
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zone,hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',weekday:'short'}).formatToParts(date).map(x=>[x.type,x.value]));
+  return { h: +p.hour % 24, m: +p.minute, y: +p.year, mon: +p.month, day: +p.day, wd: WD.indexOf(p.weekday) };
 };
-const autoMode = () => { const { h, wd } = chi(); if (h >= 18 || h < 6) return 'evening'; if (h < 9 || wd === 0 || wd === 6) return 'morning'; return 'work'; };
+const chi = (date = new Date()) => wall(HOME, date); // Houston wall clock: only for what stays in Houston (this board's nightly reload, spending days)
+// dash-d55: the clock where this device is. Phones and laptops set their zone from GPS or the network; a browser without one counts as home.
+const deviceZone = () => { const zone = Intl.DateTimeFormat().resolvedOptions().timeZone; return !zone || /^(UTC|GMT|Etc\/)/.test(zone) ? HOME : zone; };
+const here = (date = new Date()) => wall(deviceZone(), date);
+const autoMode = () => { const { h, wd } = here(); if (h >= 18 || h < 6) return 'evening'; if (h < 9 || wd === 0 || wd === 6) return 'morning'; return 'work'; };
 const curMode = () => mode === 'auto' ? autoMode() : mode;
 const shortDay = (ymd) => { const d = new Date(ymd + 'T12:00:00Z'); return `${WD[d.getUTCDay()]} ${d.getUTCMonth()+1}/${d.getUTCDate()}`; };
 
@@ -1415,12 +1431,19 @@ const LAYOUTS = {
 };
 // ── Reminders (dash-d3 notices) + weather (Open-Meteo, fetched by this page; if it fails the block just hides) ──
 // Ben 2026-10-28: option A layout (schedule timeline + FYI list) with option B's weather (hourly rain chart).
-const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=29.76&longitude=-95.37&current=temperature_2m,precipitation,weather_code&hourly=precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=2';
-const AQ_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=29.76&longitude=-95.37&current=us_aqi&timezone=America%2FChicago';
+// dash-d55: the weather of the city in the header; Houston at home and when the city is unknown.
+function weatherSpot() {
+  const n = netCity(), known = n && n.city !== 'Houston' && Number.isFinite(n.lat) && Number.isFinite(n.lon);
+  const [lat, lon] = known ? [n.lat.toFixed(2), n.lon.toFixed(2)] : ['29.76', '-95.37'], zone = known ? deviceZone() : HOME;
+  return { home: !known, key: `${lat},${lon},${zone}`, query: `latitude=${lat}&longitude=${lon}&timezone=${encodeURIComponent(zone)}` };
+}
+const WX_URL = 'https://api.open-meteo.com/v1/forecast?current=temperature_2m,precipitation,weather_code&hourly=precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=fahrenheit&forecast_days=2&';
+const AQ_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality?current=us_aqi&';
 let wx = null, aq = null;
 async function loadWx() {
-  try { const r = await fetch(WX_URL, { cache: 'no-store' }); if (!r.ok) throw 0; wx = await r.json(); render(); } catch {}
-  try { const r = await fetch(AQ_URL, { cache: 'no-store' }); if (!r.ok) throw 0; aq = (await r.json()).current?.us_aqi ?? null; render(); } catch {}
+  const spot = weatherSpot();
+  try { const r = await fetch(WX_URL + spot.query, { cache: 'no-store' }); if (!r.ok) throw 0; const next = await r.json(); if (weatherSpot().key !== spot.key) return; if (wx?.spot !== spot.key) aq = null; wx = Object.assign(next, { spot: spot.key, home: spot.home }); render(); } catch {}
+  try { const r = await fetch(AQ_URL + spot.query, { cache: 'no-store' }); if (!r.ok) throw 0; const v = (await r.json()).current?.us_aqi ?? null; if (weatherSpot().key !== spot.key) return; aq = v; render(); } catch {}
 }
 // US AQI bands → label + color
 const aqiBand = (v) => v <= 50 ? ['Good', '#1E8E4E'] : v <= 100 ? ['Moderate', '#B08A00'] : v <= 150 ? ['Unhealthy for sensitive groups', '#C65A00'] : v <= 200 ? ['Unhealthy', '#C62828'] : ['Very unhealthy', '#7B1FA2'];
@@ -1436,7 +1459,7 @@ function wxIcon(kind, size = 52) {
   return `<svg class="wxi" width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true">${body}</svg>`;
 }
 // Hourly chance of rain for one day, from hour `from` through 21:00 (today: from now; tomorrow: from 07:00)
-function rainAhead(w, date, from = chi().h) {
+function rainAhead(w, date, from = here().h) {
   const out = [];
   w.hourly.time.forEach((t, i) => { const h = +t.slice(11, 13); if (t.startsWith(date) && h >= from && h <= 21) out.push({ h, p: w.hourly.precipitation_probability[i] ?? 0 }); });
   return out;
@@ -1445,26 +1468,57 @@ const hh = (h) => `${String(h).padStart(2, '0')}:00`;
 
 const hm = (s) => s ? (+s.slice(0, 2)) * 60 + (+s.slice(3, 5)) : null;
 // Board day (dash-d22, Ben 11/27: the board must not flip to the next day at 00:00 while he is still "in the evening"):
-// the day rolls over at DAY_START (03:00 Houston; the server uses the same constant, data.day_start_hour). 00:00–02:59 is still
+// the day rolls over at DAY_START (03:00 local; the server uses the same constant, data.day_start_hour, and this device's zone, ?tz=). 00:00–02:59 is still
 // yesterday — so "now" is 24:xx–26:xx on that day's timeline and everything scheduled is in the past.
 const DAY_START = 3;
 const dayStart = () => data?.day_start_hour ?? DAY_START;
-function houstonHourOn(date, hour, dayOffset = 0) {
-  const wall = Date.UTC(date.y, date.mon - 1, date.day + dayOffset, hour);
-  let instant = wall + 6 * 3600e3;
-  // Re-read the Houston offset at the target, since it can differ from the offset now.
+function hourOn(date, hour, dayOffset = 0, zone = HOME) {
+  const target = Date.UTC(date.y, date.mon - 1, date.day + dayOffset, hour);
+  let instant = target + 6 * 3600e3;
+  // Re-read the zone's offset at the target, since it can differ from the offset now.
   for (let i = 0; i < 2; i++) {
-    const local = chi(new Date(instant));
-    instant += wall - Date.UTC(local.y, local.mon - 1, local.day, local.h, local.m);
+    const local = wall(zone, new Date(instant));
+    instant += target - Date.UTC(local.y, local.mon - 1, local.day, local.h, local.m);
   }
   return instant;
 }
 function minutesToBoardDay(now = new Date()) {
-  const local = chi(now), hour = dayStart();
-  return Math.ceil((houstonHourOn(local, hour, local.h < hour ? 0 : 1) - now) / 60e3);
+  const local = here(now), hour = dayStart();
+  return Math.ceil((hourOn(local, hour, local.h < hour ? 0 : 1, deviceZone()) - now) / 60e3);
 }
-const boardDay = (date) => { const c = chi(date); const d = new Date(Date.UTC(c.y, c.mon - 1, c.day, 12)); if (c.h < dayStart()) d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
-const nowMin = () => { const c = chi(); return (c.h < dayStart() ? c.h + 24 : c.h) * 60 + c.m; };
+const boardDay = (date) => { const c = here(date); const d = new Date(Date.UTC(c.y, c.mon - 1, c.day, 12)); if (c.h < dayStart()) d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+const nowMin = () => { const c = here(); return (c.h < dayStart() ? c.h + 24 : c.h) * 60 + c.m; };
+// ── Where this device is (dash-d55, Ben 12/24) ──
+// Time comes from the device's own time zone (phones and laptops set it from GPS or the network). The city comes from the network
+// address, and only when it agrees with that time zone: a VPN exit in Taipei must not move the clock of a board in Houston.
+const CITY_URL = 'https://ipwho.is/?fields=success,city,latitude,longitude,timezone.id,connection.type';
+const ZONE_NAMES = { [HOME]: 'Houston', 'America/Los_Angeles': 'Pacific Time', 'America/Denver': 'Mountain Time', 'America/New_York': 'Eastern Time', 'America/Phoenix': 'Arizona', 'America/Anchorage': 'Alaska', 'Pacific/Honolulu': 'Hawaii' };
+const zoneQuery = () => deviceZone() === HOME ? '' : new URLSearchParams({ tz: deviceZone() }).toString(); // the server works out today and every time in this zone
+const sameClock = (a, b, date = new Date()) => { try { return JSON.stringify(wall(a, date)) === JSON.stringify(wall(b, date)); } catch { return false; } };
+const away = () => !sameClock(deviceZone(), HOME);
+let netPlace = null;
+try { netPlace = JSON.parse(store.get('nw2.place')); } catch {}
+function netCity(zone = deviceZone()) { // what the network says, when it fits this device's clock
+  const n = netPlace;
+  // At home a data-centre address elsewhere in Central time is a VPN too; on the road it can be the phone's private relay, so keep it.
+  const vpn = n?.hosting && (zone === HOME || n.zone !== zone);
+  return n?.city && !vpn && Date.now() - n.at < 864e5 && sameClock(n.zone, zone) ? n : null;
+}
+const placeName = (zone = deviceZone()) => netCity(zone)?.city || ZONE_NAMES[zone] || zone.split('/').pop().replaceAll('_', ' ');
+async function loadPlace() {
+  if (screenOff || boardLocked()) return;
+  try {
+    const r = await fetch(CITY_URL, { cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout?.(10_000) });
+    const j = await r.json();
+    if (!r.ok || !j.success || typeof j.city !== 'string' || !j.city.trim()) return;
+    netPlace = { city: j.city.trim().replace(/ District$/, '').slice(0, 40), zone: String(j.timezone?.id), hosting: j.connection?.type === 'hosting', lat: +j.latitude, lon: +j.longitude, at: Date.now() };
+    store.set('nw2.place', JSON.stringify(netPlace));
+    tick();
+    if (wx && wx.spot !== weatherSpot().key) loadWx();
+  } catch {}
+}
+const md = (c) => `${c.mon}/${c.day} 星期${'日一二三四五六'[c.wd]}`; // dash-d40.2 (Ben 12/4 00:3x): full 星期X, not a lone digit
+const clockText = (c) => `${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}`;
 function deriveNotices(d) {
   const n = d.notices || {};
   // The server sends null when the calendar read failed and [] when there really are no meetings.
@@ -1525,8 +1579,7 @@ function healthCardContent(body, measurements) {
   return pending || lines.length || weekly ? { routines, lines, weekly, table } : null;
 }
 
-const weatherDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' });
-const isWeatherToday = date => date === weatherDate.format(new Date());
+const isWeatherToday = date => { const c = here(); return date === new Date(Date.UTC(c.y, c.mon - 1, c.day)).toISOString().slice(0, 10); };
 function weatherDay(forecast, date, isNow = false) {
   if (!forecast?.current) return null;
   const day = forecast.daily?.time?.indexOf(date) ?? -1; // dash-d22：依日期找預報。
@@ -1584,7 +1637,7 @@ Object.assign(BLOCKS, {
     const { day, code } = forecastDay;
     const [lbl, kind] = WMO(code);
     const hi = Math.round(wx.daily.temperature_2m_max[day]), lo = Math.round(wx.daily.temperature_2m_min[day]);
-    const ahead = rainAhead(wx, date, isNow ? chi().h : 7); const peak = ahead.reduce((a, b) => (b.p > a.p ? b : a), { h: null, p: 0 });
+    const ahead = rainAhead(wx, date, isNow ? here().h : 7); const peak = ahead.reduce((a, b) => (b.p > a.p ? b : a), { h: null, p: 0 });
     const when = o.day === 1 ? ' tomorrow' : '';
     const sunrise = hhmm(wx.daily.sunrise?.[day]), sunset = hhmm(wx.daily.sunset?.[day]);
     const sun = sunrise && sunset ? `<div class="hl">Sunrise ${sunrise} · Sunset ${sunset}</div>` : '';
@@ -1596,7 +1649,7 @@ Object.assign(BLOCKS, {
     // Bars for each hour left today; the wettest hour is darker and labeled
     const bars = showRain ? ahead.map((a) => `<div class="b${a === peak && a.p >= 20 ? ' hi' : ''}" title="${hh(a.h)} ${a.p}%">${a === peak && a.p >= 20 ? `<span>${a.p}%</span>` : ''}<i style="height:${Math.max(6, a.p * 0.78)}%"></i></div>`).join('') : '';
     const temperature = isNow ? Math.round(wx.current.temperature_2m) : hi;
-    const forecast = o.day === 1 ? `Tomorrow · ${lbl}` : lbl;
+    const forecast = `${wx.home && away() ? 'Houston · ' : ''}${o.day === 1 ? 'Tomorrow · ' : ''}${lbl}`; // city unknown on the road: still Houston's weather, so say so
     const full = ` · H ${hi}° / L ${lo}°${sun ? ` · Sunrise ${sunrise} / Sunset ${sunset}` : ''}`;
     const concise = ` ${hi}°/${lo}°${sun ? ` ↑${sunrise} ↓${sunset}` : ''}`;
     const fullForecast = forecast + full + (o.day === 1 ? ` · ${shortDay(v.tomorrow)}` : '');
@@ -1623,7 +1676,7 @@ Object.assign(BLOCKS, {
   timeline: (v, o = {}) => {
     const un = upNextLines(v, o.dense);
     if (o.hideEmpty && !v.sched.length && !un.length && !v.calDown) return '';
-    const rows = []; let lined = false; const c = chi();
+    const rows = []; let lined = false; const c = here();
     const nowLine = `<div class="nowline">Now ${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}</div>`;
     for (const s of v.sched) {
       if (!lined && s.state !== 'past' && !s.all_day) { rows.push(nowLine); lined = true; }
@@ -1641,7 +1694,7 @@ Object.assign(BLOCKS, {
   colSched: (v, { dense = false } = {}) => {
     const un = upNextLines(v, dense);
     if (dense && !v.sched.length && !un.length && !v.calDown) return '';
-    const rows = []; let lined = false; const c = chi();
+    const rows = []; let lined = false; const c = here();
     const nowLine = `<div class="nowline">Now ${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}</div>`;
     for (const s of v.sched) {
       if (!lined && s.state !== 'past' && !s.all_day) { rows.push(nowLine); lined = true; }
@@ -1721,12 +1774,12 @@ Object.assign(BLOCKS, {
     const rpt = (m) => {
       if (tmr) return '';
       if (m.reported) return `<span class="mrep"${m.reported_by ? ` title="Reported by ${esc(m.reported_by)}"` : ''}>✓${m.actual && m.actual !== m.description ? ` <span class="ma">${esc(m.actual)}</span>` : ''}</span>`;
-      const k = `${v.today}|${m.meal}`;
+      const k = `${v.home_today ?? v.today}|${m.meal}`;
       const disabled = mealsSending.has(k) ? ' disabled' : '';
       if (mealEdit === k) return `<form class="mrf" data-meal="${esc(m.meal)}"><input type="text" maxlength="200" placeholder="What did you eat?" autocomplete="off"${disabled}><button class="btn primary" type="submit"${disabled}>Send</button><button class="btn" type="button" data-mcancel="1"${disabled}>✕</button></form>`;
       return `<span class="mbtns"><button class="mb ok" type="button" data-mrep="ate" data-meal="${esc(m.meal)}" title="Ate as planned"${disabled}>✓</button>${m.meal === 'Snack' ? `<button class="mb no" type="button" data-mrep="skip" data-meal="${esc(m.meal)}" title="Skipped"${disabled}>No</button>` : ''}<button class="mb alt" type="button" data-mrep="edit" data-meal="${esc(m.meal)}" title="Ate something else"${disabled}>≠</button></span>`;
     };
-    const editing = (m) => !tmr && mealEdit === `${v.today}|${m.meal}`;
+    const editing = (m) => !tmr && mealEdit === `${v.home_today ?? v.today}|${m.meal}`;
     const row = (m) => {
       const dish = m.title_en || m.description;
       const badges = (m.quick && !m.reported ? '<span class="quick">Quick</span>' : '') +
@@ -2456,27 +2509,29 @@ function render() {
 let resizeT;
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(render, 200); });
 function tick() {
-  const c = chi();
-  const dense = denseLayout();
-  $('clock').textContent = `${String(c.h).padStart(2,'0')}:${String(c.m).padStart(2,'0')}`;
-  const tp = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', hour12: false, hour: '2-digit', minute: '2-digit', weekday: 'short', month: 'numeric', day: 'numeric' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const zone = deviceZone(), local = here(), dense = denseLayout();
+  $('clock').textContent = clockText(local);
   { // Header date = the board day; after midnight say so and count down to the switch (dash-d22)
     const bd = boardDay(); const d = new Date(bd + 'T12:00:00Z');
-    const fullDate = `${WDL[d.getUTCDay()]}, ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
-    $('date').title = fullDate;
-    $('date').textContent = `${d.getUTCMonth() + 1}/${d.getUTCDate()} 星期${'日一二三四五六'[d.getUTCDay()]}`; // dash-d40.2 (Ben 12/4 00:3x): full 星期X, not a lone digit
-    const late = c.h < dayStart();
+    const late = local.h < dayStart(), name = placeName(zone);
+    $('place').style.display = late ? 'none' : ''; // the date is still yesterday's board day; the note needs the room
+    $('place').innerHTML = `<svg viewBox="0 0 12 15" aria-hidden="true"><path d="M6 0a5.6 5.6 0 0 0-5.6 5.6C.4 9.7 6 15 6 15s5.6-5.3 5.6-9.4A5.6 5.6 0 0 0 6 0zm0 7.7a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2z"/></svg><span>${esc(name)}</span>`;
+    $('place').title = name;
+    $('date').title = `${WDL[d.getUTCDay()]}, ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
+    $('date').textContent = md({ mon: d.getUTCMonth() + 1, day: d.getUTCDate(), wd: d.getUTCDay() });
     const dn = $('dayNote');
     if (late) { const left = minutesToBoardDay(); const nd = new Date(d.getTime() + 864e5);
       dn.textContent = `Till ${String(dayStart()).padStart(2, '0')}:00 · ${left >= 60 ? `${Math.floor(left / 60)}h ` : ''}${left % 60}m`; // dash-d35.1: short form beside the date (which already shows the board day); full sentence in title
       dn.title = `Still showing ${WDL[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${d.getUTCDate()} · switches to ${WDL[nd.getUTCDay()]} ${MON[nd.getUTCMonth()]} ${nd.getUTCDate()} at ${String(dayStart()).padStart(2, '0')}:00`; dn.style.display = ''; }
     else dn.style.display = 'none';
-    document.querySelectorAll('.util-l .tz, .util-l .sep').forEach((el) => { el.style.display = late ? 'none' : ''; }); // make room for the note
     if (tick.lastDay && tick.lastDay !== bd && !screenOff) { tick.lastDay = bd; load(true); } else tick.lastDay = bd; // 03:00: re-fetch, new day
   }
-  // dash-d50.3 (Ben 12/21 13:2x): Taipei's own date, written like the Houston date beside it (M/D 星期X).
-  const tpWeekday = '日一二三四五六'[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(tp.weekday)];
-  $('tz').innerHTML = `Taipei <b>${String(+tp.hour % 24).padStart(2, '0')}:${tp.minute}</b> · ${tp.month}/${tp.day} 星期${tpWeekday}`;
+  // Under the clock: the other two of here / Houston / Taipei, each with its own date (Taipei: dash-d50.3, Ben 12/21).
+  const others = [['Houston', HOME], ['Taipei', 'Asia/Taipei']].filter(([, z]) => !sameClock(z, zone));
+  $('tz').innerHTML = others.map(([name, z]) => { const c = wall(z); const [day, weekday] = md(c).split(' '); return `<div><span>${name}</span> <b>${clockText(c)}</b> <span>${day}</span> <span>${weekday}</span></div>`; }).join('');
+  document.body.classList.toggle('two-zones', others.length > 1);
+  if (tick.zone && tick.zone !== zone && !screenOff && !boardLocked()) { load(true); loadWxNow(); } // landed somewhere else: day, times and weather again
+  tick.zone = zone;
   const st = $('status');
   if (data) { // handoff count (dash-d12, work order 65b35188): yellow, apart from the system light; hidden when none
     const sw = data.spawn_warn || [];
@@ -2500,7 +2555,7 @@ function tick() {
     const alertsAvailable = Array.isArray(h?.alerts);
     const lv = stale ? 'bad' : alertsAvailable ? h.level : 'warn';
     st.className = 'hchip lv-' + lv;
-    $('statusText').textContent = stale ? `Data from ${new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit' }).format(lastOk)}`
+    $('statusText').textContent = stale ? `Data from ${clockText(here(new Date(lastOk)))}`
       : !alertsAvailable ? 'Couldn’t load alerts'
       : h.level === 'ok' ? 'OK' // dash-d48 (Ben 12/11 "不要顯示那麼多字"): the green dot already says it; details stay in the panel
       : h.level === 'bad' ? 'Needs attention' : 'Warnings';
@@ -2647,10 +2702,12 @@ async function loadSnapshot(sequence, controller, credential) {
   try {
     const b = battInfo();
     let url = b ? `${API}?${batteryQuery(b)}` : API;
+    const zone = zoneQuery();
+    if (zone) url += (b ? '&' : '?') + zone;
     const sent = pendingPantry()[0];
     if (sent) {
       const pver = document.querySelector('meta[name="nw2-board"]').content;
-      url += (b ? '&' : '?') + new URLSearchParams({ pday: sent.day, pseen: sent.seen_at, pver });
+      url += (b || zone ? '&' : '?') + new URLSearchParams({ pday: sent.day, pseen: sent.seen_at, pver });
     }
     const r = await Promise.race([fetch(url,
       { headers: { 'x-nw2-dash': credential }, cache: 'no-store', signal: controller.signal }), cancelled]);
@@ -2696,7 +2753,7 @@ async function loadSnapshot(sequence, controller, credential) {
 }
 async function act(action, id, opts = {}) {
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'x-nw2-dash': key, 'content-type': 'application/json' }, body: JSON.stringify({ action, page_id: id }), keepalive: !!opts.keepalive });
+    const r = await fetch(API, { method: 'POST', headers: { 'x-nw2-dash': key, 'content-type': 'application/json' }, body: JSON.stringify({ action, page_id: id, ...(action === 'tomorrow' && deviceZone() !== HOME ? { tz: deviceZone() } : {}) }), keepalive: !!opts.keepalive });
     if (!r.ok) {
       const result = r.status === 409 ? await r.json().catch(() => null) : null;
       toast(result?.error === 'not_open' ? 'This task is no longer open' : "Didn't go through. Try again in a bit.");
@@ -2927,7 +2984,7 @@ function fyiSource(source) {
   const date = new Date(latest?.received_at || thread?.last_at || '');
   let time = '';
   if (Number.isFinite(date.valueOf())) {
-    const { mon, day, h, m } = chi(date);
+    const { mon, day, h, m } = here(date);
     const pad = (n) => String(n).padStart(2, '0');
     time = `${pad(mon)}/${pad(day)} ${pad(h)}:${pad(m)}`;
   }
@@ -2969,7 +3026,7 @@ async function openFyiDetail(origin) {
   const timeout = setTimeout(() => controller.abort(), 30_000);
   let source = null;
   try {
-    const response = await fetch(API + '?section=fyi_detail&id=' + encodeURIComponent(item.id), {
+    const response = await fetch(API + '?section=fyi_detail&id=' + encodeURIComponent(item.id) + (zoneQuery() ? '&' + zoneQuery() : ''), {
       headers: { 'x-nw2-dash': requestKey }, cache: 'no-store', signal: controller.signal,
     });
     if (response.ok) source = await response.json();
@@ -3009,14 +3066,14 @@ let ritual = null; // { kind, until, ticker }
 const wxLine = (day) => {
   if (!wx?.current) return '';
   const date = day ? data.tomorrow : data.today; const di = (wx.daily.time || []).indexOf(date); if (di < 0) return '';
-  const isNow = !day && date === new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
+  const isNow = !day && isWeatherToday(date);
   const code = isNow ? wx.current.weather_code : wx.daily.weather_code?.[di]; if (code === undefined) return '';
   const [lbl] = WMO(code); const hi = Math.round(wx.daily.temperature_2m_max[di]), lo = Math.round(wx.daily.temperature_2m_min[di]);
-  const ahead = rainAhead(wx, date, isNow ? chi().h : 7); const peak = ahead.reduce((a, b) => (b.p > a.p ? b : a), { h: null, p: 0 });
+  const ahead = rainAhead(wx, date, isNow ? here().h : 7); const peak = ahead.reduce((a, b) => (b.p > a.p ? b : a), { h: null, p: 0 });
   return `<span><b>${isNow ? `${Math.round(wx.current.temperature_2m)}°` : `${hi}°`}</b> ${lbl} · H ${hi}° L ${lo}°${peak.p >= 40 ? ` · <b style="color:var(--accent)">umbrella, ${peak.p}% around ${hh(peak.h)}</b>` : ''}</span>`;
 };
 function renderRitual() {
-  if (!ritual || !data) return; const v = derive(data); const k = ritual.kind; const c = chi();
+  if (!ritual || !data) return; const v = derive(data); const k = ritual.kind; const c = here();
   const dateLine = `${WDL[c.wd]}, ${MON[c.mon - 1]} ${c.day}`;
   if (k === 'morning') {
     const meets = v.sched.filter((x) => x.kind === 'meet');
@@ -3047,7 +3104,7 @@ function closeRitual(done) {
 }
 function maybeRitual() {
   if (!data || ritual || screenOff || mode !== 'auto' || document.visibilityState !== 'visible') return;
-  const am = autoMode(), c = chi();
+  const am = autoMode(), c = here();
   const kind = am === 'morning' && c.h >= 6 && c.h < 12 ? 'morning' : am === 'evening' && c.h >= 18 ? 'evening' : null;
   if (kind && store.get(`nw2.ritual.${kind}`) !== data.today) openRitual(kind);
 }
@@ -3456,7 +3513,7 @@ let mealEdit = null; // "<date>|<meal>" of the row whose text box is open
 const mealsSending = new Set();
 async function reportMeal(meal, ate, text) {
   if (!data) return;
-  const date = data.today, k = `${date}|${meal}`;
+  const date = data.home_today ?? data.today, k = `${date}|${meal}`; // the kitchen keeps Houston's day
   if (mealsSending.has(k)) return;
   mealsSending.add(k);
   render();
@@ -3486,7 +3543,7 @@ function shoppingPanel({ emptyFooter = false, pantry = data.notices?.pantry } = 
   const by = new Map(); sh.forEach((x) => { if (!by.has(x.store)) by.set(x.store, []); by.get(x.store).push(x); });
   const stores = [...by.keys()].sort((a, b) => (a === 'Any') - (b === 'Any') || a.localeCompare(b));
   const rows = stores.map((st) => `<div class="fy-g">${esc(st)} · ${by.get(st).length}</div>` + by.get(st).map((x) => `<div class="shrow${x.urgent ? ' urgent' : ''}"><span class="qty">${x.qty ? esc(x.qty) : '·'}</span><span class="it">${esc(x.item)}${x.urgent ? ' <span class="aitag" style="color:var(--warn)">Urgent</span>' : ''}</span></div>`).join('')).join('');
-  return (rows || empty) + `<div class="m" style="padding-top:12px">From Pantry's shopping list${pantry?.updated_at ? ` · updated ${new Date(pantry.updated_at).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : ''}. Add or tick items in Pantry-Ask.</div>`;
+  return (rows || empty) + `<div class="m" style="padding-top:12px">From Pantry's shopping list${pantry?.updated_at ? ` · updated ${new Date(pantry.updated_at).toLocaleString('en-US', { timeZone: deviceZone(), month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : ''}. Add or tick items in Pantry-Ask.</div>`;
 }
 const usageDollars = (n) => Number.isFinite(n) ? `$${n.toFixed(2)}` : '—';
 const USAGE_DAY_MS = 86_400_000;
@@ -3749,7 +3806,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('.cds')) { openHealth('countdowns'); return; }
   const mb = e.target.closest('[data-mrep]');
   if (mb) { if (mb.disabled) return; const meal = mb.dataset.meal; if (mb.dataset.mrep === 'ate') reportMeal(meal, true, null); else if (mb.dataset.mrep === 'skip') reportMeal(meal, false, null);
-    else { mealEdit = `${data.today}|${meal}`; render(); setTimeout(() => document.querySelector('form.mrf input')?.focus(), 50); } return; }
+    else { mealEdit = `${data.home_today ?? data.today}|${meal}`; render(); setTimeout(() => document.querySelector('form.mrf input')?.focus(), 50); } return; }
   if (e.target.closest('[data-mcancel]')) { mealEdit = null; render(); return; }
   const mc = e.target.closest('.meals'); if (mc && !e.target.closest('button,form,input')) { mealsDay = +mc.dataset.day || 0; openHealth('meals'); return; }
   const fyiRow = e.target.closest('[data-fyi]');
@@ -3814,7 +3871,7 @@ let wakeSentinel = null, screenOff = store.get('nw2.screenoff') === '1', brightn
 // reload is before 05:00, so it still stays black.)
 if (screenOff) {
   const at = Number(store.get('nw2.screenoff.at') || 0), c = chi();
-  const last5 = houstonHourOn(c, 5, c.h < 5 ? -1 : 0);
+  const last5 = hourOn(c, 5, c.h < 5 ? -1 : 0);
   if (at < last5) { screenOff = false; store.set('nw2.screenoff', '0'); }
 }
 async function wake() {
@@ -3908,7 +3965,12 @@ if (screenOff) { $('off').style.display = 'block'; document.body.classList.add('
 // Restore only the battery timer on a reload under the black overlay.
 if (screenOff) syncRestPowerTimer();
 let wxAt = 0;
-function loadWxNow() { if (!screenOff && !boardLocked()) { wxAt = Date.now(); loadWx(); } }
+function loadWxNow() {
+  if (screenOff || boardLocked()) return;
+  wxAt = Date.now(); loadWx();
+  if (Date.now() - (netPlace?.at ?? 0) > 3 * 36e5 || !sameClock(netPlace.zone, deviceZone())) loadPlace();
+}
+addEventListener('online', loadPlace); // new network, maybe a new city
 wake(); tick(); render(); load(); fsLabel(); setInterval(load, POLL_MS);
 if (!key) $('key').focus();
 setInterval(() => { if (codexTimer === null) refreshCodex(); }, 5 * 60_000);
