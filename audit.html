@@ -35,7 +35,8 @@
   .case { margin-bottom:14px; border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; }
   /* 按鈕緊貼題目左邊，「開啟對話」最靠近題目，不用橫著對是哪一行（Ben 2026-12-26）。 */
   .row { display:grid; grid-template-columns:264px minmax(0, 5fr) minmax(0, 4fr); gap:4px 14px; align-items:center; padding:10px 14px; }
-  .row:hover { background:var(--t-surface-2, var(--line)); }
+  article.row:hover { background:var(--t-surface-2, var(--line)); }
+  h2.row { grid-template-columns:minmax(0, 1fr); }
   .row + .row, .case > h2 + .row { border-top:1px solid var(--line); }
   .row.agent { background:var(--t-surface-2, var(--line)); }
   .row.agent .name { font-size:17px; }
