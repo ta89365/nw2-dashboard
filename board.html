@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d59 · 頁首分成兩排：You（要你回的、要你做的、在等你的案件、要買的）和 System（系統燈、用量、Claude／Codex／臨時 agent 各在做幾件、排幾件），平常灰色、異常才變色（Ben 12/24 在 NW2-Ask）。標籤全部改英文，內容照原文；日期的「星期X」照 Ben 的偏好保留。 -->
 <!-- dash-d57 · Cases 頁一案一張卡，底下列出這一案的討論線：等誰、下一步（Ben 12/24 選版面 3）；讀案件登記，不再用每日盤點。頁首只列在等你的案件名稱，主頁小卡寫等你的下一步，沒有就不顯示（原本的「to decide」看不懂）。頁首第二排和模式切換之間留出間隔。 -->
 <!-- dash-d55 · 看板跟著這台裝置走（Ben 12/24「離開休士頓的時候就是顯示當地」）：在外地時，時鐘、日期、換日、行程、提醒、天氣、早晚模式全部用當地時間。大時鐘上面寫所在城市，下面是休士頓和台北（在休士頓只剩台北，在台北只剩休士頓）。時間用裝置時區，城市用網路位置，兩者時區不同（VPN）就不採用。廚房、量測、系統檢查仍照休士頓日子 -->
 <!-- dash-d54 · 黑畫面每 15 分鐘單獨回報電量，插拔電即時回報（0914）。行事曆讀不到時寫 Calendar unavailable，不再顯示成沒有會議（工作單 3c08696e）。 -->
@@ -44,7 +45,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d57-2026-12-24">
+<meta name="nw2-board" content="dash-d59-2026-12-25">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -149,7 +150,6 @@ body.nw2-locked > #login{display:flex}
 .lv-bad .dot,.dot.lv-bad{background:var(--bad)}
 .hchip.lv-bad{border-color:var(--bad);color:var(--bad);font-weight:700}
 .hchip.lv-warn{border-color:var(--amber);background:var(--amberbg)}
-#waitChip:not(.lv-warn){color:var(--sub)}
 .wait-item{overflow-wrap:anywhere}
 .wait-item .t{white-space:pre-wrap;font-size:16px}
 .wait-item .m{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
@@ -412,7 +412,8 @@ body.night #toast button{color:#2457D6}
 .hint .hand svg{animation:tapnudge 40s ease-in-out infinite}
 @keyframes tapnudge{0%,100%{transform:none}1.5%{transform:translateX(5px)}4%{transform:translateX(-5px)}6%{transform:none}}
 .peek{animation:peek 1.4s ease-in-out}
-@keyframes peek{0%,100%{transform:none;background:transparent}30%,55%{transform:translateX(22px);background:color-mix(in srgb,var(--good) 16%,transparent);border-radius:12px}}
+/* starts from the row's own background: a see-through row put dark text on the navy Today column for a moment (dash-d59) */
+@keyframes peek{0%,100%{transform:none}30%,55%{transform:translateX(22px);background:color-mix(in srgb,var(--good) 16%,var(--card));border-radius:12px}}
 /* ── Countdowns (dash-d5) ── */
 /* Countdown tiles (Ben 2026-11-08, v2): at most 3, sharing the card width — 1 fills it, 2 halve it, 3 take a third each.
    The card never grows. A tile wide enough (≥ 190 px) lays out sideways (big number | title + date); narrow ones stack.
@@ -545,10 +546,23 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .hC .tools{display:flex;gap:6px;grid-column:2;grid-row:1}
 .hC .tools .tab{height:44px;width:44px}
 .hC .tools .tab.ic svg,.hC .tools .tab.mic svg{width:18px;height:18px}
-#codexChip{color:var(--sub)}
+/* dash-d59 (Ben 12/24 "東一塊西一塊"): two rows with a name each. You = needs an answer or a hand; System = grey unless something is wrong. */
+.row-tag{flex:none;align-self:center;width:54px;color:var(--sub);font-size:11.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+.load-sum{padding:4px 0 12px;font-size:16px;line-height:1.5}
+.load-sum b{font-size:22px}
+.load-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:16px}
+.load-row small{display:inline-block;margin-left:9px;color:var(--sub);font-size:13px}
+.load-row small.under{display:block;margin:0}
+.load-row b.zero{color:var(--sub);font-weight:400}
+.load-row :is(b,i){text-align:right;font-style:normal}
+.load-head{color:var(--sub);font-size:13px;font-weight:700;border-top:0;padding-top:14px}
+.row-none{align-self:center;color:var(--sub);font-size:14px}
+.hchip.sys{color:var(--sub);white-space:nowrap}
+.hchip.sys b{color:var(--ink);font-family:'Space Grotesk',sans-serif}
+.hC .chips-secondary .hchip{padding-inline:8px}
+@media (min-width:760px) and (max-width:1300px){.hC .chips-secondary .hchip{padding-inline:6px;font-size:13px}}
+@media (max-width:759px){.row-tag{width:44px;font-size:10px}}
 #codexChip.lv-bad{color:var(--bad);background:var(--bad-bg);border-color:var(--bad)}
-#checksChip{min-height:48px;color:var(--sub);white-space:nowrap}
-#checksChip.lv-ok{border-color:var(--good);color:var(--good)}
 #checksChip.lv-warn{background:var(--amberbg);color:var(--warn)}
 #checksChip.lv-bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 .hC .hmain{display:flex;align-items:center;gap:10px;height:38px;padding-left:var(--clock-space)}
@@ -568,7 +582,8 @@ header.hC{position:relative;flex-direction:column;align-items:stretch;gap:3px;--
 .usage-tone:is([data-status="over"],[data-status="alert"]){--usage-color:var(--bad)}
 .usage-chip[data-status="stale"]{--usage-color:var(--warn)}
 .hC .usage-chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--usage-color)}
-.hC .usage-chip[data-service]{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.hC .usage-chip[data-status="ok"]{--usage-color:var(--sub)} /* the System row is grey while nothing is wrong */
+.hC .usage-chip[data-status="ok"] b{font-weight:500}
 .usage-chip::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .case-chip{color:var(--warn);font-weight:700}
 #app:has(.usage-content){gap:16px}
@@ -1021,7 +1036,6 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
   /* dash-d48: on a phone wrapping made the header taller than the content (558px of 844 in d47). Each row stays one line and
      scrolls sideways as it did before d47; the lamp is the first chip of its row, so it is always in view. */
   .hC :is(.chips-primary,.chips-secondary){flex-wrap:nowrap;overflow-x:auto}
-  .hC :is(#codexChip,#checksChip){order:-1;font-size:12.5px;padding-inline:7px}
   .hC .hmain{margin-top:5px}
   .hint{flex-wrap:wrap;justify-content:flex-start}
   .run-hero{flex-wrap:wrap;gap:8px}
@@ -1035,19 +1049,24 @@ body:is([data-layout="narrow"],[data-layout="tall"]) .page-head h1{font-size:21p
       <div class="util-l"><span class="place" id="place"></span><span class="date" id="date"></span><span class="hchip daynote" id="dayNote" style="display:none"></span></div>
       <div class="util-r">
         <div class="chips">
-          <div class="chip-row chips-primary">
-            <span class="hchip bchip" id="bchip" style="display:none" aria-label="Battery"></span>
-            <button class="hchip qchip" id="shchip" type="button" style="display:none" aria-label="Shopping list"></button>
+          <div class="chip-row chips-primary" role="group" aria-label="You">
+            <span class="row-tag" aria-hidden="true">You</span>
             <button class="hchip qchip" id="qchip" type="button">Questions</button>
-            <button class="hchip qchip" id="codexChip" type="button" data-page="codex" aria-controls="main">Codex</button>
-            <button class="hchip qchip" id="checksChip" type="button" data-page="checks" aria-controls="main">Checks</button>
-          </div>
-          <div class="chip-row chips-secondary">
-            <button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button>
-            <button class="hchip" id="waitChip" type="button" data-panel="waitingBen" aria-haspopup="dialog" aria-controls="panel" hidden></button>
-            <span id="headerUsage"></span>
+            <button class="hchip qchip" id="waitChip" type="button" data-panel="waitingBen" aria-haspopup="dialog" aria-controls="panel" hidden></button>
             <button class="hchip case-chip" id="casesChip" type="button" data-page="cases" aria-controls="main" hidden></button>
+            <button class="hchip qchip" id="shchip" type="button" style="display:none" aria-label="Shopping list"></button>
+            <span class="row-none" id="youNone" hidden>Nothing waiting on you</span>
             <button class="hchip" id="rchip" type="button" style="display:none"></button>
+          </div>
+          <div class="chip-row chips-secondary" role="group" aria-label="System">
+            <span class="row-tag" aria-hidden="true">System</span>
+            <button class="hchip" id="status" type="button" aria-label="System status"><span class="dot"></span><span id="statusText"></span></button>
+            <span id="headerUsage"></span>
+            <button class="hchip sys" id="claudeChip" type="button" data-panel="workload" aria-haspopup="dialog" hidden></button>
+            <button class="hchip sys" id="codexChip" type="button" data-page="codex" aria-controls="main">Codex</button>
+            <button class="hchip sys" id="tempChip" type="button" data-panel="workload" aria-haspopup="dialog" hidden></button>
+            <button class="hchip sys" id="checksChip" type="button" data-page="checks" aria-controls="main">Checks</button>
+            <span class="hchip bchip" id="bchip" style="display:none" aria-label="Battery"></span>
             <button class="hchip swchip" id="swchip" type="button" style="display:none"></button>
           </div>
         </div>
@@ -1245,7 +1264,7 @@ const cdSort = (a) => a.slice().sort((x, y) => (x.source === 'ai') - (y.source =
 // evening shows B (app badge + decision / date / reply tags — "what needs me"). The style follows the mode on screen.
 const GROUPS_STYLE = { morning: 'a', evening: 'b', work: 'a' };
 const GROUPS_APPS = { line: 'LINE', whatsapp: 'WA', teams: 'TM' };
-const GROUPS_KINDS = { decision: '決定', date: '日期', reply: '要回' };
+const GROUPS_KINDS = { decision: 'Decide', date: 'Date', reply: 'Reply' };
 function groupsStyle() { return GROUPS_STYLE[curMode()] || 'a'; }
 function groupsAge(minutes) {
   if (!Number.isFinite(minutes)) return '';
@@ -1272,9 +1291,10 @@ function groupRow(g, style, detail = false) {
   const items = g.items ?? [];
   let body = '';
   if (detail) {
-    body = `<span class="groups-summary">${esc(summary)}</span>${items.map(item => groupsItem(item, true)).join('')}`;
+    const tries = g.failed ? /\d+/.exec(summary)?.[0] : null;
+    body = `<span class="groups-summary">${g.failed ? `Summary failed${tries ? ` · tried ${tries} times` : ''}` : esc(summary)}</span>${items.map(item => groupsItem(item, true)).join('')}`;
   } else if (style === 'a') {
-    const preview = g.failed ? '摘要失敗' : groupsSnippet(summary, 60);
+    const preview = g.failed ? 'Summary failed' : groupsSnippet(summary, 60);
     if (preview) body = `<span class="groups-preview">${esc(preview)}</span>`;
   } else {
     body = items.slice(0, 2).map(item => groupsItem(item, false)).join('');
@@ -1288,29 +1308,39 @@ const USAGE_CARDS = [
   ['api_month', 'API', 'API monthly'],
 ];
 const USAGE_LABELS = { ok: 'OK', watch: 'Watch', over: 'Over', unknown: 'Unknown' };
-const SERVICE_USAGE_LABELS = { ok: '正常', watch: '留意', alert: '警示', over: '超額', stale: '資料過期' };
+const SERVICE_USAGE_LABELS = { ok: 'OK', watch: 'Watch', alert: 'Alert', over: 'Over', stale: 'Stale' };
+// The usage feed only carries Chinese names (label_zh); the board's labels are English (Ben 10/28, again 12/24). A service that is not listed
+// here shows its key, never the Chinese name.
+const SERVICE_NAMES = {
+  github_actions_minutes: 'GitHub Actions minutes', github_actions_usd: 'GitHub Actions cost', openai_api_cycle: 'OpenAI API',
+  claude_api_month: 'Anthropic API', supabase_db_disk_bytes: 'Supabase database', supabase_edge_invocations: 'Supabase Edge calls',
+  supabase_egress_bytes: 'Supabase egress (est.)', supabase_storage_bytes: 'Supabase storage',
+};
+const serviceName = key => Object.hasOwn(SERVICE_NAMES, key) ? SERVICE_NAMES[key] : String(key ?? '').replaceAll('_', ' ');
 const usageStatus = (meter) => !meter?.stale && Number.isFinite(meter?.used_pct) && Object.hasOwn(USAGE_LABELS, meter.status)
   ? meter.status : 'unknown';
 const usagePercent = (n) => Number.isFinite(n) ? `${Number(n.toFixed(1))}%` : '—';
+// The header has one line for six chips on the Surface, so the short form gives one number: where it is heading, or what is used if nothing is projected.
+const shortUsage = m => Number.isFinite(m.projected_at_reset) && m.status !== 'stale' && m.status !== 'unknown' ? `est ${shortPercent(m.projected_at_reset)}` : shortPercent(m.used_pct);
+const shortPercent = n => Number.isFinite(n) ? `${Math.round(n)}%` : '—'; // header chip: the page behind it has the decimals
 function usageChipState(summary, short = false) {
   const meter = summary?.worst, name = USAGE_CARDS.find(([id]) => id === meter?.meter)?.[1];
   if (meter?.label_zh && Object.hasOwn(SERVICE_USAGE_LABELS, meter.status)) {
     const { status } = meter;
-    const suffix = status === 'stale' ? ' · 資料過期' : Number.isFinite(meter.projected_at_reset)
-      ? ` · 預估 ${usagePercent(meter.projected_at_reset)}` : '';
-    // dash-d48: the header chip leaves out a bracketed note such as （免費 $12＋預算 $40）; the AI Usage page and the drawer keep it.
-    const label = short ? meter.label_zh.replace(/\s*[（(][^（）()]*[）)]\s*/g, ' ').trim() || meter.label_zh : meter.label_zh;
-    return { status, text: `${label} ${usagePercent(meter.used_pct)}${suffix}`, service: true };
+    const suffix = status === 'stale' ? ' · stale' : !short && Number.isFinite(meter.projected_at_reset)
+      ? ` · on pace ${usagePercent(meter.projected_at_reset)}` : '';
+    const label = serviceName(meter.meter);
+    return { status, text: short ? `${label.split(' ')[0]} ${shortUsage(meter)}${suffix}` : `${label} ${usagePercent(meter.used_pct)}${suffix}`, service: true };
   }
   const status = usageStatus(meter);
   if (!name) return { status: 'unknown', text: 'Unavailable' };
-  const projection = Number.isFinite(meter.projected_at_reset) && status !== 'unknown'
+  const projection = !short && Number.isFinite(meter.projected_at_reset) && status !== 'unknown'
     ? ` · on pace ${usagePercent(meter.projected_at_reset)}` : status === 'unknown' ? ' · unknown' : '';
-  return { status, text: `${name} ${usagePercent(meter.used_pct)}${projection}` };
+  return { status, text: `${name} ${short ? shortUsage({ ...meter, status }) : usagePercent(meter.used_pct)}${projection}` };
 }
 function usageChip(summary) {
-  const { status, text, service } = usageChipState(summary, true);
-  return `<button class="hchip usage-chip usage-tone" type="button" data-page="usage" data-status="${status}"${service ? ' data-service' : ''} aria-controls="main"><b>AI Usage</b><span>${esc(text)}</span></button>`;
+  const { status, text } = usageChipState(summary, true);
+  return `<button class="hchip usage-chip usage-tone" type="button" data-page="usage" data-status="${status}" title="AI Usage · ${esc(usageChipState(summary).text)}" aria-controls="main"><b>AI Usage</b><span>${esc(text)}</span></button>`;
 }
 
 const BLOCKS = {
@@ -1356,7 +1386,7 @@ const BLOCKS = {
   questions: (v) => {
     const q = v.questions;
     if (!q) return '<section class="card dark"><h2>Questions</h2><div class="empty">Questions unknown</div></section>';
-    return `<section class="card dark"><h2>Questions <span class="n">${q.total}</span></h2><div class="list">${q.items.length ? q.items.map((x) => `<div class="row"><div><div class="m">${esc(x.topic)}</div><div class="t" style="font-weight:400">${esc(x.question)}</div></div></div>`).join('') : '<div class="empty">No open questions</div>'}</div>
+    return `<section class="card dark"><h2>Questions <span class="n">${q.total}</span></h2><div class="list">${q.items.length ? q.items.map((x) => `<div class="row"><div><div class="m">${esc(topicName(x.topic))}</div><div class="t" style="font-weight:400">${esc(x.question)}</div></div></div>`).join('') : '<div class="empty">No open questions</div>'}</div>
         <div class="m" style="padding-top:8px">Answer in NW2-Ask (posted daily at 12:10 and 20:30)</div></section>`;
   },
   // 系統健康：9 項即時檢查＋NW2-Daily／巡檢還沒解決的提醒（資料 data.health，唯讀）
@@ -1574,8 +1604,8 @@ Object.assign(BLOCKS, {
     if (!content) return '';
     const { routines, lines, weekly, table } = content;
     const chips = v.notices?.needs_you?.body ? '' : routines.map(r => {
-      const period = r.period === 'week' ? ' 本週' : r.period === '30d' ? ' 本月' : '';
-      return `<span class="body-routine ${r.state}"><span class="body-routine-label">${esc(r.label)}${period}</span> ${r.state === 'done' ? '✓' : '○'}</span>`;
+      const period = r.period === 'week' ? ' this week' : r.period === '30d' ? ' this month' : '';
+      return `<span class="body-routine ${r.state}"><span class="body-routine-label">${esc(routineName(r))}${period}</span> ${r.state === 'done' ? '✓' : '○'}</span>`;
     }).join('');
     const reminders = lines.map(l => `<span class="body-line ${l.severity}"><span class="body-line-dot" aria-hidden="true"></span><span class="body-line-text">${esc(l.text)}</span></span>`).join('');
     const report = weekly ? `<span class="body-line weekly"><span class="body-line-text">${esc(weekly)}</span></span>` : '';
@@ -2070,17 +2100,61 @@ function renderNav(v) {
   $('nav-health').textContent = !Array.isArray(h?.alerts) ? 'Couldn’t load alerts' : needs ? `${needs} need you` : 'All normal'; // dash-d40.1: system items are not counted
 }
 
-function renderWaitingBen(wait, dense) {
-  const chip = $('waitChip');
-  chip.hidden = !(wait?.n > 0);
-  if (chip.hidden) return;
-  const { n, overdue_n } = wait;
-  const late = overdue_n > 0;
-  chip.className = late ? 'hchip lv-warn' : 'hchip';
-  chip.title = `${plural(n, 'item')} ${n === 1 ? 'waits' : 'wait'} on you · ${overdue_n} overdue · answer in NW2-Ask`;
-  chip.innerHTML = (late ? '<span class="dot" aria-hidden="true"></span>' : '') +
-    shortCopy(`Waiting on you · ${n}`, `Waiting · ${n}`, dense);
+// You row: Questions = one line settles it (NW2-Ask's questions + anything else that only needs a sentence); Actions = Ben has to do it by hand.
+// Until the counts arrive (notices.board_header), everything HQ waits on him for stays in one chip.
+function renderYou(v, dense) {
+  const head = v.notices?.board_header, wait = v.notices?.waiting_ben, asked = v.questions?.total;
+  const total = asked == null ? null : asked + (head?.you.questions.length || 0);
+  $('qchip').style.display = total === 0 ? 'none' : '';
+  $('qchip').innerHTML = total == null ? 'Questions unknown' : `Questions <b>${total}</b>`;
+  const chip = $('waitChip'), n = head ? head.you.actions.length : wait?.n || 0;
+  const late = head ? yourActions(head, wait).filter(item => item.overdue).length : wait?.overdue_n || 0;
+  chip.hidden = !n;
+  chip.className = 'hchip qchip' + (late ? ' lv-warn' : '');
+  chip.innerHTML = `${late ? '<span class="dot" aria-hidden="true"></span>' : ''}<span>${head ? 'Actions' : 'HQ items'}</span> <b>${n}</b>`;
+  chip.title = `${head ? `${plural(n, 'thing')} only you can do` : `${plural(n, 'item')} for you · answer in NW2-Ask`}${late ? ` · ${late} overdue` : ''}`;
 }
+function renderYouNone() {
+  $('youNone').hidden = ['qchip', 'waitChip', 'casesChip', 'shchip'].some(id => !$(id).hidden && $(id).style.display !== 'none');
+}
+// The overdue flag and the upkeep / build tag come from notices.waiting_ben (its first eight rows, overdue first).
+function yourActions(head, wait) {
+  const known = new Map((wait?.items || []).map(item => [item.id, item]));
+  return head.you.actions.map(item => ({ ...item, overdue: known.get(item.id)?.overdue === true, wait_class: known.get(item.id)?.wait_class ?? null }));
+}
+function renderWorkload(v) {
+  const head = v.notices?.board_header, claude = $('claudeChip'), temp = $('tempChip'), wide = innerWidth >= 1700;
+  const count = (name, active, queued) => `<span>${name} ${wide ? `· <b>${active}</b> active · <b>${queued}</b> queued` : `<b>${active}</b> · Q<b>${queued}</b>`}</span>`;
+  claude.hidden = !head;
+  temp.hidden = !head?.temp.length;
+  if (head) {
+    claude.innerHTML = count('Claude', head.claude.active, head.claude.queued);
+    claude.title = `Claude · ${head.claude.active} active · ${head.claude.queued} queued · nothing here needs you`;
+    const sum = key => head.temp.reduce((total, agent) => total + agent[key], 0);
+    temp.innerHTML = count(wide ? `Temp · ${plural(head.temp.length, 'agent')}` : 'Temp', sum('active'), sum('queued'));
+    temp.title = `${plural(head.temp.length, 'temporary agent')} · already counted in Claude`;
+  }
+  const chip = $('codexChip'), n = codexCache?.now;
+  const bad = n?.level === 'bad', active = n?.task ? 1 : 0, queued = (codexCache?.queue?.length || 0) + (head?.codex_audit_queued || 0);
+  chip.innerHTML = !n ? 'Codex · unavailable' : bad ? `Codex · no report${n.stale_min == null ? '' : ` ${n.stale_min}m`}` : count('Codex', active, queued);
+  chip.title = !n ? 'Codex · unavailable' : bad ? 'Codex · no heartbeat' : `Codex · ${active} active · ${queued} queued`;
+  chip.classList.toggle('lv-bad', bad);
+}
+const loadCount = n => `<b${n ? '' : ' class="zero"'}>${n}</b>`;
+const agentRow = (name, note, active, queued, under = false) => `<div class="load-row"><span>${esc(name)}${note ? `<small${under ? ' class="under"' : ''}>${note}</small>` : ''}</span>${loadCount(active)}${loadCount(queued)}</div>`;
+function workloadPanel(head) {
+  if (!head) return '<div class="empty">Workload unavailable</div>';
+  const { active, queued, groups, in_24h, done_24h } = head.claude, left = active + queued, diff = in_24h - done_24h;
+  const days = done_24h ? left / done_24h : null;
+  const pace = days == null ? 'Nothing finished in the last 24 h' : days < 1 ? 'Less than a day of work at this pace' : `About ${plural(Math.ceil(days), 'day')} of work at this pace`;
+  const rows = groups.filter(g => !g.temp).map(g => agentRow(g.role, g.oldest_days == null ? '' : `oldest ${esc(g.oldest_days)} d`, g.active, g.queued)).join('');
+  const temps = head.temp.map(t => agentRow(t.name, [esc(t.purpose), `${esc(t.done_24h)} done in 24 h`, t.last_at ? `last seen ${clockText(here(new Date(t.last_at)))} ${esc(shortDay(dayText(t.last_at)))}` : ''].filter(Boolean).join(' · '), t.active, t.queued, true)).join('');
+  return `<div class="load-sum"><b>${left}</b> left · last 24 h: ${in_24h} new, ${done_24h} done (${diff > 0 ? `${diff} more` : diff < 0 ? `${-diff} fewer` : 'no change'})<br>${pace}</div>
+    <div class="load-row load-head"><span>Regular chats</span><i>Active</i><i>Queued</i></div>${rows}
+    ${temps ? `<div class="load-row load-head"><span>Temporary agents</span><i>Active</i><i>Queued</i></div>${temps}` : ''}
+    <div class="m" style="padding-top:10px">Nothing here needs you. Items waiting on you are in Questions and Actions.</div>`;
+}
+const dayText = value => { const c = here(new Date(value)); return `${c.y}-${String(c.mon).padStart(2, '0')}-${String(c.day).padStart(2, '0')}`; };
 
 function renderHeaderSummaries(v) {
   const usage = usageChip(v.usage);
@@ -2270,8 +2344,10 @@ function render() {
   if (panelKind === 'needsYou' && m === 'work' && $('healthPanel').style.display === 'flex') closeHealth();
   const v = derive(data);
   renderNav(v);
-  renderWaitingBen(v.notices?.waiting_ben, dense);
+  renderYou(v, dense);
+  renderWorkload(v);
   renderHeaderSummaries(v);
+  renderYouNone();
   const paint = () => {
     const keepTyped = main.querySelector('form.mrf input')?.value; // 2d: a meal text box survives the 10-min re-render
     const scrollable = '.usage-content,.checks-body,.codex-content';
@@ -2361,13 +2437,9 @@ function tick() {
   if (data) { // Shopping chip (dash-d14): open pantry.shopping_list items; hidden when none / no pantry data
     const sh = data.notices?.pantry?.shopping || [];
     $('shchip').style.display = sh.length ? '' : 'none';
-    $('shchip').innerHTML = sh.length ? `${shortCopy('Shopping', 'Shop', dense)} <b>${sh.length}</b>` : '';
+    $('shchip').innerHTML = sh.length ? `Shop <b>${sh.length}</b>` : '';
     $('shchip').style.color = sh.some((x) => x.urgent) ? 'var(--warn)' : '';
-  }
-  if (data) {
-    const q = data.questions?.total;
-    $('qchip').innerHTML = q == null ? 'Questions unknown' : q ? `${shortCopy('Questions', 'Qs', dense)} <b>${q}</b>` : 'No questions';
-    $('qchip').style.color = q ? '' : 'var(--sub)';
+    renderYouNone();
   }
   if (data) {
     const stale = failing || Date.now() - lastOk > 5 * 60000;
@@ -2413,11 +2485,12 @@ function renderBatt() {
   // Ben 2026-11-06: charging gets its own colour (green + a pulsing bolt); at the 50% UEFI limit it is just "Plugged in" (grey).
   const charging = b.ac && b.pct < 45;
   const bolt = charging ? '<svg class="bolt" viewBox="0 0 10 14" style="width:9px;height:13px" aria-hidden="true"><path d="M6 0 0 8h4l-1 6 6-8H5z" fill="currentColor"/></svg>' : '';
-  // Plugged in at the limit: just the % and a small plug (short chip, 11/8); charging / on battery spell it out.
+  // Short chip: plug = plugged in, green bolt = charging, neither = on battery (spelled out on a wide screen and in the title).
+  const wide = innerWidth >= 1700;
   const plug = '<svg viewBox="0 0 12 14" style="width:10px;height:13px" aria-hidden="true"><path d="M3 0v4M9 0v4M1.5 4h9v3a4.5 4.5 0 0 1-9 0zM6 11.5V14" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
-  el.innerHTML = `${icon}${bolt}${b.pct}%${b.ac ? (charging ? ' · Charging' : plug) : ' · On battery'}`;
+  el.innerHTML = `${icon}${bolt}${b.pct}%${b.ac ? (charging ? '' : plug) : wide ? ' · On battery' : ''}`;
   el.title = b.ac ? (charging ? 'Charging' : 'Plugged in') : 'On battery';
-  el.className = 'hchip bchip' + (b.ac ? (charging ? ' charging' : '') : b.pct < 25 ? ' on-bat low' : ' on-bat');
+  el.className = 'hchip bchip' + (b.ac ? (charging ? ' charging' : '') : b.pct < 10 ? ' on-bat low' : b.pct < 20 ? ' on-bat' : ''); // running on battery is normal (timer socket, Ben 11/14): same limits as the health light
   el.style.display = '';
 }
 async function reportRestPower() {
@@ -2684,11 +2757,13 @@ function loadQR() {
   qrLib = new Promise((res, rej) => { const el = document.createElement('script'); el.src = 'qrcode.min.js'; el.onload = () => res(window.qrcode); el.onerror = () => { qrLib = null; rej(new Error('qr')); }; document.head.appendChild(el); });
   return qrLib;
 }
-const HEALTH_EXPECT = { daily: '每天量', weekly: '每週一次', monthly: '每三十天一次' };
-const HEALTH_VERDICT = { met: '達標', not_met: '未達標', in_progress: '進行中' };
+const ROUTINE_NAMES = { weight: 'Weight', waist: 'Waist', bp: 'Blood pressure' };
+const routineName = r => Object.hasOwn(ROUTINE_NAMES, r?.key) ? ROUTINE_NAMES[r.key] : r?.label;
+const HEALTH_EXPECT = { daily: 'Daily', weekly: 'Weekly', monthly: 'Every 30 days' };
+const HEALTH_VERDICT = { met: 'Met', not_met: 'Not met', in_progress: 'In progress' };
 const HEALTH_STATES = {
-  measured: ['●', '已量'], missed: ['✕', '漏量'], today_pending: ['○', '今天待量'],
-  not_needed: ['·', '不用量'], future: ['', '未來']
+  measured: ['●', 'Done'], missed: ['✕', 'Missed'], today_pending: ['○', 'Due today'],
+  not_needed: ['·', 'Not needed'], future: ['', 'Upcoming']
 };
 const safeHealthText = text => typeof text === 'string' && text.trim() && !/[@\p{N}]/u.test(text);
 function healthWeekTable(body) {
@@ -2705,18 +2780,18 @@ function healthWeekTable(body) {
       Array.isArray(r.week) && r.week.length === 7 &&
       r.week.every((cell, i) => cell?.day === days[i] && Object.hasOwn(HEALTH_STATES, cell.state)))) return '';
   const today = days.indexOf(body.day);
-  const header = Array.from('一二三四五六日', (label, i) =>
+  const header = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((label, i) =>
     `<span class="health-week-day${i === today ? ' today' : ''}" role="columnheader" title="${days[i]}"${i === today ? ' aria-current="date"' : ''}>${label}</span>`).join('');
   const rows = routines.map(r => {
     const cells = r.week.map(({state}, i) => {
       const [mark, label] = HEALTH_STATES[state];
       return `<span class="health-week-day ${state}${i === today ? ' today' : ''}" role="cell" title="${label}" aria-label="${label}">${mark}</span>`;
     }).join('');
-    return `<span class="health-week-row" role="row"><span class="health-week-name" role="rowheader">${esc(r.label)}<span class="health-week-meta">${HEALTH_EXPECT[r.expect]}</span></span>${cells}<span class="health-week-result ${r.verdict}" role="cell">${HEALTH_VERDICT[r.verdict]}<span class="health-week-meta"><span class="hw-word">已量 </span>${r.week_done} / <span class="hw-word">目標 </span>${r.week_target}</span></span></span>`;
+    return `<span class="health-week-row" role="row"><span class="health-week-name" role="rowheader">${esc(routineName(r))}<span class="health-week-meta">${HEALTH_EXPECT[r.expect]}</span></span>${cells}<span class="health-week-result ${r.verdict}" role="cell">${HEALTH_VERDICT[r.verdict]}<span class="health-week-meta"><span class="hw-word">Done </span>${r.week_done} / <span class="hw-word">of </span>${r.week_target}</span></span></span>`;
   }).join('');
   const legend = Object.entries(HEALTH_STATES).filter(([, [mark]]) => mark)
     .map(([state, [mark, label]]) => `<span><span class="${state}">${mark}</span> ${label}</span>`).join('');
-  return `<span class="health-week"><span class="health-week-table" role="table" aria-label="本週量測"><span class="health-week-row health-week-head" role="row"><span role="columnheader">量測項目</span>${header}<span class="health-week-result health-week-head" role="columnheader">本週進度</span></span>${rows}</span><span class="health-week-legend" aria-hidden="true">${legend}</span></span>`;
+  return `<span class="health-week"><span class="health-week-table" role="table" aria-label="Measurements this week"><span class="health-week-row health-week-head" role="row"><span role="columnheader">Item</span>${header}<span class="health-week-result health-week-head" role="columnheader">This week</span></span>${rows}</span><span class="health-week-legend" aria-hidden="true">${legend}</span></span>`;
 }
 function legacyNeedsYouRoutine(r, day, detail) {
   const period = r.period === 'week' ? 'this week' : r.period === '30d' ? 'this period' : 'today';
@@ -3154,14 +3229,9 @@ async function refreshCodex() {
     codexCache = (await r.json()).codex ?? null;
   } catch { codexCache = null; }
   finally { codexBusy = false; }
-  const chip = $('codexChip'), n = codexCache?.now;
-  const label = n ? codexPhase(n) : 'Unavailable';
-  const queued = codexCache?.queue?.length;
-  const suffix = n?.level === 'bad' && n.stale_min != null ? ` ${n.stale_min}m` : queued ? ` · ${queued} queued` : '';
-  chip.title = `Codex · ${label}${suffix}`;
-  chip.textContent = queued && n?.level !== 'bad' && (denseLayout() || detectLayout() === 'narrow') ? `Codex · ${label} · Q${queued}` : chip.title;
-  $('nav-codex').textContent = label + suffix;
-  chip.classList.toggle('lv-bad', n?.level === 'bad');
+  const n = codexCache?.now, queued = codexCache?.queue?.length;
+  $('nav-codex').textContent = (n ? codexPhase(n) : 'Unavailable') + (n?.level === 'bad' && n.stale_min != null ? ` ${n.stale_min}m` : queued ? ` · ${queued} queued` : '');
+  if (data) renderWorkload(derive(data));
   if (page === 'codex' && !screenOff) render();
 }
 let checksCache, checksBusy = false, checksTimer = null;
@@ -3220,22 +3290,40 @@ async function refreshChecks() {
   } catch { checksCache = null; }
   finally { checksBusy = false; }
   const chip = $('checksChip'), label = checksLabel(checksCache);
-  chip.textContent = `Checks · ${label}`;
+  chip.textContent = `Checks · ${checksCache?.level === 'ok' ? 'ok' : label}`;
+  chip.title = `Checks · ${label}`;
   $('nav-checks').textContent = label;
   for (const level of ['ok', 'warn', 'bad']) chip.classList.toggle('lv-' + level, checksCache?.level === level);
   renderNavDot();
   if (page === 'checks' && !screenOff) render();
 }
+// Question topics are stored in Chinese; the board shows them in English (the question itself stays as written). An unlisted Chinese topic shows "Question".
+const TOPIC_EN = {
+  '逾期': 'Overdue', '學習': 'Learning', '學習（舊系統）': 'Learning', '實際時間': 'Actual time', '巡檢': 'Checkup', 'Pocket 待辦': 'Pocket to-dos', 'GPT 待辦': 'GPT to-dos',
+  'Pocket 講話人': 'Pocket speaker', '等待中任務有回覆': 'Reply on a waiting task', '回覆提醒': 'Reply reminder', '讀取': 'Reading', '通話議題': 'Call topics', '通話名單': 'Call list',
+  '管道': 'Sources', '人物卡名單': 'People cards', '系統': 'System', '舊系統清理': 'System cleanup', '採購路線': 'Shopping route', '案件決定': 'Case decision', '規則確認': 'Rule check',
+  '倒數日': 'Countdown', '下週意向': 'Next week', '回台日期': 'Taiwan trip', '看板': 'Board', '需要開發': 'Needs building',
+};
+const topicName = topic => Object.hasOwn(TOPIC_EN, topic) ? TOPIC_EN[topic] : /\p{Script=Han}/u.test(topic ?? '') ? 'Question' : topic;
+function questionsPanel(v) {
+  const extra = v.notices?.board_header?.you.questions || [], asked = v.questions;
+  if (!asked && !extra.length) return '<div class="empty">Questions unknown</div>';
+  const items = asked?.items || [], more = asked ? asked.total - items.length : 0;
+  const part = (title, rows) => rows ? `<div class="fy-g">${title}</div>${rows}` : '';
+  return part('From NW2-Ask', items.map(x => `<div class="halert"><div class="m">${esc(topicName(x.topic))}</div><div class="t" style="font-size:16px;font-weight:400">${esc(x.question)}</div></div>`).join('') + (more > 0 ? `<div class="m">+${more} more</div>` : ''))
+    + part('One line settles it', extra.map(x => `<div class="halert"><div class="t" style="font-size:16px;font-weight:400">${esc(x.ask)}</div><div class="m">${esc(x.chat)} · ${esc(x.age_days)}d</div></div>`).join(''))
+    + (items.length || extra.length ? '<div class="m" style="padding-top:10px">Answer in NW2-Ask (posted daily at 12:10 and 20:30)</div>' : '<div class="empty">No open questions</div>');
+}
 function waitingBenPanel(wait) {
   const rows = wait.items.slice(0, 8).map(item => {
-    const label = item.wait_class === '維護' ? 'Upkeep' : item.wait_class === '建置' ? 'Build' : '';
+    const label = item.wait_class === 'maintenance' ? 'Upkeep' : item.wait_class === 'build' ? 'Build' : '';
     return `<div class="halert wait-item"><div class="t">${esc(item.ask)}</div>
       <div class="m"><span>${esc(item.chat)} · ${esc(item.age_days)}d</span>
         ${item.overdue ? '<span class="odpill">Overdue</span>' : ''}
         ${label ? `<span class="tag">${label}</span>` : ''}</div></div>`;
   });
   if (wait.n > 8) rows.push(`<div class="m">+${wait.n - 8} more in NW2-Ask</div>`);
-  return rows.join('') + '<div class="m" style="padding-top:10px">Answer these in NW2-Ask. An item clears when the chat that asked closes it.</div>';
+  return rows.join('') + '<div class="m" style="padding-top:10px">Tell NW2-Ask when one is done. An item clears when the chat that asked closes it.</div>';
 }
 function closeHealth() {
   const restoreWaitFocus = panelKind === 'waitingBen' && $('healthPanel').style.display === 'flex';
@@ -3248,12 +3336,20 @@ function closeHealth() {
 }
 function openHealth(kind = panelKind) {
   if (!data) return;
+  if (kind === 'workload') {
+    panelKind = kind;
+    $('panelTitle').textContent = 'Claude workload';
+    $('healthBody').innerHTML = workloadPanel(data.notices?.board_header);
+    showBoardOverlay('healthPanel');
+    return;
+  }
   if (kind === 'waitingBen') {
-    const wait = data.notices?.waiting_ben;
+    const head = data.notices?.board_header;
+    const wait = head ? { n: head.you.actions.length, items: yourActions(head, data.notices.waiting_ben) } : data.notices?.waiting_ben;
     if (!wait?.n) { closeHealth(); return; }
     const opening = panelKind !== kind || $('healthPanel').style.display !== 'flex';
     panelKind = kind;
-    $('panelTitle').textContent = 'Waiting on You';
+    $('panelTitle').textContent = head ? 'Actions · only you can do these' : 'Waiting on You';
     $('healthBody').innerHTML = waitingBenPanel(wait);
     showBoardOverlay('healthPanel');
     if (opening) {
@@ -3303,7 +3399,7 @@ function openHealth(kind = panelKind) {
     ? '<div class="defn">Tasks whose Do Date or Due Date is before today and aren\'t done yet. Move them to tomorrow or mark them done.</div>'
       + (v.overdue.length ? hintBar() + v.overdue.map((t) => ROWS.both(t)).join('') : '<div class="empty">Nothing overdue</div>')
     : kind === 'questions'
-    ? (!v.questions ? '<div class="empty">Questions unknown</div>' : v.questions.items.length ? v.questions.items.map((x) => `<div class="halert"><div class="m">${esc(x.topic)}</div><div class="t" style="font-size:16px;font-weight:400">${esc(x.question)}</div></div>`).join('') + `<div class="m" style="padding-top:10px">${v.questions.total > v.questions.items.length ? `+${v.questions.total - v.questions.items.length} more · ` : ''}Answer in NW2-Ask (posted daily at 12:10 and 20:30)</div>` : '<div class="empty">No open questions</div>')
+    ? questionsPanel(v)
     : BLOCKS.health(v) + '<div class="detailsRow"><button class="btn primary" id="healthDetails" type="button">Details</button><span class="m">Spending, 7:45 acceptance, run history, alerts</span></div>';
   showBoardOverlay('healthPanel');
 }
@@ -3458,14 +3554,14 @@ function usageAPI(meter, budget, days) {
 }
 function usageCodexWindow(meter) {
   const time = Date.parse(meter?.captured_at);
-  const last = Number.isFinite(time) ? ` · 上次讀到 ${usageTime(time)}` : '';
+  const last = Number.isFinite(time) ? ` · read ${usageTime(time)}` : '';
   const reset = Date.parse(meter?.resets_at);
-  const value = meter?.no_window ? '這個方案沒有 5 小時限制'
-    : Number.isFinite(meter?.used_pct) ? usagePercent(meter.used_pct) : '尚未確認';
-  const state = meter?.stale && Number.isFinite(time) ? ' · 資料過期'
+  const value = meter?.no_window ? 'No 5-hour limit on this plan'
+    : Number.isFinite(meter?.used_pct) ? usagePercent(meter.used_pct) : 'Not read yet';
+  const state = meter?.stale && Number.isFinite(time) ? ' · stale'
     : Number.isFinite(reset) && !meter?.stale
       ? ` · <span class="usage-reset" data-reset="${reset}">${usageResetCountdown(reset)}</span>` : '';
-  return `<p class="usage-small"><b>5 小時</b> · ${value}${state}${last}</p>`;
+  return `<p class="usage-small"><b>5-hour window</b> · ${value}${state}${last}</p>`;
 }
 function usageCard([id, , title], meter, budget, days, shortWindow) {
   const status = usageStatus(meter), resetAt = Date.parse(meter?.resets_at);
@@ -3482,8 +3578,8 @@ function usageCard([id, , title], meter, budget, days, shortWindow) {
   const readAt = Number.isFinite(captured) && !(claudeLive && meter.used_pct === null)
     ? usageTime(captured) : '—';
   const readLabel = id === 'claude_max_week' && !claudeLive
-    ? `${meter?.live_stale ? '即時資料過期或缺讀 · ' : ''}每天 17:37 讀一次，上次 ${readAt}（休士頓時間）`
-    : id === 'api_month' ? `Last read ${readAt}` : `上次讀到 ${readAt}（休士頓時間）`;
+    ? `${meter?.live_stale ? 'Live reading missing · ' : ''}Read daily at 17:37 · last ${readAt} (Houston)`
+    : `Last read ${readAt}${id === 'api_month' ? '' : ' (Houston)'}`;
   const extra = id === 'api_month' ? usageAPI(meter, budget, days) : id === 'codex_week'
     ? `<div class="usage-breakdown"><h3>Daily tokens · last 7 days</h3>${usageTokens(daily)}</div>` : '';
   return `<section class="usage-card usage-tone" data-meter="${id}" data-status="${status}">
@@ -3501,34 +3597,35 @@ function serviceUsageValue(value, unit) {
     const mb = value / 1024 ** 2;
     return mb >= 1024 ? `${Number((mb / 1024).toFixed(2))} GB` : `${Number(mb.toFixed(2))} MB`;
   }
-  if (unit === 'count') return `${value.toLocaleString('en-US')} 次`;
+  if (unit === 'count') return `${value.toLocaleString('en-US')} calls`;
   if (unit === 'usd') return usageDollars(value);
-  return `${value} 分鐘`;
+  return `${value} min`;
 }
 function serviceUsageStale(lastReading, now = Date.now()) {
   const captured = Date.parse(lastReading);
-  if (!Number.isFinite(captured)) return '尚未更新';
+  if (!Number.isFinite(captured)) return 'No reading yet';
   const minutes = Math.max(0, Math.floor((now - captured) / 60_000));
-  if (minutes >= 1440) return `已 ${Math.floor(minutes / 1440)} 天未更新`;
-  if (minutes >= 60) return `已 ${Math.floor(minutes / 60)} 小時未更新`;
-  return minutes ? `已 ${minutes} 分鐘未更新` : '上次更新在 1 分鐘內';
+  if (minutes >= 1440) return `No update for ${plural(Math.floor(minutes / 1440), 'day')}`;
+  if (minutes >= 60) return `No update for ${plural(Math.floor(minutes / 60), 'hour')}`;
+  return minutes ? `No update for ${plural(minutes, 'minute')}` : 'Updated within a minute';
 }
 function serviceUsageSection(services) {
   if (services === undefined) return '';
-  if (!services.length) return '<p class="service-usage usage-small">服務用量還沒有資料</p>';
-  const cards = services.map(({ key, label_zh, status, unit, used, included, pct, projected_pct, period_end, last_reading_at }) => {
+  if (!services.length) return '<p class="service-usage usage-small">No service usage yet</p>';
+  const cards = services.map(({ key, status, unit, used, included, pct, projected_pct, period_end, last_reading_at }) => {
     const end = Date.parse(period_end);
     const forecast = Number.isFinite(projected_pct) && Number.isFinite(end)
-      ? `<p class="usage-small">照目前速度到 ${servicePeriodDate.format(end)}：${usagePercent(projected_pct)}</p>` : '';
+      ? `<p class="usage-small">At this pace, ${usagePercent(projected_pct)} by ${servicePeriodDate.format(end)}</p>` : '';
     const stale = status === 'stale' ? `<p class="usage-small">${serviceUsageStale(last_reading_at)}</p>` : '';
-    const githubBudget = key === 'github_actions_minutes' ? '<p class="usage-small">付費預算上限 $40（12/5 設）</p>' : '';
+    const githubBudget = key === 'github_actions_minutes' ? '<p class="usage-small">Paid budget cap $40 (set 12/5)</p>'
+      : key === 'github_actions_usd' ? '<p class="usage-small">Free $12 + budget $40</p>' : '';
     return `<section class="usage-card usage-tone" data-meter="${esc(key)}" data-status="${esc(status)}">
-      <div class="usage-card-head"><h3>${esc(label_zh)}</h3><span class="usage-badge">${SERVICE_USAGE_LABELS[status]}</span></div>
+      <div class="usage-card-head"><h3>${esc(serviceName(key))}</h3><span class="usage-badge">${SERVICE_USAGE_LABELS[status]}</span></div>
       <div class="usage-figure num">${usagePercent(pct)}</div>
-      <p class="usage-small">已用 ${serviceUsageValue(used, unit)}／含 ${serviceUsageValue(included, unit)}</p>
+      <p class="usage-small">Used ${serviceUsageValue(used, unit)} of ${serviceUsageValue(included, unit)}</p>
       ${forecast}${stale}${githubBudget}</section>`;
   });
-  return `<section class="service-usage"><h2>服務用量</h2><div class="usage-grid">${cards.join('')}</div></section>`;
+  return `<section class="service-usage"><h2>Service usage</h2><div class="usage-grid">${cards.join('')}</div></section>`;
 }
 function usagePage(usage, budget, days, services) {
   // dash-d51 (0838, work order fe7d3193): Anthropic's month now also comes as a service row (claude_api_month); it is the same
