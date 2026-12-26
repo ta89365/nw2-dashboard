@@ -29,7 +29,8 @@
          手機兩欄時單數的最後一張占滿一列；對話區超過 4 張的組（NW2）自己一整列，電腦 4 欄、平板 2 欄、手機 1 欄。
       v13（0916）：Inbox 下方集中臨時對話與臨時角色，結束後可就地復原，近七天紀錄在頁尾。
       v14（NW2-Board V8 2026-12-24，Ben：「它现在设计的版面有一点大」）：
-         臨時區一個 agent 一小格：名稱、用途、「開啟」、「更多」。GPT、複製連結、歷代、建立日期、結束收進「更多」。每一列都排滿。 -->
+         臨時區一個 agent 一小格：名稱、用途、「開啟」、「更多」。GPT、複製連結、歷代、建立日期、結束收進「更多」。每一列都排滿。
+      v15（1060）：臨時卡顯示版號、天數、換代及期限，收工受阻時顯示原因。 -->
 <style>
   :root {
     color-scheme: var(--t-color-scheme, light dark);
@@ -98,6 +99,11 @@
   .temp-row > div { flex:1; min-width:0; }
   .temp-row .open { margin:0; padding:8px 14px; justify-content:center; }
   .temp-card .name { font-size:16px; gap:2px 8px; }
+  .temp-summary .name, .temp-summary .temp-detail { display:flex; align-items:center; gap:5px; flex-wrap:nowrap; white-space:nowrap; }
+  .temp-summary .name > :first-child, .temp-summary .role { overflow:hidden; text-overflow:ellipsis; }
+  .temp-summary .day { color:var(--muted); font-size:var(--nw2-meta-size, 12px); font-weight:500; }
+  .temp-detail .badge { padding:0 4px; color:var(--spawn); background:var(--spawn-bg); }
+  .temp-detail .late { color:var(--t-danger, var(--spawn)); background:var(--t-danger-bg, var(--spawn-bg)); }
   .temp-row > :is(a, button) { flex:none; }
   .temp-panel { display:grid; gap:8px; padding-top:8px; border-top:1px dashed var(--line); }
   .temp-panel[hidden] { display:none; }
@@ -881,16 +887,23 @@ function tempCard(t, r, claudeRemaining) {
   const tools = r && roleTools(r, r, claudeRemaining);
   const gptDefault = r?.default_engine === "gpt";
   const name = esc(r?.chat_name || t.name);
+  const version = t.version ?? (r && versionOf(r));
+  const day = Number.isInteger(t.day_number) && t.day_number > 0 ? `<span class="day">第 ${t.day_number} 天</span>` : "";
+  const flags = (t.rotation_due === true ? '<span class="badge">該換代</span>' : "") +
+    (t.overdue === true ? '<span class="badge late">超過期限</span>' : "");
   const open = r && !gptDefault && r.has_url !== true ? '<span class="hint">連結未登記</span>'
     : `<a class="open nw2-target" href="${esc(r ? r.link : t.link)}"${r ? "" : ' target="_blank" rel="noopener noreferrer"'} aria-label="${gptDefault ? "開啟 GPT 版" : "開啟"} ${name}">${gptDefault ? "開啟 GPT" : "開啟"}</a>`;
   return `<div class="card temp-card${r ? " temp-role" : ""}">
     <div class="temp-row">
-      <div><div class="name"><span>${esc(t.name)}</span>${r ? `<span class="ver">V${esc(versionOf(r))}</span>` : ""}</div>
-        <div class="role">${esc(t.purpose)}</div></div>
+      <div class="${day ? "temp-summary" : ""}">
+        <div class="name"><span title="${esc(t.name)}">${esc(t.name)}</span>${version != null ? `<span class="ver">V${esc(version)}</span>` : ""}${day}</div>
+        <div class="temp-detail">${flags}<div class="role" title="${esc(t.purpose)}">${esc(t.purpose)}</div></div>
+      </div>
       ${open}
       <button type="button" class="copy" data-temp-more aria-expanded="false" aria-controls="temp-panel-${esc(t.id)}">更多</button>
     </div>
     <div class="temp-panel" id="temp-panel-${esc(t.id)}" hidden>
+      ${day ? `<div class="hint">${esc(t.name)} · ${esc(t.purpose)}</div>` : ""}
       ${r ? `<div class="gpt-controls">${tools.controls}${tools.copy}</div>${tools.history}` : ""}
       ${tempActions(t)}
     </div>
@@ -982,6 +995,10 @@ launchpad.addEventListener("click", async (event) => {
     });
     if (dash !== key) return;
     if (res.status === 401) return rejectDashboard(dash, await pageLock.begin(dash));
+    if (res.status === 409) {
+      const info = await res.json().catch(() => null);
+      if (info?.error === "claimed" || info?.error === "spawning" || info?.error === "expired") throw info;
+    }
     if (!res.ok) throw res.status;
     const current = roster?.temp_agents.find((t) => t.id === id);
     if (!current) return;
@@ -992,9 +1009,14 @@ launchpad.addEventListener("click", async (event) => {
       current.ended_local = null;
       justEnded.delete(id);
     }
-    renderRoster(roster);
+    // 新版收工會一併退休，復原後也要重新取得現任，不能把舊資料畫回一般角色區。
+    if (current.role && current.day_number != null) await load();
+    else renderRoster(roster);
   } catch (status) {
-    const message = status === 409 ? "已有同名對話使用中，無法復原。" :
+    const message = status?.error === "claimed" ? `還有${Number.isInteger(status.count) ? " " + status.count + " 件" : ""}工作單未退回，請先退回原角色再結束。` :
+      status?.error === "spawning" ? "已有新版取號，請先到 HQ 確認接任狀態。" :
+      status?.error === "expired" ? "已結束超過七天，無法復原。" :
+      status === 409 ? "已有同名對話使用中，或已有人提出同名申請，無法復原。" :
       status === 404 ? "找不到這筆登記，請重新整理。" : "操作失敗，請稍後再試。";
     const error = makeElement("span", message, "hint temp-error");
     error.setAttribute("role", "alert");
