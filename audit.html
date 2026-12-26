@@ -33,7 +33,9 @@
   #quota { display:flex; flex-wrap:wrap; gap:2px 20px; margin-bottom:12px; }
   #filters { margin-bottom:14px; }
   .case { margin-bottom:14px; border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; }
-  .row { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 4fr) 240px; gap:4px 16px; align-items:center; padding:10px 14px; }
+  /* 按鈕緊貼題目左邊，「開啟對話」最靠近題目，不用橫著對是哪一行（Ben 2026-12-26）。 */
+  .row { display:grid; grid-template-columns:264px minmax(0, 5fr) minmax(0, 4fr); gap:4px 14px; align-items:center; padding:10px 14px; }
+  .row:hover { background:var(--t-surface-2, var(--line)); }
   .row + .row, .case > h2 + .row { border-top:1px solid var(--line); }
   .row.agent { background:var(--t-surface-2, var(--line)); }
   .row.agent .name { font-size:17px; }
@@ -42,7 +44,7 @@
   .code { margin-inline-end:8px; color:var(--audit); font-size:15px; font-weight:700; white-space:nowrap; }
   .next { font-size:14px; }
   .next > .meta { white-space:nowrap; }
-  .row > .actions { justify-content:flex-end; flex-wrap:nowrap; }
+  .row > .actions { grid-column:1; grid-row:1; flex-direction:row-reverse; justify-content:flex-start; flex-wrap:nowrap; }
   .badge { display:inline-block; margin-inline-end:6px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--fg); font-size:var(--nw2-meta-size, 12px); font-weight:700; white-space:nowrap; }
   .badge.ben, .badge.rotation { color:var(--spawn); background:var(--spawn-bg); border-color:var(--t-warn-border, var(--spawn)); }
   .button, input { min-height:44px; padding:8px 12px; border:1px solid var(--t-border-strong, var(--line)); border-radius:8px; background:var(--t-control, var(--card)); color:var(--t-control-text, var(--fg)); font:inherit; font-size:14px; }
@@ -69,7 +71,7 @@
   @media (width < 700px) {
     body { padding:14px 12px 32px; }
     .row { grid-template-columns:minmax(0, 1fr); padding:12px; }
-    .row > .actions { justify-content:flex-start; }
+    .row > .actions { grid-row:auto; flex-direction:row; }
     .row > .actions .button { flex:0 1 auto; }
   }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
@@ -211,6 +213,7 @@ const edits = new Map();
 let key = null;
 try { key = localStorage.getItem(STORAGE); } catch {}
 let feedRequest = 0;
+let lastRead = 0;
 let activeThreads = [];
 let filter = "";
 let clientNames = new Map();
@@ -408,7 +411,7 @@ function threadRow(thread, readOnly, agent) {
   more.addEventListener("click", () => show(panel.hidden));
   show(Boolean(edit?.open));
   actions.append(more);
-  row.append(label, nextStep(thread, readOnly), actions, panel);
+  row.append(label, actions, nextStep(thread, readOnly), panel);
   return row;
 }
 
@@ -561,6 +564,7 @@ function renderActive() {
 async function load(refresh = false) {
   if (!key) return;
   const request = ++feedRequest;
+  lastRead = Date.now();
   const candidate = await pageLock.begin(key);
   if (request !== feedRequest) return;
   proof = candidate;
@@ -600,6 +604,20 @@ async function load(refresh = false) {
     if (pageLock.recover(proof)) notice.textContent = "讀不到討論線，請稍後再試";
   }
 }
+
+// 討論線換代後網址會變，頁面一直開著就會停在舊的（Ben 2026-12-26）。
+// 切回這一頁就重讀；看著的時候每分鐘重讀一次，展開「更多」時先不動，免得打斷。
+const STALE_MS = 60_000;
+function refreshIfStale(minAge, watching = false) {
+  if (!key || content.hidden || document.hidden || Date.now() - lastRead < minAge) return;
+  if ([...edits.values()].some((edit) => edit.busy)) return;
+  if (watching && document.querySelector("#content .panel:not([hidden])")) return;
+  void load(true);
+}
+document.addEventListener("visibilitychange", () => refreshIfStale(3_000));
+addEventListener("focus", () => refreshIfStale(3_000));
+addEventListener("pageshow", (event) => { if (event.persisted) refreshIfStale(0); });
+setInterval(() => refreshIfStale(STALE_MS, true), 10_000);
 
 // 從看板的 Cases 頁點進來時（?from=board）：左上回看板，三分鐘沒碰自己回去，跟健康總覽頁一樣。
 const query = new URLSearchParams(location.search);
