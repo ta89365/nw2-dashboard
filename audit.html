@@ -33,7 +33,7 @@
   #quota { display:flex; flex-wrap:wrap; gap:2px 20px; margin-bottom:12px; }
   #filters { margin-bottom:14px; }
   .case { margin-bottom:14px; border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; }
-  /* 按鈕在題目左邊那一欄靠左對齊，每列都從「開啟對話」開始（Ben 2026-12-28）。 */
+  /* 每列固定三顆同寬按鈕：開啟對話、開 GPT、更多。沒有的照樣放，灰色不能按（Ben 2026-12-28）。 */
   .row { display:grid; grid-template-columns:264px minmax(0, 5fr) minmax(0, 4fr); gap:4px 14px; align-items:center; padding:10px 14px; }
   article.row:hover { background:var(--t-surface-2, var(--line)); }
   h2.row { grid-template-columns:minmax(0, 1fr); }
@@ -45,7 +45,9 @@
   .code { margin-inline-end:8px; color:var(--audit); font-size:15px; font-weight:700; white-space:nowrap; }
   .next { font-size:14px; }
   .next > .meta { white-space:nowrap; }
-  .row > .actions { grid-column:1; grid-row:1; flex-wrap:nowrap; }
+  .row > .actions { grid-column:1; grid-row:1; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .row > .actions .button { padding-inline:4px; }
+  .row > .actions .button:disabled { opacity:.5; }
   .badge { display:inline-block; margin-inline-end:6px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--fg); font-size:var(--nw2-meta-size, 12px); font-weight:700; white-space:nowrap; }
   .badge.ben, .badge.rotation { color:var(--spawn); background:var(--spawn-bg); border-color:var(--t-warn-border, var(--spawn)); }
   .button, input { min-height:44px; padding:8px 12px; border:1px solid var(--t-border-strong, var(--line)); border-radius:8px; background:var(--t-control, var(--card)); color:var(--t-control-text, var(--fg)); font:inherit; font-size:14px; }
@@ -73,7 +75,6 @@
     body { padding:14px 12px 32px; }
     .row { grid-template-columns:minmax(0, 1fr); padding:12px; }
     .row > .actions { grid-row:auto; }
-    .row > .actions .button { flex:0 1 auto; }
   }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
   .nw2-nav .nw2-nav-links { margin-bottom: 0; }
@@ -370,21 +371,20 @@ function threadRow(thread, readOnly, agent) {
     tag.title = thread.code;
     label.append(tag);
   }
-  label.append(element(agent ? "h2" : "h3", agent ? agent.client : name, "name"),
-    element("div", agent ? "案件 agent · 整案進度與缺件問這裡" : meta, "meta"));
+  const detail = element("div", agent ? "案件 agent · " : meta, "meta");
+  if (agent) detail.append(element("span", agent.version ? "整案進度與缺件問這裡" : agent.message));
+  label.append(element(agent ? "h2" : "h3", agent ? agent.client : name, "name"), detail);
 
   const actions = element("div", "", "actions");
-  if (agent) {
-    if (agent.version) {
-      const open = link("開啟案件對話", chatURL(agent.version.url), "button primary");
-      open.setAttribute("aria-label", `開啟現任案件 agent · V${agent.version.version}（${agent.client}）`);
-      actions.append(open);
-    } else actions.append(element("span", agent.message, "meta"));
-  } else if (thread.claude_url?.startsWith("https://claude.ai/")) {
-    actions.append(link("開啟對話", chatURL(thread.claude_url), "button primary"));
-  }
-  if (validGptLink(thread.gpt_url)) actions.append(link("開 GPT", thread.gpt_url, "button"));
-  if (!actions.childElementCount) actions.append(element("span", "還沒開對話", "meta"));
+  const missing = (label, reason) => {
+    const node = button(label, false);
+    node.title = reason;
+    return node;
+  };
+  const chatHref = agent ? agent.version?.url : thread.claude_url?.startsWith("https://claude.ai/") && thread.claude_url;
+  const open = chatHref ? link("開啟對話", chatURL(chatHref), "button primary") : missing("開啟對話", agent?.message ?? "還沒開對話");
+  if (agent?.version) open.setAttribute("aria-label", `開啟現任案件 agent · V${agent.version.version}（${agent.client}）`);
+  actions.append(open, validGptLink(thread.gpt_url) ? link("開 GPT", thread.gpt_url, "button") : missing("開 GPT", "還沒有 GPT 對話"));
 
   const panel = element("div", "", "panel");
   panel.id = `more-${thread.code}`;
