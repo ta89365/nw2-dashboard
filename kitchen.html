@@ -1392,7 +1392,15 @@ const pageLock = (() => {
   const operations = { meal_take: '這一餐拿出來', meal_return: '放回這一餐',
     offmenu: '菜單外吃喝', discard: '丟掉', thaw: '移到冷藏（退冰）', freeze: '移到冷凍',
     leftover: '記成剩菜盒' };
+  const preStocktakeNotice = '這一餐有盤點前補記，頁面改不了，請到教練對話說要改什麼';
+  let receiptTimer;
+  function showReceiptNotice(text) {
+    clearTimeout(receiptTimer);
+    showText('inventory-receipt', text);
+    receiptTimer = setTimeout(() => showText('inventory-receipt', ''), 6000);
+  }
   const messages = {
+    pre_stocktake_meal: preStocktakeNotice,
     insufficient_stock: '帳上不夠。請在庫存區選「調整」，核對實際剩量。',
     return_exceeds_taken: '超過這一餐可以放回的量。',
     already_thawed: '已退冰的批次無法移回冷凍。',
@@ -1883,14 +1891,13 @@ const pageLock = (() => {
           const item = inventoryData?.stock.find(row => row.id === payload.item && row.location === payload.location);
           if (item) {
             refresh = '已丟棄' + item.zh + ' ' + amount(payload.qty, item) + '，剩 ' + amount(result.stock_remaining, item) + '。';
-            const toast = $('inventory-receipt');
-            showText(toast.id, refresh);
-            setTimeout(() => { if (toast.textContent === refresh) showText(toast.id, ''); }, 6000);
+            showReceiptNotice(refresh);
           }
         }
         if (result.stock_adjustment > 0) refresh += ' 可在庫存區核對秤重差額。';
       } else {
-        const message = messages[result.error] ||
+        const message = payload.action === 'meal_take' && result.error === 'pre_stocktake_confirmation_required'
+          ? preStocktakeNotice : messages[result.error] ||
           (inline ? dietPage.takeError(result) : '這次沒有記下來，請重新讀取庫存再操作。');
         if (inline) showFailure(message);
         else if (['stale_date', 'return_exceeds_taken', 'insufficient_stock', 'already_thawed'].includes(result.error)) {
@@ -1989,6 +1996,7 @@ const pageLock = (() => {
       invalid_meal_time: '請選餐日當天或隔天清晨 6 點前的時間。',
       seasoning_source_changed: '這一餐的調味料來源已變動，請重讀後核對用量。',
       pre_stocktake_confirmation_required: '請核對原批與盤點事件，再從盤點前草稿確認。',
+      pre_stocktake_meal: preStocktakeNotice,
       invalid_pre_stocktake: '盤點前補記須逐行指定原批與盤點事件。',
       stocktake_evidence_missing: '查無符合這一批的盤少紀錄。',
       stocktake_date_uncertain: '無法證明這餐早於盤點日。',
@@ -2714,8 +2722,12 @@ const pageLock = (() => {
       const events = result.stock_events ?? [];
       const onlyReturns = events.length > 0 && events.every(event => event.delta > 0);
       const intake = result.meal_log?.intake_only ?? [];
+      const used = result.meal_log?.used ?? draft.lines ?? [];
+      const onlyPre = result.pre_stocktake && !events.length && !intake.length && !result.seasonings?.length &&
+        used.length > 0 && used.every(preStocktake);
       const title = result.lines?.[0]?.status === 'reattributed' ? '已改掛盤差，庫存不變'
-        : result.pre_stocktake && !events.length ? '已補入餐誌，盤點已反映用量'
+        : onlyPre ? '已補入餐誌，盤點已反映用量'
+        : result.pre_stocktake && !events.length ? '已記攝取'
         : op === 'meal_return' ? '已放回' : op === 'confirm' && !events.length && intake.length ? '已記攝取'
         : op === 'confirm' ? onlyReturns ? '實際加回' : '實際扣了'
         : result.reason === 'not_eaten' ? '已確認沒吃' : '已退回';
@@ -3777,7 +3789,9 @@ const pageLock = (() => {
             move.setAttribute('aria-label', name + '搬到');
             move.add(new Option('搬到…', ''));
             for (const [meal, label] of Object.entries(mealNames)) if (meal !== slot.meal) move.add(new Option(label, meal));
-            move.onchange = () => { if (move.value) options.move(move.value, row.line); };
+            move.onchange = () => {
+              if (move.value && options.move(move.value, row.line) === false) move.value = '';
+            };
             editor.append(move);
           }
           restore.classList.add('meal-restore');
@@ -4151,6 +4165,7 @@ const pageLock = (() => {
       if (!editable) {
         if (kind === 'confirmed' && validId(slot.log_id) && slot.started_at) mealEnd(slot, controls, status, id);
         if (dietData.meal_fixes) controls.append(button('改這一餐', null, () => {
+          if (slot.has_pre_stocktake) return showReceiptNotice(preStocktakeNotice);
           editMeals.add(id);
           drawDiet([]);
           $(card.id)?.focus();
@@ -4238,6 +4253,11 @@ const pageLock = (() => {
       }
 
       function prepareMove(to, line) {
+        if (slot.has_pre_stocktake || (date === dietData.date &&
+            dietData.today.some(target => target.meal === to && target.has_pre_stocktake))) {
+          showReceiptNotice(preStocktakeNotice);
+          return false;
+        }
         const move = { to, lines: [{ item_id: line.item_id, inventory_id: line.inventory_id, location: line.location, qty: line.qty }] };
         const payload = submitChange({ move });
         perform(controls, status, async () => {
