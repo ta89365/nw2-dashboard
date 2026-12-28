@@ -114,7 +114,7 @@ html.nw2-locked body > .nw2-lock-form {
   <nav class="nw2-nav-links" aria-label="相關頁面">
     <a id="back" href="hq.html">← Launchpad</a><a href="cases.html">案件總覽</a>
   </nav>
-  <div class="heading"><h1>審計討論線</h1><div id="updated" class="meta"></div></div>
+  <div class="heading"><h1>Audit Threads</h1><div id="updated" class="meta"></div></div>
 </header>
 <main class="nw2-page">
   <div id="notice" class="message" role="status"></div>
@@ -141,7 +141,7 @@ const pageLock = (() => {
 
   const locked = () => root.classList.contains('nw2-locked');
   function open() {
-    document.title = '審計討論線';
+    document.title = 'Audit Threads';
     root.classList.remove('nw2-locked');
   }
   function close(message, focus = false) {
