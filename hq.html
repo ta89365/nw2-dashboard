@@ -385,6 +385,7 @@ const ACCESS_ENTRIES = [
   { group: "工作：審計", name: "Audit Threads", url: "audit.html", description: "開啟現任與舊版審計對話。", check: "page" },
   { group: "錢", name: "財務總覽", url: "finance.html", description: "查看財務摘要與分析。", check: "page" },
   { group: "錢", name: "NW2-Finance 上傳", url: roleURL("NW2-Finance"), description: "上傳要整理的財務資料。", check: "role" },
+  { group: "個人", name: "GC-Case", url: roleURL("GC-Case"), description: "個人長期事務。", check: "role" },
   { group: "查資料與回顧", name: "NW2-Lookup", url: roleURL("NW2-Lookup"), description: "查找訊息、會議與錄音。", check: "role" },
   { group: "查資料與回顧", name: "報告", url: "report.html", description: "每週回顧與各種分析報告。", check: "page" },
   { group: "查資料與回顧", name: "學習歷程", url: "learn.html", description: "查看系統從你的回饋學到什麼、哪些觀察等你確認。", check: "page" },
@@ -398,10 +399,12 @@ const GROUPS = [
   { label: "吃：教練與伙房", cls: "pantry", test: (r) => r.role === "Body-Coach" || r.role.startsWith("Pantry-") },
   { label: "Audit 審計", cls: "audit",  test: (r) => r.role.startsWith("Audit-") },
   { label: "Body 健康數據", cls: "body", test: (r) => r.role.startsWith("Body-") },
+  { label: "個人",       cls: "hq",     test: (r) => r.role === "GC-Case" },
   { label: "HQ 總控",    cls: "hq",     test: (r) => r.role === "HQ" },
   { label: "其他",       cls: "hq",     test: () => true },
 ];
-const ORDER = ["NW2-Build","NW2-Ops","NW2-Desk","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Finance","NW2-Board","HQ","Body-Coach","Audit-Build"];
+const ORDER = ["NW2-Build","NW2-Ops","NW2-Desk","NW2-Ask","NW2-Inbox","NW2-Lookup","NW2-Finance","NW2-Board","HQ","Body-Coach","Audit-Build","GC-Case"];
+const CLAUDE_ONLY_ROLES = new Set(["GC-Case"]); // 沒有 GPT 版，不顯示 GPT 按鈕
 const RETIRED_PANTRY_ROLES = new Set(["Pantry-Kitchen", "Pantry-Shop", "Pantry-Build", "Pantry-Ask"]);
 const DESC = {
   "HQ": "跨專案總控、進度與換代",
@@ -415,6 +418,7 @@ const DESC = {
   "NW2-Board": "維護 Surface 看板的版面、內容與操作",
   "Audit-Build": "審計系統：案件×階段、AuditReview",
   "Body-Coach": "安排飲食與菜單，提供煮法、庫存草稿與補貨清單",
+  "GC-Case": "個人長期事務。",
 };
 const GPT_ONLY_DESC = new Map([
   ["Audit-Case", ["審計案件（ChatGPT）", "查整個案件的進度與待辦。這是 ChatGPT 版；Claude 版在「案件 agent」區。"]],
@@ -465,7 +469,7 @@ function roleTools(r, current, claudeRemaining) {
   const quota = Number.isFinite(claudeRemaining) && claudeRemaining >= 0 && claudeRemaining <= 100
     ? `（Claude 週額度剩 ${claudeRemaining}%）` : "";
   return {
-    controls: `${claudeEntry}${r.status !== "Current" && current ? "" : gptActions(r.role, r.has_gpt)}
+    controls: `${claudeEntry}${CLAUDE_ONLY_ROLES.has(r.role) || (r.status !== "Current" && current) ? "" : gptActions(r.role, r.has_gpt)}
       <span class="hint">${gptDefault ? "預設 GPT" + quota : "預設引擎 Claude"}</span>`,
     copy: `<button type="button" class="copy" data-link="${link}">複製連結</button>`,
     history: `<label class="role copy-manual" hidden>請手動複製固定連結<input type="text" readonly value="${link}"></label>
