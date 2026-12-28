@@ -490,7 +490,7 @@ function card(r, cls, current, claudeRemaining) {
     : '<div class="role">現任連結未登記。可先複製固定入口，登記後即可使用。</div>';
   const tools = roleTools(r, current, claudeRemaining);
   return `<div class="card ${spawning ? "spawning" : ""}">
-    <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(versionOf(r))}</span></div>
+    <div class="name"><span class="badge ${cls}">${esc(r.role === "Body-Coach" ? "Coach" : r.role === "GC-Case" ? "個人" : (BADGE[cls] || "HQ"))}</span>${esc(short(r.role))}<span class="ver">V${esc(versionOf(r))}</span></div>
     <div class="role">${esc(Object.hasOwn(DESC, r.role) ? DESC[r.role] : "對話入口")}</div>
     ${entry}
     <div class="gpt-controls">${tools.controls}
