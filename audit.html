@@ -33,7 +33,7 @@
   #quota { display:flex; flex-wrap:wrap; gap:2px 20px; margin-bottom:12px; }
   #filters { margin-bottom:14px; }
   .case { margin-bottom:14px; border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; }
-  /* 按鈕緊貼題目左邊，「開啟對話」最靠近題目，不用橫著對是哪一行（Ben 2026-12-26）。 */
+  /* 按鈕在題目左邊那一欄靠左對齊，每列都從「開啟對話」開始（Ben 2026-12-28）。 */
   .row { display:grid; grid-template-columns:264px minmax(0, 5fr) minmax(0, 4fr); gap:4px 14px; align-items:center; padding:10px 14px; }
   article.row:hover { background:var(--t-surface-2, var(--line)); }
   h2.row { grid-template-columns:minmax(0, 1fr); }
@@ -45,7 +45,7 @@
   .code { margin-inline-end:8px; color:var(--audit); font-size:15px; font-weight:700; white-space:nowrap; }
   .next { font-size:14px; }
   .next > .meta { white-space:nowrap; }
-  .row > .actions { grid-column:1; grid-row:1; flex-direction:row-reverse; justify-content:flex-start; flex-wrap:nowrap; }
+  .row > .actions { grid-column:1; grid-row:1; flex-wrap:nowrap; }
   .badge { display:inline-block; margin-inline-end:6px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--fg); font-size:var(--nw2-meta-size, 12px); font-weight:700; white-space:nowrap; }
   .badge.ben, .badge.rotation { color:var(--spawn); background:var(--spawn-bg); border-color:var(--t-warn-border, var(--spawn)); }
   .button, input { min-height:44px; padding:8px 12px; border:1px solid var(--t-border-strong, var(--line)); border-radius:8px; background:var(--t-control, var(--card)); color:var(--t-control-text, var(--fg)); font:inherit; font-size:14px; }
@@ -72,7 +72,7 @@
   @media (width < 700px) {
     body { padding:14px 12px 32px; }
     .row { grid-template-columns:minmax(0, 1fr); padding:12px; }
-    .row > .actions { grid-row:auto; flex-direction:row; }
+    .row > .actions { grid-row:auto; }
     .row > .actions .button { flex:0 1 auto; }
   }
   html:not(.nw2-locked) input::placeholder { color: var(--t-placeholder, revert); }
