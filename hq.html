@@ -30,7 +30,8 @@
       v13（0916）：Inbox 下方集中臨時對話與臨時角色，結束後可就地復原，近七天紀錄在頁尾。
       v14（NW2-Board V8 2026-12-24，Ben：「它现在设计的版面有一点大」）：
          臨時區一個 agent 一小格：名稱、用途、「開啟」、「更多」。GPT、複製連結、歷代、建立日期、結束收進「更多」。每一列都排滿。
-      v15（1060）：臨時卡顯示版號、天數、換代及期限，收工受阻時顯示原因。 -->
+      v15（1060）：臨時卡顯示版號、天數、換代及期限，收工受阻時顯示原因。
+      v16（1083）：結束已成功時，另行提示清單更新失敗。 -->
 <style>
   :root {
     color-scheme: var(--t-color-scheme, light dark);
@@ -1014,8 +1015,13 @@ launchpad.addEventListener("click", async (event) => {
       justEnded.delete(id);
     }
     // 新版收工會一併退休，復原後也要重新取得現任，不能把舊資料畫回一般角色區。
-    if (current.role && current.day_number != null) await load();
-    else renderRoster(roster);
+    if (current.role && current.day_number != null) {
+      // 寫入已成功。重載可能清掉原卡，提示要留在卡片外。
+      const refreshed = await load().catch(() => false);
+      if (refreshed === false && dash === key && action === "end_temp") {
+        tempUndo.textContent = "已結束，清單沒更新，請重新整理";
+      }
+    } else renderRoster(roster);
   } catch (status) {
     const message = status?.error === "claimed" ? `還有${Number.isInteger(status.count) ? " " + status.count + " 件" : ""}工作單未退回，請先退回原角色再結束。` :
       status?.error === "spawning" ? "已有新版取號，請先到 HQ 確認接任狀態。" :
@@ -1097,6 +1103,7 @@ async function load() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = await res.json();
     if (!Array.isArray(j.rows)) throw new Error("Invalid list");
+    const tempAvailable = Array.isArray(j.temp_agents) && j.temp_unavailable !== true;
     j.temp_agents = Array.isArray(j.temp_agents) ? j.temp_agents.filter((t) => t && typeof t.id === "string" &&
       typeof t.created_local === "string" && (t.ended_local == null || typeof t.ended_local === "string")) : [];
     roster = j;
@@ -1105,6 +1112,7 @@ async function load() {
     pageLock.accept(proof);
     checkPageCards();
     if (caseRead === caseAgentRead && dash === key) void loadCaseAgents(dash, caseRead);
+    return tempAvailable;
   } catch {
     if (!pageLock.recover(proof)) return;
     if (caseRead === caseAgentRead) {
@@ -1117,6 +1125,7 @@ async function load() {
     showRoleAccess(null, "目前無法確認現任連結，請稍後重新整理。");
     document.getElementById("main").innerHTML = '<div class="err">讀不到清單，請稍後重新整理。</div>';
     document.getElementById("updated").textContent = "";
+    return false;
   }
 }
 
