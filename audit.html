@@ -507,7 +507,7 @@ function addThreadControls(thread, panel, copies) {
   });
 }
 
-// 一個客戶一張卡：第一列是案件 agent，下面一條線一列，等你的排前面。
+// 一個客戶一張卡：第一列是案件 agent，下面一條線一列。最近動過的客戶和線排最上面（Ben 2026-12-29）；已定稿、結案中的線排最後。
 function clients(threads, readOnly = false) {
   const byClient = new Map();
   for (const thread of threads) {
@@ -516,9 +516,12 @@ function clients(threads, readOnly = false) {
     byClient.get(client).push(thread);
   }
   const agents = readOnly ? [] : window.nw2CaseAgents?.select(threads) ?? [];
-  const rank = (thread) => pending(thread) || thread.status === "Final" ? 2 : thread.waiting_on === "Ben" ? 0 : 1;
-  const order = (a, b) => rank(a) - rank(b) || a.code.localeCompare(b.code);
-  return [...byClient].sort(([a], [b]) => !a - !b || a.localeCompare(b, "zh-Hant", { numeric: true })).map(([client, members]) => {
+  const settled = (thread) => !readOnly && (pending(thread) || thread.status === "Final");
+  const touched = (thread) => Date.parse(thread.updated_at) || 0;
+  const latest = (members) => Math.max(...members.map(touched));
+  const order = (a, b) => settled(a) - settled(b) || touched(b) - touched(a) || a.code.localeCompare(b.code);
+  return [...byClient].sort(([a, first], [b, second]) => !a - !b || latest(second) - latest(first)
+    || a.localeCompare(b, "zh-Hant", { numeric: true })).map(([client, members]) => {
     const cases = readOnly ? [] : members.filter(isCase);
     const name = clientNames.get(client) || client || "未分案件";
     const card = element("section", "", "case");
