@@ -356,6 +356,8 @@
     .count-pack-step { grid-template-columns: 48px minmax(48px, 1fr) 48px; }
     .count-pack-remainder { grid-template-columns: minmax(0, 1fr); }
     .count-pack-remainder-label { grid-column: 1 / -1; }
+    .drink-choices { display: grid; grid-template-columns: repeat(5, minmax(48px, 1fr)); gap: 4px; }
+    .drink-choices button { padding-inline: 0; }
     .count-pack-open { justify-self: start; }
     .count-input-unit { display: flex; gap: 5px; align-items: center; white-space: nowrap; }
     .count-scale { display: grid; gap: 8px; min-width: 0; }
@@ -1349,10 +1351,13 @@ const pageLock = (() => {
     '克', '公克', '公斤', '毫升', '公升']);
   const isMeasured = item => measuredUnits.has(item.unit?.trim().toLowerCase());
   const unitLabel = item => units[item.unit] ?? item.unit;
+  const singleDrink = item => item.sealed_units === true &&
+    ['bottle', 'can'].includes(item.unit) && item.category !== 'Seasoning';
   const gramFactors = { g: 1, gram: 1, grams: 1, 克: 1, 公克: 1, kg: 1000, 公斤: 1000, mg: .001,
     oz: 28.349523125, lb: 453.59237 };
   const positiveWeight = value => Number.isFinite(value) && value > 0;
   function gramsPerUnit(item) {
+    if (singleDrink(item)) return null;
     const mass = gramFactors[item.unit?.trim().toLowerCase()];
     if (mass) return mass;
     if (!positiveWeight(item.net_g)) return null;
@@ -1618,7 +1623,8 @@ const pageLock = (() => {
     input.type = 'number';
     input.inputMode = 'decimal';
     input.required = true;
-    input.step = input.min = pantryStock && !item.split ? '1' : '0.001';
+    const wholeOnly = pantryStock && !item.split && !singleDrink(item);
+    input.step = input.min = wholeOnly ? '1' : '0.001';
     input.max = maxQuantity;
     input.setAttribute('aria-label', `${item.zh}用掉數量（${pantryStock ? labelUnit : unitLabel(item)}）`);
     label.append(input, node('span', pantryStock ? labelUnit : unitLabel(item)));
@@ -1636,7 +1642,7 @@ const pageLock = (() => {
     if (planned > 0) {
       const shown = mealStockAmount(planned, item);
       const preset = button(`−${shown}`, `${item.zh}這一餐預定量 ${shown}`, () => confirmTake(planned));
-      if (pantryStock) preset.disabled = planned > item.qty || (!item.split && !Number.isInteger(planned));
+      if (pantryStock) preset.disabled = planned > item.qty || (wholeOnly && !Number.isInteger(planned));
       form.append(preset);
     }
     return form;
@@ -1648,7 +1654,8 @@ const pageLock = (() => {
     const heading = node('div', null, 'section-head stock-heading');
     const qty = node('div', null, 'stock-qty');
     const measure = takeAction() === 'meal_take' && !isMeasured(item) ? mealMeasure(item) : null;
-    qty.append(node('strong', formatQty.format(item.qty / (measure?.factor ?? 1))),
+    if (singleDrink(item)) qty.append(node('strong', amount(item.qty, item)));
+    else qty.append(node('strong', formatQty.format(item.qty / (measure?.factor ?? 1))),
       node('small', measure?.unit ?? unitLabel(item)));
     heading.append(itemIdentity(item), qty);
     const mealItem = selectedMenu()?.items.find(row => row.id === item.id && (!row.location || row.location === item.location));
@@ -1665,7 +1672,8 @@ const pageLock = (() => {
       controls.push(measuredTake(item, mealItem?.planned));
     } else if (!pantryStock) {
       const measure = takeAction() === 'meal_take' ? mealMeasure(item) : { unit: unitLabel(item), factor: 1 };
-      for (const [count, label] of [[1, '−1'], ...(item.split ? [[0.5, '−½']] : [])]) {
+      const half = item.split || (takeAction() === 'meal_take' && singleDrink(item));
+      for (const [count, label] of [[1, '−1'], ...(half ? [[0.5, singleDrink(item) ? '−0.5' : '−½']] : [])]) {
         const qty = toStockQty(count, measure);
         const take = button(label, `${item.zh}拿出 ${formatQty.format(count)} ${measure.unit}`, () => quickTake(item, qty));
         take.disabled = qty <= 0 || item.qty < qty;
@@ -2234,6 +2242,7 @@ const pageLock = (() => {
       const lot = inventoryId != null ? lots.find(b => b.inventory_id === inventoryId)
         : lots.length === 1 ? lots[0] : null;
       const item = { ...lot, ...itemFor(line), ...line };
+      if (singleDrink(item)) return '';
       const containers = Array.isArray(lot?.containers) ? lot.containers.filter(c => c && c.active !== false) : [];
       const details = [];
       if (isServing(item.unit) && hasWeight(item.pack_size) &&
@@ -2259,6 +2268,7 @@ const pageLock = (() => {
       return details.length ? '（' + details.join('，') + '）' : '';
     }
     const packageStockText = batch => {
+      if (singleDrink(batch)) return amount(batch.qty, batch);
       if (['bag', '袋'].includes(batch.unit)) return amount(batch.qty, batch);
       const ratio = batch.qty / batch.pack_size;
       if (batch.state !== 'Opened' || !(ratio > 0 && ratio < 1)) return mealText(amount(batch.qty, batch));
@@ -2538,7 +2548,7 @@ const pageLock = (() => {
       const qty = node('div', null, 'stock-qty');
       const grams = gramsPerUnit(batch);
       const unit = unitLabel(batch);
-      const count = ['罐', '包', '小包'].includes(unit) ? batch.qty.toFixed(1) : formatQty.format(batch.qty);
+      const count = !singleDrink(batch) && ['罐', '包', '小包'].includes(unit) ? batch.qty.toFixed(1) : formatQty.format(batch.qty);
       qty.append(node('strong', gramFactors[batch.unit] ? wholeGrams(batch.qty * grams) : `${count} ${unit}`));
       if (grams && !gramFactors[batch.unit]) qty.append(node('small', wholeGrams(batch.qty * grams)));
       header.append(itemIdentity({ zh: batch.name_zh, en: batch.name_en, category: batch.category, image_url: batch.image_url }), qty);
@@ -2583,7 +2593,7 @@ const pageLock = (() => {
         : draftStock.find(batch => batch.inventory_id === id);
       const item = itemFor({ item_id: preview.item_id ?? line.item_id ?? batch?.item_id });
       const info = { ...item };
-      for (const field of ['item_id', 'name_zh', 'name_en', 'unit', 'pack_size', 'net_g', 'pack_label']) {
+      for (const field of ['item_id', 'name_zh', 'name_en', 'unit', 'pack_size', 'net_g', 'pack_label', 'category', 'sealed_units']) {
         if (batch?.[field] != null) info[field] = batch[field];
       }
       if (id != null && batch) Object.assign(info, { location: batch.location, state: batch.state });
@@ -2746,7 +2756,9 @@ const pageLock = (() => {
             lines.append(node('li', attributionText(line)));
             continue;
           }
-          const preview = draft.preview_lines?.[line.index] ?? {};
+          const preview = { ...draft.preview_lines?.[line.index] };
+          preview.category ??= itemFor(line).category;
+          preview.sealed_units ??= itemFor(line).sealed_units;
           const label = batchLabel({ ...preview, ...line });
           const amount = hasFields(preview, ['pack_size'])
             ? batchCountText(line.before, preview) + ' → ' + batchCountText(line.after,
@@ -3114,7 +3126,12 @@ const pageLock = (() => {
         const grouped = new Map();
         const unchanged = new Map();
         lineList.replaceChildren();
-        quantityHint.hidden = fixedChange || resumeOnly || !rows.length || !(adjust || draft.kind === 'meal_home');
+        const rowInfo = ({ line, preview }) => adjust ? adjustmentInfo(line, preview) : { ...itemFor(line), ...line, ...preview };
+        const hasDrinks = rows.some(row => singleDrink(rowInfo(row)));
+        const showHint = !fixedChange && !resumeOnly && rows.length && (adjust || draft.kind === 'meal_home');
+        if (hasDrinks) quantityHint.remove();
+        else if (!quantityHint.parentNode) lineList.before(quantityHint);
+        quantityHint.hidden = !showHint;
         if (fixedChange) return;
         if (adjust) {
           interrupted.hidden = resumeActions.hidden = !resumeOnly;
@@ -3123,7 +3140,7 @@ const pageLock = (() => {
         }
         for (const [index, row] of rows.entries()) {
           const { line, preview } = row;
-          const info = adjust ? adjustmentInfo(line, preview) : { ...line, ...preview };
+          const info = rowInfo(row);
           const conversion = adjust && adjustmentEditor(info, line);
           const describeCount = adjust && !gramUnit(info);
           const showAmount = (qty, batch = info) => describeCount ? adjustmentQuantity(qty, batch)
@@ -3201,7 +3218,7 @@ const pageLock = (() => {
                 adjustmentDisplay.textContent = '會另外記一批' +
                   (line.split_state === 'Opened' ? '開封的 ' : '沒開的 ') + amount.replace(/^未開 /, '');
               } else if (created) {
-                const packageName = next.pack_label && !itemName(info).includes(next.pack_label) ? '（' + next.pack_label + '）' : '';
+                const packageName = !singleDrink(info) && next.pack_label && !itemName(info).includes(next.pack_label) ? '（' + next.pack_label + '）' : '';
                 const added = gramUnit(info) ? roundedGrams(after) : amount;
                 adjustmentDisplay.textContent = '新增：' + itemName(info) + (packageName || ' ') + added;
               } else if (describeCount) {
@@ -3225,7 +3242,7 @@ const pageLock = (() => {
                 row.editedNote = [...originalNote].slice(0, 500 - suffix.length).join('') + suffix.join('');
               }
               note.textContent = (row.editedNote ?? originalNote).replace(/(\d)\s*(?:公克|克)(?!數)/g, '$1 g');
-              note.hidden = !note.textContent;
+              note.hidden = !note.textContent || (singleDrink(info) && /含包裝|連包裝|包裝重|秤|\d\s*(?:公?克|g\b)/i.test(note.textContent));
             }
           };
           const updateError = () => {
@@ -3258,6 +3275,7 @@ const pageLock = (() => {
             failed = [];
             drawLines();
           }));
+          if (showHint && hasDrinks && !singleDrink(info) && (gramsPerUnit(info) || isMeasured(info))) item.append(netQuantityHint());
           item.append(editor);
           if (adjust) {
             const location = info.location ?? adjustment?.location;
@@ -3663,7 +3681,12 @@ const pageLock = (() => {
       }
       function draw() {
         list.replaceChildren();
-        if (quantityHint) quantityHint.hidden = !rows.length;
+        const hasDrinks = quantityHint && rows.some(row => singleDrink({ ...itemFor(row.line), ...row.line }));
+        if (quantityHint) {
+          if (hasDrinks) quantityHint.remove();
+          else if (!quantityHint.parentNode) list.before(quantityHint);
+          quantityHint.hidden = !rows.length;
+        }
         for (const row of rows) {
           const info = { ...itemFor(row.line), ...row.line };
           const name = itemName(info);
@@ -3750,7 +3773,7 @@ const pageLock = (() => {
             }
           };
           editor.append(down, field, up);
-          if (!measured) editor.append(button('½', '切換半份：' + name, () => {
+          if (!measured) editor.append(button(singleDrink(info) ? '0.5' : '½', '切換半份：' + name, () => {
             const qty = field.valueAsNumber || 0;
             const whole = Math.trunc(qty);
             adjust(qty - whole === .5 ? whole : whole + .5);
@@ -3786,7 +3809,8 @@ const pageLock = (() => {
           if (!options.editing && row.line.inventory_id == null) {
             const opened = stock.filter(batch => batch.state === 'Opened' && (batch.pack_size > 0 || batch.pack_label));
             for (const batch of opened) editor.append(button(
-              '這包剩的全用完（' + [opened.length > 1 && batchLabel(batch), packageStockText(batch)].filter(Boolean).join(' · ') + '）',
+              '這' + (singleDrink(batch) ? unitLabel(batch) : '包') + '剩的全用完（' +
+                [opened.length > 1 && batchLabel(batch), packageStockText(batch)].filter(Boolean).join(' · ') + '）',
               null, () => {
                 row.line = { ...row.line, inventory_id: batch.inventory_id, location: batch.location, qty: batch.qty };
                 row.changedBatch = true;
@@ -3805,6 +3829,7 @@ const pageLock = (() => {
             editor.append(move);
           }
           restore.classList.add('meal-restore');
+          if (hasDrinks && !singleDrink(info) && (gramsPerUnit(info) || measured)) title.append(netQuantityHint());
           item.append(heading, editor, restore, row.error);
           list.append(item);
           update();
@@ -5426,7 +5451,8 @@ const pageLock = (() => {
         const line = node('span');
         const name = node('span', row.name_zh);
         name.title = row.name_zh;
-        line.append(name, ' ', node('span', row.qty + ' ' + row.unit + '（' + expiry + '）'));
+        const shown = singleDrink({ ...itemFor(row), ...row }) ? amount(row.qty, row) : row.qty + ' ' + row.unit;
+        line.append(name, ' ', node('span', shown + '（' + expiry + '）'));
         item.append(line);
         return item;
       }));
@@ -5471,6 +5497,13 @@ const pageLock = (() => {
         if (session !== current || readId !== dietRead) return;
       }
       mealBatches = validStock(stock) ? stock.batches : null;
+      for (const batch of mealBatches ?? []) {
+        const item = catalog.get(batch.item_id);
+        if (item && batch.sealed_units != null) {
+          item.category = batch.category;
+          item.sealed_units ??= batch.sealed_units;
+        }
+      }
       if (browsingStock) {
         $('other-stock').hidden = !mealBatches;
         if (mealBatches) {
@@ -5795,6 +5828,10 @@ const pageLock = (() => {
             countState = { ...previous, rows: { ...previous.rows }, removed: [...previous.removed] };
             const kept = [];
             for (const ids of countEditGroups(edits.map(([id]) => Number(id)), saved.rows)) {
+              if (ids.some(id => incompatibleCount(countRows.get(id)?.batch, saved.rows[id]))) {
+                countState.removed.push('批 #' + ids.join('、#') + '（計量方式已變，請重對）');
+                continue;
+              }
               const missing = ids.filter(id => !countRows.has(id) ||
                 (saved.rows[id].group && !stockCountGroupMatches(id, saved.rows[id])));
               if (missing.length) {
@@ -5976,7 +6013,7 @@ const pageLock = (() => {
       save.disabled = locked || !!error.textContent || entry.scaleOpen();
       detail.replaceChildren(node('p', '帳上 ' + stocktakeQuantity(before, batch) +
         (row.counted != null ? ' → 實際 ' + stocktakeQuantity(row.counted, batch) : '')));
-      detail.append(node('p', entry.netHint, 'diet-note count-net-hint'));
+      if (entry.netHint) detail.append(node('p', entry.netHint, 'diet-note count-net-hint'));
       if (change) {
         detail.append(node('p', (packageStockSupported(countSnapshot)
           ? batchCountText(change.before, batch) + ' → ' + batchCountText(change.after, batch)
@@ -6067,12 +6104,12 @@ const pageLock = (() => {
       };
     }
 
-    function zeroCheck() {
+    function zeroCheck(direct = false) {
       const prompt = node('div', null, 'diet-stack count-form-message');
       prompt.hidden = true;
       return { prompt, ask(qty, unit, confirm) {
         prompt.hidden = false;
-        prompt.replaceChildren(node('p', '帳上 ' + countWithUnit(qty, unit) + '，確定都沒了？', 'count-warning'),
+        prompt.replaceChildren(node('p', '帳上 ' + countWithUnit(qty, unit, direct) + '，確定都沒了？', 'count-warning'),
           button('確定都沒了', null, confirm));
         prompt.lastChild.focus();
       } };
@@ -6087,7 +6124,8 @@ const pageLock = (() => {
       if (countRowLocked(id)) return;
       countState.rows[id] = done ? verifiedCount(batch) : { counted, done,
         ...(zeroConfirmed && { zeroConfirmed }),
-        ...(packageStockSupported(countSnapshot) && { note: note ?? '逐批盤點', basis: 'measured' }) };
+        ...(packageStockSupported(countSnapshot) && { note: note ?? '逐批盤點',
+          basis: singleDrink(batch) && counted != null && !Number.isInteger(counted) ? 'estimated' : 'measured' }) };
       saveCount();
       redrawCountRow(id);
       redrawCountGroup(stockGroups.get(countRows.get(id).location));
@@ -6127,16 +6165,25 @@ const pageLock = (() => {
       save.type = 'submit';
       const error = node('p', null, 'diet-error count-form-message');
       error.setAttribute('aria-live', 'polite');
-      const zero = zeroCheck();
+      const zero = zeroCheck(pack?.direct);
       const cancel = button('取消', null, () => {
         form.hidden = zero.prompt.hidden = true;
       });
       cancel.classList.add('count-cancel');
       form.append(label, save, cancel, error);
+      if (singleDrink(batch) && batch.state === 'Opened') {
+        const choices = node('div', null, 'drink-choices count-form-message');
+        for (const qty of [1, .75, .5, .25, 0]) choices.append(button(String(qty), null, () => {
+          input.value = qty;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }));
+        form.append(choices);
+      }
       let weighed;
       let scaleFields;
       const scaleOpen = () => !!scaleFields && !scaleFields.hidden;
       function validate(qty) {
+        if (pack?.direct) return batch.state === 'Sealed' && !Number.isInteger(qty) ? '未開封請填整數。' : '';
         const packaged = Object.hasOwn(packUnits, batch.unit);
         const size = (pack?.custom || gramUnit(batch)) ? pack?.size : packaged ? 1 : batch.pack_size;
         if (packaged && qty > batch.qty * 3 && qty - batch.qty >= 3) return '你填的是幾' + unit + '，還是克數？';
@@ -6218,8 +6265,8 @@ const pageLock = (() => {
       operations.append(compare, edit, empty);
       actionPanel.append(operations, form, zero.prompt);
       card.append(head, detail, actionPanel);
-      const netHint = '填扣掉包裝的剩量' + (scaleFields ? '。連包裝秤的請按『用秤的』' : '');
-      form.prepend(node('p', netHint, 'diet-note count-net-hint count-form-message'));
+      const netHint = pack?.direct ? '' : '填扣掉包裝的剩量' + (scaleFields ? '。連包裝秤的請按『用秤的』' : '');
+      if (netHint) form.prepend(node('p', netHint, 'diet-note count-net-hint count-form-message'));
       countRows.set(id, { batch, card, status, detail, edit, compare, empty, form, input, save, error, validate, scaleOpen, expired, location, netHint });
       redrawCountRow(id);
       return card;
@@ -6231,6 +6278,8 @@ const pageLock = (() => {
     const looseUnits = new Set(['piece', 'bun', 'egg', 'slice', 'sandwich', 'bar', 'waffle',
       '個', '塊', '片', '顆', '條', '串', '支', '粒']);
     const quickRemainders = [['.9', '幾乎全滿'], ['.5', '一半'], ['.15', '剩一點'], ['0', '沒了']];
+    const incompatibleCount = (batch, row) => batch && row?.packInput &&
+      singleDrink(batch) !== (row.packInput.mode === 'units');
     const roundCount = qty => Math.round((qty + Number.EPSILON) * 1000) / 1000;
     const roundedGrams = weight => formatQty.format(Math.round(weight)) + ' g';
     const earlierBatch = (a, b) => (a.expiry ?? '9999').localeCompare(b.expiry ?? '9999') ||
@@ -6241,6 +6290,7 @@ const pageLock = (() => {
     }
 
     function packageWeight(item) {
+      if (singleDrink(item)) return { direct: true, size: 1, net: null, gramsPerUnit: null, packaged: true };
       const packaged = Object.hasOwn(packUnits, item.unit);
       const size = packaged ? 1 : item.pack_size ?? (looseUnits.has(item.unit) ? 1 : null);
       const net = hasWeight(item.net_g) ? item.net_g : null;
@@ -6261,7 +6311,9 @@ const pageLock = (() => {
     function packCountInfo(batches) {
       const item = batches[0];
       const serving = isServing(item.unit);
-      const { packaged, size: configuredSize, net: configuredNet, gramsPerUnit } = packageWeight(item);
+      const { direct, packaged, size: configuredSize, net: configuredNet, gramsPerUnit } = packageWeight(item);
+      if (direct) return { direct, size: 1, label: unitLabel(item), piece: unitLabel(item),
+        net: null, countable: true, description: '', custom: false };
       const standard = hasWeight(configuredSize) ? configuredSize : gramUnit(item) ? configuredNet : null;
       const loose = looseUnits.has(item.unit);
       if (!hasWeight(standard)) return null;
@@ -6297,6 +6349,7 @@ const pageLock = (() => {
     }
 
     function packageBalanceText({ whole, remainder }, pack, state, { summary = false } = {}) {
+      if (pack.direct) return countWithUnit(whole + remainder, pack.label, true);
       const wholeText = (summary && pack.label === '小包' ? '' : '未開 ') + whole + ' ' + pack.label;
       if (remainder < 1e-9) return wholeText;
       const ratio = remainder / pack.size;
@@ -6313,10 +6366,10 @@ const pageLock = (() => {
       return '約剩 ' + Math.round(ratio * 10) + ' 成';
     }
 
-    function countWithUnit(qty, unit) {
+    function countWithUnit(qty, unit, direct = false) {
       const number = formatQty.format(qty);
       const decimal = /^(.*)\.(\d+)$/.exec(number);
-      if (decimal && ['瓶', '罐', '袋', '包', '盒', '條'].includes(unit)) {
+      if (!direct && decimal && ['瓶', '罐', '袋', '包', '盒', '條'].includes(unit)) {
         const [, whole, fraction] = decimal;
         return (whole === '0' ? '' : whole + ' 又 ') + Number(fraction) + '/' + 10 ** fraction.length + ' ' + unit;
       }
@@ -6334,7 +6387,7 @@ const pageLock = (() => {
     function adjustmentQuantity(qty, batch) {
       const pack = packCountInfo([batch]);
       if (!Number.isFinite(qty)) return '';
-      if (pack?.countable && pack.size === 1) return countWithUnit(qty, pack.piece);
+      if (pack?.countable && pack.size === 1) return countWithUnit(qty, pack.piece, pack.direct);
       if (pack && (pack.net || pack.countable || batch.state === 'Sealed' && wholePacks(qty, pack))) {
         return batchCountText(qty, batch, {});
       }
@@ -6400,7 +6453,7 @@ const pageLock = (() => {
       const mergeCount = () => Math.max(...Array.from(new Set(batches.map(batch => batch.state)),
         state => batches.filter(batch => batch.qty > 0 && batch.state === state).length));
       title.append(node('strong', sectionOnly
-        ? (['Sealed', 'Opened'].includes(item.state) ? '原包裝' : states[item.state]) : name), status, description, metadata, mergeHint);
+        ? (['Sealed', 'Opened'].includes(item.state) ? pack.direct ? name : '原包裝' : states[item.state]) : name), status, description, metadata, mergeHint);
       if (item.category === 'Drink') title.append(node('p', '冰箱和櫃子的合在一起算', 'diet-note'));
       identity.append(title);
       if (!sectionOnly) updateDietPhoto(identity, batches.find(batch => batch.image_url)?.image_url);
@@ -6419,7 +6472,7 @@ const pageLock = (() => {
         if (!tareForm.hidden) gross.focus();
       });
       tareToggle.setAttribute('aria-expanded', 'false');
-      head.append(tareToggle);
+      if (!pack.direct) head.append(tareToggle);
       const tareStatus = node('p', null, 'diet-status');
       tareStatus.setAttribute('aria-live', 'polite');
 
@@ -6438,6 +6491,7 @@ const pageLock = (() => {
             (!pack.custom && row.group === item.location + '/' + item.item_id)));
         const source = row?.packSourceIds;
         if (source && (source.length !== ids.length || !ids.every(id => source.includes(id)))) return;
+        if (incompatibleCount(item, row)) return;
         return row?.packInput;
       }
       let saved = savedInput(ids.map(id => countState.rows[id]));
@@ -6484,11 +6538,11 @@ const pageLock = (() => {
       modes.hidden = pack.countable;
 
       const defaultGrams = roundCount(ratio * (pack.net ?? 0));
-      const remainderLabelText = pack.countable ? '零散幾' + pack.piece
+      const remainderLabelText = pack.direct ? '開過的剩幾' + pack.label : pack.countable ? '零散幾' + pack.piece
         : ['Sealed', 'Opened'].includes(item.state) ? '開封那' + pack.label : states[item.state] + '剩量';
       const input = countNumber(pack.countable ? booked.remainder : defaultGrams,
         pack.countable ? remainderLabelText : '剩餘克數');
-      if (pack.countable && Number.isInteger(booked.remainder)) {
+      if (pack.countable && !pack.direct && Number.isInteger(booked.remainder)) {
         input.step = '1';
         input.inputMode = 'numeric';
       }
@@ -6499,7 +6553,7 @@ const pageLock = (() => {
       let gramsEdited = false;
       let grossEdited = false;
       let unopenedAccepted = false;
-      let remainderVisible = pack.countable || booked.remainder > 0;
+      let remainderVisible = (pack.countable && !pack.direct) || booked.remainder > 0;
       function restoreInputs(staged) {
         whole.value = staged?.whole ?? booked.whole;
         modes.value = staged?.mode ?? defaultMode();
@@ -6548,9 +6602,17 @@ const pageLock = (() => {
         updateRemainder();
         input.focus();
       }));
-      remainderField.append(node('span', remainderLabelText, 'diet-meta count-pack-remainder-label'), modes, input);
+      remainderField.append(node('span', remainderLabelText, 'diet-meta count-pack-remainder-label'));
+      if (pack.direct) {
+        const choices = node('div', null, 'drink-choices');
+        for (const qty of [1, .75, .5, .25, 0]) choices.append(button(String(qty), null, () => {
+          input.value = qty;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }));
+        remainderField.append(input, choices);
+      } else remainderField.append(modes, input);
       if (looseScale) remainderField.append(looseScale);
-      remainderField.append(scale.fields, result);
+      if (!pack.direct) remainderField.append(scale.fields, result);
 
       const finish = node('button', '完成', 'primary');
       finish.type = 'submit';
@@ -6574,15 +6636,20 @@ const pageLock = (() => {
         updateRemainder();
         finish.focus();
       });
-      unopenedActions.append(additional, button('不是，開的就是那一個', null, () => {
+      const container = pack.direct ? pack.label : '個';
+      unopenedActions.append(additional, button('不是，開的就是那一' + container, null, () => {
         whole.value = whole.valueAsNumber - 1;
         whole.dispatchEvent(new Event('input', { bubbles: true }));
         finish.focus();
       }));
       unopened.append(unopenedQuestion, unopenedActions);
-      const zero = zeroCheck();
-      form.append(wholeField, showRemainder, remainderField, finish, error, switchToGross, unopened, splitHint, zero.prompt);
-      card.append(head, form, tareForm, tareStatus, ...expired.map(batch => makeCountRow(batch, true, location)));
+      const zero = zeroCheck(pack.direct);
+      form.append(wholeField, showRemainder, remainderField, finish, error);
+      if (!pack.direct) form.append(switchToGross);
+      form.append(unopened, splitHint, zero.prompt);
+      card.append(head, form);
+      if (!pack.direct) card.append(tareForm, tareStatus);
+      card.append(...expired.map(batch => makeCountRow(batch, true, location)));
 
       let tarePending = false;
       let tareRequest;
@@ -6594,6 +6661,11 @@ const pageLock = (() => {
       }
       function readRemainder() {
         if (!remainderVisible) return { qty: 0, note: '沒有開封餘量', basis: 'measured' };
+        if (pack.direct) {
+          const qty = input.valueAsNumber;
+          return { qty, note: '開過的剩 ' + amount(qty, item), basis: Number.isInteger(qty) ? 'measured' : 'estimated',
+            error: qty > Math.max(1, booked.remainder) ? '請把未開封的' + pack.label + '數填在未開欄。' : '' };
+        }
         if (pack.countable && weighingLoose) return weighLoose();
         if (pack.countable) {
           const qty = input.valueAsNumber;
@@ -6648,15 +6720,15 @@ const pageLock = (() => {
         const active = batches.filter(batch => batch.qty > 0);
         const wholeQty = whole.valueAsNumber;
         const sealedOnly = active.length > 0 && active.every(batch => batch.state === 'Sealed');
-        const weighed = pack.countable ? !!weighedNote : ['gross', 'grams'].includes(modes.value);
+        const checkOpened = pack.direct || (pack.countable ? !!weighedNote : ['gross', 'grams'].includes(modes.value));
         const unchanged = matchesBook(wholeQty, choice.qty);
-        const needsAnswer = !unchanged && !locked && !choice.error && !weighingLoose && weighed && choice.qty > 0 && sealedOnly &&
+        const needsAnswer = !unchanged && !locked && !choice.error && !weighingLoose && checkOpened && choice.qty > 0 && sealedOnly &&
           booked.whole > 0 && wholeQty >= booked.whole && !unopenedAccepted;
         unopened.hidden = !needsAnswer;
         const count = formatQty.format(wholeQty);
         if (needsAnswer) {
-          unopenedQuestion.textContent = '未開的還有 ' + count + ' 個，另外還有一個開過的？';
-          additional.textContent = '對，共 ' + formatQty.format(wholeQty + 1) + ' 個';
+          unopenedQuestion.textContent = '未開的還有 ' + count + ' ' + container + '，另外還有一' + container + '開過的？';
+          additional.textContent = '對，共 ' + formatQty.format(wholeQty + 1) + ' ' + container;
         }
         splitHint.textContent = !unchanged && !choice.error && !needsAnswer && !weighingLoose && wholeQty > 0 && choice.qty > 0 && sealedOnly
           ? '送出後會另外記一批開封的 ' + (Number.isFinite(choice.grams) ? roundedGrams(choice.grams)
@@ -6732,7 +6804,8 @@ const pageLock = (() => {
           return;
         }
         zero.prompt.hidden = true;
-        const packInput = saved = { whole: whole.value, mode: modes.value, amount: input.value, grossAmount: openGross.value,
+        const packInput = saved = pack.direct ? { whole: whole.value, mode: 'units', amount: input.value, remainderVisible, unopenedAccepted }
+          : { whole: whole.value, mode: modes.value, amount: input.value, grossAmount: openGross.value,
           netAmount: input.value, gramsEdited, grossEdited, remainderVisible, weighingLoose, weighedNote, unopenedAccepted, ...scale.saved() };
         const summaryOptions = { summary: true };
         const before = packageBalanceText(packageBalance(batches, pack), pack, item.state, summaryOptions);
@@ -6901,6 +6974,13 @@ const pageLock = (() => {
         if (packageCountJob) countState.job = null;
       }
       const job = countState.job;
+      // 尚未送出的舊秤重輸入必須重新核對。已送出的請求保留原冪等編號及庫存單位。
+      for (const batch of data.batches) {
+        const id = batch.inventory_id;
+        if (!incompatibleCount(batch, countState.rows[id]) || job?.ids.includes(id)) continue;
+        delete countState.rows[id];
+        countState.removed.push('批 #' + id + '（計量方式已變，請重對）');
+      }
       const missingGroups = new Set(Object.entries(countState.rows).filter(([id, row]) =>
         row.group && !present.has(Number(id)) && !job?.ids.includes(Number(id))).map(([, row]) => row.group));
       for (const id of Object.keys(countState.rows).map(Number)) {
@@ -7131,6 +7211,7 @@ const pageLock = (() => {
       const pack = packCountInfo(batches);
       if (!pack) return '';
       const { mode, amount, whole, grossAmount } = row.packInput;
+      if (pack.direct) return mode === 'units' ? '' : itemName(item) + '：請按' + pack.label + '數重新核對。';
       if (grossAmount != null) return '';
       const before = batches.reduce((total, batch) => total + batch.qty, 0);
       const after = countLines(ids).reduce((total, line) => total + line.counted_qty, 0);
@@ -7175,6 +7256,7 @@ const pageLock = (() => {
         const packReport = staged[line.split_inventory_id ?? line.inventory_id]?.packReport;
         const record = { item_id: item.item_id, ...line, name: itemName(batch ?? line), unit: item.unit ?? '', beforeState: item.state,
           state: line.split_state ?? (line.opened ? 'Opened' : item.state), expired: entry?.expired,
+          category: item.category, sealed_units: item.sealed_units,
           pack_size: item.pack_size, received_qty: item.received_qty, net_g: item.net_g, pack_label: item.pack_label, packReport };
         if (line.split_inventory_id != null && batch && countSnapshot) {
           const created = { ...batch, inventory_id: line.inventory_id, state: line.split_state, qty: line.after,
