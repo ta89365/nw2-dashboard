@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- dash-d62 · AI Usage 頁的最近七天改為一天一列，點日期列可看當天的完整說明。 -->
+<!-- dash-d61.1 · Codex 頁的 Recent runs 前面顯示題號，一眼看得出哪一題做完了（Ben 1/1）。 -->
 <!-- dash-d61 · 看板改用共用日夜色票，沿用原本的模式與時間規則。 -->
 <!-- dash-d59.1 · 手勢期間保留任務列，放開或取消後補畫。 -->
 <!-- dash-d59 · 頁首分成兩排：You（要你回的、要你做的、在等你的案件、要買的）和 System（系統燈、用量、Claude／Codex／臨時 agent 各在做幾件、排幾件），平常灰色、異常才變色（Ben 12/24 在 NW2-Ask）。標籤全部改英文，內容照原文；日期的「星期X」照 Ben 的偏好保留。 -->
@@ -47,7 +49,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d61-2026-12-31">
+<meta name="nw2-board" content="dash-d62-2027-01-01">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -672,6 +674,24 @@ body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-co
 .usage-last-days{margin-top:6px}
 .usage-last-days span{white-space:nowrap}
 .usage-notes{margin-top:8px;padding-block:10px}
+.usage-notes.usage-days{padding:14px;color:var(--ink,#14181F)}
+.usage-day-head,.usage-day{display:grid;grid-template-columns:104px repeat(2,minmax(0,1fr)) minmax(0,1.5fr);align-items:center}
+.usage-day-head{font-size:13px;font-weight:700;color:var(--sub,#4A5260);padding:8px 0 4px}
+.usage-day{width:100%;min-height:44px;padding:0;border:0;border-top:1px solid var(--line,#DCE3EC);background:none;color:inherit;text-align:left;font-size:15px}
+.usage-day:focus-visible{outline:2px solid var(--ink,#14181F);outline-offset:-2px}
+.usage-day>*{min-width:0;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.usage-day i{height:12px;border-radius:0 4px 4px 0;background:var(--t-series-blue,#245BBB);min-width:2px;flex:none;width:calc((100% - var(--label-space)) * var(--fraction))}
+body.night .usage-day i{background:var(--t-series-blue,#6EABFF)}
+.usage-day .usage-chats{flex-wrap:wrap;white-space:normal}
+.usage-chats em{max-width:100%;overflow-wrap:anywhere;font-size:14px;font-style:normal;border:1px solid var(--line,#DCE3EC);border-radius:999px;padding:3px 10px}
+.usage-days p{font-size:14px;color:var(--sub,#4A5260);margin:10px 0 0}
+.usage-day-note{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){
+  .usage-day-head,.usage-day{grid-template-columns:96px repeat(2,minmax(0,1fr))}
+  .usage-day>*{padding-right:6px;gap:5px}
+  .usage-day .usage-chats{grid-column:1/-1;padding-top:0;gap:8px}
+  .usage-day-head span:last-child{display:none}
+}
 .usage-notes ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;padding:0;margin:8px 0 0;list-style:none}
 .usage-notes li{border-left:2px solid var(--line);padding-left:9px;overflow-wrap:anywhere;font-size:13px}
 .usage-notes li b{display:block;color:var(--sub);font-size:12px}
@@ -835,6 +855,7 @@ body.night .pantry-alert{color:var(--amber)}
 .codex-recent table{width:100%;border-collapse:collapse;text-align:left}
 .codex-recent :is(th,td):not(:first-child){padding-left:6px}
 .codex-recent td b{display:block}
+.codex-recent .run-no{font-size:16px;font-variant-numeric:tabular-nums;color:var(--accent-text)}
 .codex-recent thead th{color:var(--sub);font-size:12.5px}
 .codex-recent .state-badge{font-size:12.5px}
 .codex-daily{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
@@ -2073,7 +2094,7 @@ function detailPage(v, m, dense = denseLayout()) {
   if (codex) {
     columns = codexPage(codexCache, v.usage, usageCache);
   } else if (usage) {
-    columns = usagePage(usageCache, data.budget, bud3, serviceUsageCache);
+    columns = usagePage(usageCache, data.budget, bud3, serviceUsageCache, usageDaysCache);
   } else if (cases) {
     columns = casesPage(v);
   } else if (checks) {
@@ -2287,7 +2308,7 @@ function setPage(next) {
   if (page === next) return;
   clearSwipe();
   closeFyiDetail(false);
-  if (panelKind === 'needsYou') closeHealth();
+  if (panelKind === 'needsYou' || panelKind === 'usageDay') closeHealth();
   if (page === 'codex') {
     clearInterval(codexTimer);
     codexTimer = null;
@@ -2324,7 +2345,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.repeat) return;
   // Board V4 12/1 merge (0167 + 0180): Groups panel first, then the drawer, then back to the board.
   if (fyiDetailState) closeFyiDetail();
-  else if (['groups', 'detail', 'needsYou', 'waitingBen'].includes(panelKind) && $('healthPanel').style.display === 'flex') closeHealth();
+  else if (['groups', 'detail', 'needsYou', 'waitingBen', 'usageDay'].includes(panelKind) && $('healthPanel').style.display === 'flex') closeHealth();
   else if (drawerOpen) closeDrawer();
   else if (page !== 'board') setPage('board');
 });
@@ -3274,7 +3295,8 @@ function codexPage(c, summary, detail) {
     const tone = (r.exit_code != null && r.exit_code !== 0) || /fail/i.test(r.outcome) ? 'failed'
       : r.outcome === 'pushed' || r.outcome === 'blocked' ? r.outcome : '';
     const tokens = codexTokens(r.tokens_total);
-    return `<tr><td><b>${esc(r.short_name)}</b><small>${esc(r.kind)}</small></td>
+    const number = /^(\d+)-/.exec(r.id ?? '')?.[1];
+    return `<tr><td>${number ? `<b class="run-no">${number}</b>${esc(r.short_name)}` : `<b>${esc(r.short_name)}</b><small>${esc(r.kind)}</small>`}</td>
       <td>${esc(r.finished_at)}<small>${esc(withUnit(r.minutes, ' min'))}</small></td>
       <td>${r.tokens_total == null ? '—' : shortCopy(`${tokens} tokens`, `${tokens} tok`, true)}</td>
       <td><span class="state-badge ${tone}">${esc(r.outcome)}</span><small>exit ${esc(r.exit_code ?? '—')}</small></td></tr>`;
@@ -3394,16 +3416,32 @@ function waitingBenPanel(wait) {
   return rows.join('') + '<div class="m" style="padding-top:10px">Tell NW2-Ask when one is done. An item clears when the chat that asked closes it.</div>';
 }
 function closeHealth() {
+  const restoreDayFocus = panelKind === 'usageDay' && $('healthPanel').style.display === 'flex';
   const restoreWaitFocus = panelKind === 'waitingBen' && $('healthPanel').style.display === 'flex';
   const restoreGroupsFocus = panelKind === 'groups' && $('healthPanel').style.display === 'flex';
   const restoreNeedsFocus = panelKind === 'needsYou' && $('healthPanel').style.display === 'flex';
   $('healthPanel').style.display = 'none';
+  if (restoreDayFocus) $('main').querySelector('[data-usage-day="' + selectedUsageDay + '"]')?.focus();
   if (restoreWaitFocus) $('waitChip').focus();
   if (restoreGroupsFocus) $('main').querySelector('.groups-card')?.focus();
   if (restoreNeedsFocus) $('needsYouDetails')?.focus();
 }
 function openHealth(kind = panelKind) {
   if (!data) return;
+  if (kind === 'usageDay') {
+    const row = usageDaysCache?.find(d => d.day === selectedUsageDay);
+    if (!row) { closeHealth(); return; }
+    const opening = panelKind !== kind || $('healthPanel').style.display !== 'flex';
+    panelKind = kind;
+    $('panelTitle').textContent = shortDay(row.day);
+    $('healthBody').innerHTML = usageDayDetails(row, usageNotes(usageCache));
+    showBoardOverlay('healthPanel');
+    if (opening) {
+      $('healthBody').scrollTop = 0;
+      $('healthClose').focus();
+    }
+    return;
+  }
   if (kind === 'workload') {
     panelKind = kind;
     $('panelTitle').textContent = 'Claude workload';
@@ -3531,7 +3569,7 @@ function shoppingPanel({ emptyFooter = false, pantry = data.notices?.pantry } = 
 }
 const usageDollars = (n) => Number.isFinite(n) ? `$${n.toFixed(2)}` : '—';
 const USAGE_DAY_MS = 86_400_000;
-let usageCache, serviceUsageCache, usageBusy = false, bud3, bud3Busy = false, bud3ReadAt = 0;
+let usageCache, serviceUsageCache, usageDaysCache, selectedUsageDay, usageBusy = false, bud3, bud3Busy = false, bud3ReadAt = 0;
 
 function usageTime(ms) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
@@ -3695,18 +3733,60 @@ function serviceUsageSection(services) {
   });
   return `<section class="service-usage"><h2>Service usage</h2><div class="usage-grid">${cards.join('')}</div></section>`;
 }
-function usagePage(usage, budget, days, services) {
+function usageNotes(usage) {
+  const names = new Map(USAGE_CARDS.map(([id, name]) => [id, name]));
+  for (const id of Object.keys(usage ?? {})) {
+    if (!names.has(id)) names.set(id, id.startsWith('codex_') ? 'Codex' : id.startsWith('claude_') ? 'Claude' : 'Notes');
+  }
+  return [...names].flatMap(([id, name]) => (usage?.[id]?.notes || []).map(note => ({ ...note, name })))
+    .sort((a, b) => b.day.localeCompare(a.day));
+}
+function usageWeek(payload, now) {
+  if (!Array.isArray(payload?.days) || !payload.days.length) return null;
+  const byDay = new Map(payload.days.map(row => [row.day, row]));
+  const { y, mon, day } = chi(now ? new Date(now) : new Date());
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(Date.UTC(y, mon - 1, day - i)).toISOString().slice(0, 10);
+    return byDay.get(date) ?? { day: date, claude_pct: null, codex_pct: null, chats: [] };
+  });
+}
+const dailyPercent = n => n > 0 && n < 0.05 ? '<0.1%' : usagePercent(n);
+function usageDayDetails(row, notes) {
+  const entries = notes.filter(n => n.day === row.day);
+  return `<p><b>Claude</b> ${esc(dailyPercent(row.claude_pct))} · <b>Codex</b> ${esc(dailyPercent(row.codex_pct))}</p>` +
+    (entries.length ? entries.map(n => `<div class="halert"><b>${n.name}</b><div class="usage-day-note">${esc(n.note)}</div></div>`).join('')
+      : '<p>No notes for this day</p>');
+}
+function usageDaysTable(rows) {
+  const values = rows.flatMap(r => [r.claude_pct, r.codex_pct]);
+  const peak = Math.max(...values);
+  // Reserve the same space for the widest label in both columns.
+  const labelSpace = Math.max(...values.map(n => dailyPercent(n).length)) + 2;
+  const bar = pct => `<span>${pct > 0 ? `<i aria-hidden="true" style="--fraction:${pct / peak}"></i>` : ''}${esc(dailyPercent(pct))}</span>`;
+  return `<section class="usage-notes usage-days" style="--label-space:${labelSpace}ch"><h2>Daily usage · last 7 days</h2>
+    <div class="usage-day-head"><span>Day</span><span>Claude</span><span>Codex</span><span>Most active chats</span></div>
+    ${rows.map(({ day, claude_pct, codex_pct, chats }, i) => {
+      const date = shortDay(day);
+      const label = `${i ? '' : 'Today, '}${date}, Claude ${dailyPercent(claude_pct)}, Codex ${dailyPercent(codex_pct)}, Most active chats: ${chats.join(', ') || '—'}`;
+      return `<button type="button" class="usage-day" data-usage-day="${day}" aria-label="${esc(label)}" aria-haspopup="dialog" aria-controls="panel">
+        <b>${i ? date : 'Today'}</b>${bar(claude_pct)}${bar(codex_pct)}
+        <span class="usage-chats">${chats.map(name => `<em>${esc(name)}</em>`).join('') || '—'}</span></button>`;
+    }).join('')}
+    <p>Bars show how much of the weekly limit each day used. Tap a row for details.</p></section>`;
+}
+function usagePage(usage, budget, days, services, week) {
   // dash-d51 (0838, work order fe7d3193): Anthropic's month now also comes as a service row (claude_api_month); it is the same
   // number as the API monthly card above, so it only shows when that card has no data (the Edge's summary does the same).
-  const notes = USAGE_CARDS.flatMap(([id, name]) => (usage?.[id]?.notes || []).map(note => ({ ...note, name })))
-    .sort((a, b) => b.day.localeCompare(a.day));
+  const notes = usageNotes(usage);
+  // A cache crossing Houston midnight can still contain a note from the preceding week.
+  const showDays = week?.length && notes.every(n => week.some(d => d.day === n.day));
   return `<div class="usage-content">
     ${usage == null ? `<p class="usage-small" role="status">${usage === undefined ? 'Loading usage…' : 'Usage forecast unavailable'}</p>` : ''}
     <div class="usage-grid">${USAGE_CARDS.map(card => usageCard(card, usage?.[card[0]], budget, days, usage?.codex_5h)).join('')}</div>
     ${serviceUsageSection(services?.filter(s => s.key !== 'claude_api_month' || !usage?.api_month))}
-    <section class="usage-notes"><h2>Main usage · last 7 days</h2>
+    ${showDays ? usageDaysTable(week) : `<section class="usage-notes"><h2>Main usage · last 7 days</h2>
     ${notes.length ? `<ul>${notes.map(n => `<li><b>${esc(shortDay(n.day))} · ${n.name}</b>${esc(n.note)}</li>`).join('')}</ul>`
-      : '<p class="usage-small">No usage notes yet</p>'}</section></div>`;
+      : '<p class="usage-small">No usage notes yet</p>'}</section>`}</div>`;
 }
 async function refreshUsagePage() {
   if (!key || screenOff || usageBusy) return;
@@ -3715,12 +3795,16 @@ async function refreshUsagePage() {
   try {
     const r = await fetch(API + '?section=usage', { headers: { 'x-nw2-dash': key }, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
     if (!r.ok) throw new Error();
-    const { usage, services } = await r.json();
+    const { usage, services, days, now } = await r.json();
+    usageDaysCache = usageWeek(days, now);
     usageCache = usage ?? null;
     serviceUsageCache = Array.isArray(services) ? services : [];
-  } catch { usageCache = null; serviceUsageCache = []; }
+  } catch { usageCache = null; serviceUsageCache = []; usageDaysCache = null; }
   finally { usageBusy = false; }
-  if (page === 'usage' && !screenOff) render();
+  if (page === 'usage' && !screenOff) {
+    render();
+    if (panelKind === 'usageDay' && $('healthPanel').style.display === 'flex') openHealth();
+  }
 }
 async function loadBud3() {
   if (!key || screenOff || bud3Busy || (bud3 && Date.now() - bud3ReadAt < 10 * 60_000)) return;
@@ -3800,6 +3884,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.closest('#navbar')) closeDrawer(!b.dataset.panel);
   if (b.dataset.page) { setPage(b.dataset.page); return; }
+  if (b.dataset.usageDay) { selectedUsageDay = b.dataset.usageDay; openHealth('usageDay'); return; }
   if (b.dataset.panel) { openHealth(b.dataset.panel); return; }
   if (b.dataset.mode) { mode = b.dataset.mode; store.set('nw2.mode', mode); render(); return; }
   if (b.id === 'fs') { toggleFs(); return; }
