@@ -32,7 +32,8 @@
          臨時區一個 agent 一小格：名稱、用途、「開啟」、「更多」。GPT、複製連結、歷代、建立日期、結束收進「更多」。每一列都排滿。
       v15（1060）：臨時卡顯示版號、天數、換代及期限，收工受阻時顯示原因。
       v16（1083）：結束已成功時，另行提示清單更新失敗。
-      v17（NW2-Board V9 2026-12-29，hq 5950）：切回頁面就重讀，看著時每分鐘讀一次，換代後不用自己重新整理。 -->
+      v17（NW2-Board V9 2026-12-29，hq 5950）：切回頁面就重讀，看著時每分鐘讀一次，換代後不用自己重新整理。
+      v18（NW2-Board V9 2026-12-31，hq 6774）：「個人」那張卡改名 Long-term Progress，點開先到頁面。 -->
 <style>
   :root {
     color-scheme: var(--t-color-scheme, light dark);
@@ -387,7 +388,7 @@ const ACCESS_ENTRIES = [
   { group: "工作：審計", name: "Audit Threads", url: "audit.html", description: "開啟現任與舊版審計對話。", check: "page" },
   { group: "錢", name: "財務總覽", url: "finance.html", description: "查看財務摘要與分析。", check: "page" },
   { group: "錢", name: "NW2-Finance 上傳", url: roleURL("NW2-Finance"), description: "上傳要整理的財務資料。", check: "role" },
-  { group: "個人", name: "GC-Case", url: roleURL("GC-Case"), description: "個人長期事務。", check: "role" },
+  { group: "個人", name: "Long-term Progress", url: "longterm.html", description: "個人長期事務。", check: "page" },
   { group: "查資料與回顧", name: "NW2-Lookup", url: roleURL("NW2-Lookup"), description: "查找訊息、會議與錄音。", check: "role" },
   { group: "查資料與回顧", name: "報告", url: "report.html", description: "每週回顧與各種分析報告。", check: "page" },
   { group: "查資料與回顧", name: "學習歷程", url: "learn.html", description: "查看系統從你的回饋學到什麼、哪些觀察等你確認。", check: "page" },
@@ -439,7 +440,7 @@ document.getElementById("keyForm").addEventListener("submit", (event) => {
 });
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (s) => (s || "").replace("T", " ").slice(5, 16).replace("-", "/") || "—";
-const short = (role) => role.replace(/^(NW2|Pantry|Audit|Body)-/, "");
+const short = (role) => role === "GC-Case" ? "Long-term Progress" : role.replace(/^(NW2|Pantry|Audit|Body)-/, "");
 const BADGE = { hq: "HQ", nw2: "NW2", pantry: "Pantry", audit: "Audit", body: "Body" };
 
 function gptActions(role, hasGpt, gptOnly = false) {
