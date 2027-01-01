@@ -2502,7 +2502,7 @@ const pageLock = (() => {
         }
         if (response.status >= 500) return { body, retry: true, message: noWrite };
         if (!body || (response.ok && typeof body.ok !== 'boolean')) return { retry: true, message: noWrite };
-        return { body, message: body.ok ? '' : reasonText(code) };
+        return { body, message: body.ok ? '' : packMessage(rowErrors(body)) || reasonText(code) };
       } catch {
         return current === session ? { retry: true, message: noWrite } : { expired: true };
       }
@@ -2917,12 +2917,20 @@ const pageLock = (() => {
       return { panel, get valid() { return !error.textContent; } };
     }
 
-    function batchChanges(container, target) {
+    const packMessage = errors => errors.filter(e => e?.reason === 'needs_pack_size')
+      .map(e => itemName(e) + '：' + reasonText(e.reason)).join(' ');
+
+    function batchChanges(container, target, onPackChange) {
       if (!dietData.batch_preview || !target) return;
       const box = node('div', null, 'batch-changes diet-stack');
       box.setAttribute('aria-live', 'polite');
       container.append(box);
-      let timer, revision = 0, ready = false;
+      let timer, revision = 0, ready = false, packBlocked = false;
+      function setPackBlocked(blocked) {
+        if (packBlocked === blocked) return;
+        packBlocked = blocked;
+        onPackChange(blocked);
+      }
       function refresh(lines) {
         const current = ++revision;
         clearTimeout(timer);
@@ -2932,10 +2940,12 @@ const pageLock = (() => {
           if (!box.isConnected) return;
           const { body, expired } = await write(newPost('batch_preview', { ...target, lines }));
           if (expired || current !== revision) return;
+          const message = packMessage(rowErrors(body ?? {}));
+          setPackBlocked(Boolean(message) || body?.error === 'needs_pack_size');
           if (!body?.ok || !Array.isArray(body.changes)) {
             const invalid = body?.error === 'line_precheck_failed';
-            ready = !invalid;
-            box.replaceChildren(node('p', invalid
+            ready = !invalid && !packBlocked;
+            box.replaceChildren(node('p', packBlocked ? message || reasonText('needs_pack_size') : invalid
               ? '批次或數量不符，請調整後再核對。' : '暫時算不出來，仍可確認。', 'diet-error'),
               button('重讀庫存預覽', null, () => refresh(lines)));
             return;
@@ -2956,7 +2966,7 @@ const pageLock = (() => {
         ready = false;
         box.replaceChildren();
       }
-      return { refresh, reset, get ready() { return ready; } };
+      return { refresh, reset, get ready() { return ready; }, get packBlocked() { return packBlocked; } };
     }
 
     const netQuantityHint = () => node('p', '數量不含包裝重量', 'diet-note');
@@ -2995,9 +3005,17 @@ const pageLock = (() => {
       const reassign = adjust && draft.lines.some(line => line.correction_event_id);
       const alreadySkipped = isMeal(draft) && draft.actual === '沒吃' && draft.meal_mode !== 'skip';
       const beforeCount = hasPreStocktake(draft);
+      const packWarning = node('p', null, 'diet-error');
+      controls.append(packWarning);
       const stockPreview = batchChanges(controls, !beforeCount && !alreadySkipped &&
         (correction(draft) || ['replace', 'clear', 'skip', 'add'].includes(draft.meal_mode) || draft.log_id)
-        ? { draft_id: draft.id } : null);
+        ? { draft_id: draft.id } : null, syncConfirm);
+      function syncConfirm() {
+        if (!reassign && !beforeCount && !alreadySkipped) {
+          actions.querySelector('button.primary').disabled = !!packWarning.textContent ||
+            !!stockPreview?.packBlocked || !!pot && !pot.valid;
+        }
+      }
       let pot;
       function drawPot() {
         pot?.panel.remove();
@@ -3007,10 +3025,10 @@ const pageLock = (() => {
         });
       }
       function refreshChanges() {
-        if (pot) {
-          actions.querySelector('button.primary').disabled = !pot.valid;
-          if (!pot.valid) return stockPreview?.reset();
-        }
+        packWarning.textContent = packMessage(draft.line_errors.filter(e => rows.some(row => row.sourceIndex === e.index)));
+        packWarning.hidden = !packWarning.textContent;
+        syncConfirm();
+        if (packWarning.textContent || pot && !pot.valid) return stockPreview?.reset();
         if (!stockPreview) return;
         const picked = seasoningFields.map(read => read());
         stockPreview.refresh(dirty || picked.some(line => line.seasoning_source) ? rows.map(row => ({
@@ -3246,7 +3264,8 @@ const pageLock = (() => {
             }
           };
           const updateError = () => {
-            const problem = failed.find(entry => entry.index === index);
+            const problem = failed.find(entry => entry.index === index &&
+              (entry.reason !== 'needs_pack_size' || hasFailure));
             const reason = problem?.reason ?? preview.reason;
             error.textContent = reason ? reasonText(reason) +
               (problem?.need != null && problem?.have != null ? ' 需 ' + showAmount(problem.need) +
@@ -3559,9 +3578,10 @@ const pageLock = (() => {
     }
 
     function mealEditor(slot, draft, key, controls, primary, options = {}) {
-      const starting = (draft?.lines.map((line, index) => draft.preview_lines.some(p => p.index === index && p.intake_only)
-        ? { ...line, intake_only: true } : line) ?? (options.editing ? mealLines(slot) : slot.planned_used))
-        .filter(line => line.used_g == null);
+      const source = draft?.lines ?? (options.editing ? mealLines(slot) : slot.planned_used);
+      const starting = source.map((line, index) => draft?.preview_lines.some(p => p.index === index && p.intake_only)
+        ? { ...line, intake_only: true } : line).filter(line => line.used_g == null);
+      const sourceIndexes = source.flatMap((line, index) => line.used_g == null ? [index] : []);
       const rowMeasure = line => {
         const item = { ...itemFor(line), ...line };
         if (line.intake_only) return { unit: item.unit, factor: 1 };
@@ -3571,10 +3591,11 @@ const pageLock = (() => {
       };
       const rowValue = (line, measure) => String(measure.factor === 1 ? line.qty : decimalQty(line.qty / measure.factor));
       const rows = mealJob(key)?.rows?.map(row => ({ ...row })) ?? options.savedRows ?? [
-        ...starting.map(line => {
+        ...starting.map((line, index) => {
           const value = rowValue(line, rowMeasure(line));
           const plannedId = line.inventory_id ?? line.planned_inventory_id;
-          return draft || options.editing || !plannedId ? { line, value } : { line, value, plannedId };
+          return draft ? { line, value, sourceIndex: sourceIndexes[index] }
+            : options.editing || !plannedId ? { line, value } : { line, value, plannedId };
         }),
         ...(options.carried ?? []),
       ];
@@ -3599,10 +3620,11 @@ const pageLock = (() => {
       if (draft || correcting) panel.prepend(compare);
       const missing = node('p', null, 'diet-note');
       panel.append(missing);
+      let invalidInput = false;
       const preview = batchChanges(panel, options.editing && slot.log_id ? { log_id: slot.log_id }
         : draft && (correcting || correction(draft) || draft.log_id || slot.booked_lines?.length ||
           ['replace', 'add'].includes(draft.meal_mode) || draft.lines.some(line => line.used_g != null))
-        ? { draft_id: draft.id } : null);
+        ? { draft_id: draft.id } : null, blocked => { primary.disabled = blocked || invalidInput; });
 
       const isZero = row => !row.line.pot && row.value !== '' && Number(row.value) === 0;
       const included = row => !row.removed && !isZero(row);
@@ -3640,18 +3662,20 @@ const pageLock = (() => {
         const job = mealJob(key);
         const resuming = job && !job.failure;
         const incomplete = active.find(row => !row.field?.validity.valid || !(stockQty(row) > 0));
-        primary.disabled = !resuming && (!active.length && !options.editing && !draft?.lines.some(line => line.used_g != null) ||
-          active.length > 30 || !!incomplete || pot && !pot.valid);
+        const pack = packMessage(draft?.line_errors.filter(e => active.some(row => row.sourceIndex === e.index)) ?? []);
+        invalidInput = !!pack || !resuming && (!active.length && !options.editing && !draft?.lines.some(line => line.used_g != null) ||
+          active.length > 30 || !!incomplete || !!pot && !pot.valid);
+        primary.disabled = invalidInput || !!preview?.packBlocked;
         primary.textContent = options.editing && !active.length ? '清空這一餐'
           : correcting ? '確認更正'
           : !options.editing && !draft && slot.plan_id && !job && unchanged(lines()) ? '照菜單吃了' : '確認吃了';
-        missing.textContent = incomplete ? itemName(incomplete.line) + '還沒填有效用量。' : '';
+        missing.textContent = pack || (incomplete ? itemName(incomplete.line) + '還沒填有效用量。' : '');
         missing.hidden = !missing.textContent;
         if (draft || correcting) {
           const edited = lines().filter(line => line.qty > 0);
           compare.textContent = changeSummary(draft ?? { kind: 'meal_home', meal_mode: 'replace' }, slot, edited);
           if (preview) {
-            if (pot && (!pot.valid || incomplete)) return preview.reset();
+            if (pack || pot && (!pot.valid || incomplete)) return preview.reset();
             const picked = options.seasoningFields.map(read => read());
             preview.refresh(draft && unchanged(edited) && !picked.some(line => line.seasoning_source)
               ? undefined : edited.concat(picked));
@@ -3877,8 +3901,8 @@ const pageLock = (() => {
           if (row) draw();
           return row;
         },
-        snapshot: () => rows.map(({ line, value, removed, previousValue, added, plannedId, changedBatch }) =>
-          ({ line: withoutPhoto(line), value, removed, previousValue, added, plannedId, changedBatch })),
+        snapshot: () => rows.map(({ line, value, removed, previousValue, added, plannedId, changedBatch, sourceIndex }) =>
+          ({ line: withoutPhoto(line), value, removed, previousValue, added, plannedId, changedBatch, sourceIndex })),
       };
     }
 
@@ -4125,6 +4149,7 @@ const pageLock = (() => {
       const planKey = plannedLots?.length && dietSignature([slot.plan_id, plan.map(line =>
         [line.item_id, line.qty, line.inventory_id ?? line.planned_inventory_id])]);
       const signature = dietSignature([slot, plannedLots, draft?.id, draft?.meal_mode, draft?.kind, draft?.actual, draft?.lines,
+        draft?.line_errors.filter(e => e.reason === 'needs_pack_size'),
         skipped && draft.text, draft?.pot_used_boxes, draft?.preview_lines?.filter(line => line.used_g != null),
         draft?.move_from, draft?.move_lines, draft?.move_base, outside, editing, usePicker ? [list, pickStock?.batches] : null]);
       const previous = meals.get(id);
@@ -4456,7 +4481,14 @@ const pageLock = (() => {
       if (editor?.preview) seasoningPanel.addEventListener('change', editor.refreshPreview);
       controls.append(seasoningPanel);
       if (fixedChange || draft && !canEdit) controls.append(node('p', changeSummary(draft, slot), 'diet-note'));
-      const changes = fixedChange ? batchChanges(controls, { draft_id: draft.id }) : editor?.preview;
+      const fixedPack = draft && !canEdit && draft.actual !== '沒吃' && packMessage(draft.line_errors);
+      if (fixedPack) {
+        controls.append(node('p', fixedPack, 'diet-error'));
+        planned.disabled = true;
+      }
+      const changes = fixedChange && !fixedPack ? batchChanges(controls, { draft_id: draft.id }, blocked => {
+        planned.disabled = blocked;
+      }) : editor?.preview;
       if (fixedChange) changes?.refresh();
       const vendors = node('div', null, 'diet-stack');
       vendors.hidden = true;
