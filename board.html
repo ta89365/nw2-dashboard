@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d62.1 · 天氣圖示持續動：雲飄、太陽微微縮放、雨一直下、閃電每 6 秒一次（Ben 1/1）。重畫時接著動，關螢幕時停。 -->
 <!-- dash-d62 · AI Usage 頁的最近七天改為一天一列，點日期列可看當天的完整說明。 -->
 <!-- dash-d61.1 · Codex 頁的 Recent runs 前面顯示題號，一眼看得出哪一題做完了（Ben 1/1）。 -->
 <!-- dash-d61 · 看板改用共用日夜色票，沿用原本的模式與時間規則。 -->
@@ -49,7 +50,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d62-2027-01-01">
+<meta name="nw2-board" content="dash-d62.1-2027-01-01">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -364,10 +365,20 @@ body,.card,.col,.wx2,.tab,.hchip,.k{transition:background-color .4s ease,color .
 @keyframes breathe{0%,6%{transform:scale(1)}3%{transform:scale(1.02)}}
 .hchip.lv-bad .dot{animation:blink 2.2s ease-in-out infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
-.wxi .drops{animation:drip 20s linear infinite}
-@keyframes drip{0%{transform:translateY(-6px);opacity:0}2%{opacity:1}6%{transform:translateY(10px);opacity:0}100%{transform:translateY(10px);opacity:0}}
-.wxi .bolt{animation:flash 20s linear infinite}
-@keyframes flash{0%,1%,3%,100%{opacity:1}2%{opacity:.1}}
+/* The weather icon keeps moving (Ben 1/1). Every period divides --wx-phase's two-minute cycle, so a repaint picks the motion up
+   where it was instead of starting over. */
+.wxi{overflow:visible}
+.wxi :where(.wx-sun,.wx-cloud,.drops path,.bolt){animation:0s ease-in-out calc(var(--wx-phase,0) * -1ms) infinite}
+.wxi .wx-sun{animation-name:wxGlow;animation-duration:5s;transform-box:fill-box;transform-origin:center}
+.wxi .wx-cloud{animation-name:wxDrift;animation-duration:8s}
+.wxi .drops path{animation-name:drip;animation-duration:1.5s;animation-timing-function:linear}
+.wxi .drops path:nth-child(2){animation-delay:calc(var(--wx-phase,0) * -1ms - .5s)}
+.wxi .drops path:nth-child(3){animation-delay:calc(var(--wx-phase,0) * -1ms - 1s)}
+.wxi .bolt{animation-name:flash;animation-duration:6s;animation-timing-function:linear}
+@keyframes wxGlow{0%,100%{transform:scale(.92)}50%{transform:scale(1.08)}}
+@keyframes wxDrift{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+@keyframes drip{0%{transform:translate(1.5px,-5px);opacity:0}25%,65%{opacity:1}100%{transform:translate(-2px,7px);opacity:0}}
+@keyframes flash{0%,3%,6%,100%{opacity:1}1.5%,4.5%{opacity:.15}}
 .allclear{display:flex;align-items:center;gap:10px;color:var(--good);font-weight:600;font-size:16px;padding:12px 0}
 .allclear svg{width:28px;height:28px;stroke:var(--good);stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .allclear.draw circle{stroke-dasharray:70;stroke-dashoffset:70;animation:drawc .5s ease forwards}
@@ -1503,11 +1514,11 @@ const hhmm = (iso) => iso ? iso.slice(11, 16) : null;
 const WMO = (c) => c === 0 ? ['Clear', 'sun'] : c <= 2 ? ['Partly cloudy', 'part'] : c === 3 ? ['Cloudy', 'cloud'] : c <= 48 ? ['Foggy', 'cloud']
   : c <= 57 ? ['Drizzle', 'rain'] : c <= 67 ? ['Rain', 'rain'] : c <= 77 ? ['Snow', 'cloud'] : c <= 82 ? ['Showers', 'rain'] : ['Thunderstorms', 'storm'];
 function wxIcon(kind, size = 52) {
-  const sun = '<circle cx="20" cy="20" r="9" fill="#F2B233"/>';
-  const cloud = '<path d="M16 42h26a9 9 0 0 0 0-18 13 13 0 0 0-25-3 10 10 0 0 0-1 21z" fill="var(--t-series-neutral,#B7C2D0)"/>';
-  const drops = '<path class="drops" d="M20 46l-3 7M30 46l-3 7M40 46l-3 7" stroke="var(--t-series-blue,#2457D6)" stroke-width="3" stroke-linecap="round"/>';
+  const sun = '<circle class="wx-sun" cx="20" cy="20" r="9" fill="#F2B233"/>';
+  const cloud = '<path class="wx-cloud" d="M16 42h26a9 9 0 0 0 0-18 13 13 0 0 0-25-3 10 10 0 0 0-1 21z" fill="var(--t-series-neutral,#B7C2D0)"/>';
+  const drops = '<g class="drops" stroke="var(--t-series-blue,#2457D6)" stroke-width="3" stroke-linecap="round"><path d="M20 46l-3 7"/><path d="M30 46l-3 7"/><path d="M40 46l-3 7"/></g>';
   const bolt = '<path class="bolt" d="M30 44l-6 9h6l-4 8" stroke="#F2B233" stroke-width="3" fill="none" stroke-linecap="round"/>';
-  const body = kind === 'sun' ? '<circle cx="28" cy="28" r="12" fill="#F2B233"/>' : kind === 'part' ? sun + cloud : kind === 'rain' ? cloud + drops : kind === 'storm' ? cloud + bolt : cloud;
+  const body = kind === 'sun' ? '<circle class="wx-sun" cx="28" cy="28" r="12" fill="#F2B233"/>' : kind === 'part' ? sun + cloud : kind === 'rain' ? cloud + drops : kind === 'storm' ? cloud + bolt : cloud;
   return `<svg class="wxi" width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true">${body}</svg>`;
 }
 // Hourly chance of rain for one day, from hour `from` through 21:00 (today: from now; tomorrow: from 07:00)
@@ -2430,6 +2441,7 @@ function render() {
       }
     }
     lastCasesMarkup = page === 'cases' ? markup : null;
+    main.querySelectorAll('.wxi').forEach(icon => icon.style.setProperty('--wx-phase', Math.round(performance.now()) % 120_000));
     if (paintedPage !== page) main.scrollTop = 0;
     else if (detailScroll) {
       const scroller = main.querySelector(scrollable);
