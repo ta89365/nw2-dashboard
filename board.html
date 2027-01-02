@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- dash-d62.2 · 額度剛重置時寫 Too early to forecast，不再寫 Unknown；Codex 提早重置列出時間，上一期的線只畫那一期（hq 7078）。 -->
 <!-- dash-d62.1 · 天氣圖示持續動：雲飄、太陽微微縮放、雨一直下、閃電每 6 秒一次（Ben 1/1）。重畫時接著動，關螢幕時停。 -->
 <!-- dash-d62 · AI Usage 頁的最近七天改為一天一列，點日期列可看當天的完整說明。 -->
 <!-- dash-d61.1 · Codex 頁的 Recent runs 前面顯示題號，一眼看得出哪一題做完了（Ben 1/1）。 -->
@@ -50,7 +51,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/nw2-dashboard-192.png">
 <meta name="robots" content="noindex">
-<meta name="nw2-board" content="dash-d62.1-2027-01-01">
+<meta name="nw2-board" content="dash-d62.2-2027-01-01">
 <title>NW2</title>
 <style>
 body.nw2-locked > :not(#login){display:none!important}
@@ -641,6 +642,7 @@ body:not([data-layout="narrow"],[data-layout="tall"]) .detail-page:has(.usage-co
 .usage-forecast{font-size:15px;font-weight:700;line-height:1.4}
 .usage-forecast.has-projection::before{content:'';display:inline-block;height:11px;border-left:3px dashed var(--accent);margin-right:6px}
 .usage-exhaust{font-size:14px;color:var(--usage-color);font-weight:700}
+.usage-early{font-size:14px;color:var(--sub,#4A5260)}
 .usage-meta{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--sub);font-size:13px;margin-top:7px;line-height:1.45}
 .usage-history,.usage-breakdown{border-top:1px solid var(--line);margin-top:9px;padding-top:7px}
 .usage-card h3{margin:0 0 6px;font-size:14px}
@@ -1370,8 +1372,9 @@ const SERVICE_NAMES = {
   supabase_egress_bytes: 'Supabase egress (est.)', supabase_storage_bytes: 'Supabase storage',
 };
 const serviceName = key => Object.hasOwn(SERVICE_NAMES, key) ? SERVICE_NAMES[key] : String(key ?? '').replaceAll('_', ' ');
-const usageStatus = (meter) => !meter?.stale && Number.isFinite(meter?.used_pct) && Object.hasOwn(USAGE_LABELS, meter.status)
-  ? meter.status : 'unknown';
+// 'insufficient' (1183): the period has only just started, so there is no forecast yet. Usage is low, the reading is fine.
+const usageStatus = (meter) => meter?.stale || !Number.isFinite(meter?.used_pct) ? 'unknown' : meter.status === 'insufficient' ? 'ok'
+  : Object.hasOwn(USAGE_LABELS, meter.status) ? meter.status : 'unknown';
 const usagePercent = (n) => Number.isFinite(n) ? `${Number(n.toFixed(1))}%` : '—';
 // The header has one line for six chips on the Surface, so the short form gives one number: where it is heading, or what is used if nothing is projected.
 const shortUsage = m => Number.isFinite(m.projected_at_reset) && m.status !== 'stale' && m.status !== 'unknown' ? `est ${shortPercent(m.projected_at_reset)}` : shortPercent(m.used_pct);
@@ -3616,7 +3619,10 @@ function usageHistory(meter, monthly) {
   // For API compare the same fraction of each Houston calendar month, even when their day counts differ.
   const month = (at) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' })
     .format(at);
-  const priorStart = from - 7 * USAGE_DAY_MS;
+  // A week can end early (1183), so the previous line starts where that period really started; readings from older periods stay out.
+  const reported = Date.parse(meter?.prev_period_start);
+  const priorStart = reported < from ? reported : from - 7 * USAGE_DAY_MS;
+  const firstPrior = monthly && !(reported < from) ? -Infinity : priorStart - 5 * 60_000;
   const dayIndex = (day) => Date.parse(day + 'T00:00:00Z') / USAGE_DAY_MS;
   const fraction = (p, previous) => {
     if (!monthly) return (p.at - (previous ? priorStart : from)) / (to - from);
@@ -3627,7 +3633,7 @@ function usageHistory(meter, monthly) {
   const max = Math.max(100, ...points.map(p => p.used_pct));
   const line = (kind) => {
     const previous = kind === 'previous';
-    const xy = points.filter(p => (p.at < from) === previous).map(p => ({
+    const xy = points.filter(p => previous ? p.at < from && p.at >= firstPrior : p.at >= from).map(p => ({
       p, x: (4 + 312 * Math.max(0, Math.min(1, fraction(p, previous)))).toFixed(2),
       y: (48 - 44 * Math.max(0, p.used_pct) / max).toFixed(2),
     }));
@@ -3685,7 +3691,12 @@ function usageCard([id, , title], meter, budget, days, shortWindow) {
   const status = usageStatus(meter), resetAt = Date.parse(meter?.resets_at);
   const projected = status === 'unknown' ? null : meter.projected_at_reset;
   const captured = Date.parse(meter?.captured_at), exhaust = Date.parse(meter?.exhaust_at);
-  const forecast = Number.isFinite(projected) ? `At this pace, ${usagePercent(projected)} at reset` : 'Forecast unavailable';
+  const tooEarly = status !== 'unknown' && (meter.too_early === true || meter.status === 'insufficient');
+  const forecast = Number.isFinite(projected) ? `At this pace, ${usagePercent(projected)} at reset`
+    : tooEarly ? 'Too early to forecast' : 'Forecast unavailable';
+  const earlyAt = meter?.prev_ended_early === true ? Date.parse(meter.early_resets?.[0]?.at) : NaN;
+  const provider = { codex_week: 'OpenAI', claude_max_week: 'Anthropic' }[id];
+  const earlyReset = provider && Number.isFinite(earlyAt) ? `<div class="usage-early">${provider} reset early · ${usageTime(earlyAt)}</div>` : '';
   const exhaustLabel = status !== 'unknown' && Number.isFinite(exhaust) && exhaust < resetAt
     ? `<div class="usage-exhaust">Expected to run out ${usageTime(exhaust)}</div>` : '';
   const reset = Number.isFinite(resetAt)
@@ -3703,7 +3714,7 @@ function usageCard([id, , title], meter, budget, days, shortWindow) {
   return `<section class="usage-card usage-tone" data-meter="${id}" data-status="${status}">
     <div class="usage-card-head"><h2>${title}</h2><span class="usage-badge">${meter?.stale && Number.isFinite(captured) ? 'Stale' : USAGE_LABELS[status]}</span></div>
     <div class="usage-figure num">${usagePercent(meter?.used_pct)}</div>${usageBar(meter?.used_pct, projected)}
-    <div class="usage-forecast${Number.isFinite(projected) ? ' has-projection' : ''}">${forecast}</div>${exhaustLabel}
+    <div class="usage-forecast${Number.isFinite(projected) ? ' has-projection' : ''}">${forecast}</div>${earlyReset}${exhaustLabel}
     <div class="usage-meta">${reset}<span class="usage-read">${readLabel}</span></div>
     ${id === 'codex_week' ? usageCodexWindow(shortWindow) : ''}
     <div class="usage-history">${usageHistory(meter, id === 'api_month')}</div>${extra}</section>`;
